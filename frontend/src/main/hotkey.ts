@@ -37,6 +37,8 @@ export class HotkeyController {
   private downAt = 0;
   private lastDownEventAt = 0;
   private startedByThisPress = false;
+  /** A press made while the session was busy (transcribing/inserting): it starts a dictation once idle. */
+  private queued = false;
 
   constructor(
     private readonly host: HotkeyHost,
@@ -65,17 +67,24 @@ export class HotkeyController {
         this.host.start();
       } else if (phase === 'recording') {
         this.host.stop();
+      } else {
+        // Busy: remember the press instead of dropping it (spec ditado-por-voz §4.1, revision of 10/dez/2026).
+        this.queued = true;
       }
       return;
     }
 
     if (kind === 'escape') {
+      this.queued = false;
       if (this.host.phase() === 'recording') {
         this.startedByThisPress = false;
         this.host.cancel('escape');
       }
       return;
     }
+
+    // Another key soon after a queued press: it was a shortcut (e.g. Right Ctrl + C), not a dictation.
+    if (this.queued && this.down && now - this.downAt < this.opts.shortcutWindowMs) this.queued = false;
 
     if (
       this.down &&
@@ -99,6 +108,19 @@ export class HotkeyController {
 
     const heldMs = this.opts.now() - this.downAt;
     if (heldMs >= this.opts.holdThresholdMs) this.host.stop();
+    else this.host.switchToHandsFree();
+  }
+
+  /**
+   * Called after every change of the session; starts the queued press once the session is idle again. Key
+   * still down: the press behaves as if made now, timed from the real press (release ≥ threshold → stop,
+   * shorter → hands-free). Key already released: it was a tap, so hands-free.
+   */
+  onSessionUpdate(): void {
+    if (!this.queued || this.host.phase() !== 'idle' || this.host.isInserting()) return;
+    this.queued = false;
+    this.host.start();
+    if (this.down) this.startedByThisPress = true;
     else this.host.switchToHandsFree();
   }
 }

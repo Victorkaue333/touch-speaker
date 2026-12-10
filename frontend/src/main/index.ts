@@ -143,7 +143,13 @@ async function main(): Promise<void> {
     contents.on('will-navigate', (event) => event.preventDefault());
   });
 
-  const pill = new PillWindow(distDir, config.pill.position, !app.isPackaged, profile.pillOverFullScreen);
+  // Windows: the pill goes to the monitor of the window in focus; win32.ts is required on first use only, so
+  // it is never loaded on macOS (there the pill keeps following the mouse).
+  const foregroundWindowRect =
+    profile.platform === 'win32'
+      ? () => (require('./insert/win32') as typeof import('./insert/win32')).foregroundWindowRect()
+      : null;
+  const pill = new PillWindow(distDir, config.pill.position, !app.isPackaged, profile.pillOverFullScreen, foregroundWindowRect);
   // Renderer diagnostics. The pill never logs user content, so its console is safe to keep.
   pill.webContents.on('console-message', (details) => {
     if (details.level === 'error' || details.level === 'warning') {
@@ -265,7 +271,15 @@ async function main(): Promise<void> {
         else if (reason === 'no_accessibility') log.warn('accessibility_missing', { at: 'paste' });
       },
     }),
-    pill,
+    // Every return of the session to idle updates the pill, so this is where the hotkey hears of it and starts
+    // a press queued while busy. Deferred: a start inside setState would re-enter the session mid-method.
+    pill: {
+      setState: (state) => {
+        pill.setState(state);
+        setImmediate(() => hotkey?.onSessionUpdate());
+      },
+      send: (channel, payload) => pill.send(channel, payload),
+    },
     log,
     history,
     // The window only observes the session; SessionController stays the single owner of its state.

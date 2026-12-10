@@ -111,12 +111,108 @@ describe('HotkeyController', () => {
     assert.deepEqual(host.calls, []);
   });
 
-  it('ignores presses while transcribing', () => {
+  it('a press while transcribing does nothing until the session is idle', () => {
     host.phaseValue = 'busy';
     hotkey.onKeyDown('hotkey');
     clock += 800;
     hotkey.onKeyUp('hotkey');
+    hotkey.onSessionUpdate();
     assert.deepEqual(host.calls, []);
+  });
+
+  describe('press while busy (spec ditado-por-voz §4.1, revision of 10/dez/2026)', () => {
+    it('a tap while busy starts hands-free once idle', () => {
+      host.phaseValue = 'busy';
+      hotkey.onKeyDown('hotkey');
+      clock += 150;
+      hotkey.onKeyUp('hotkey');
+      host.phaseValue = 'idle';
+      hotkey.onSessionUpdate();
+      assert.deepEqual(host.calls, ['start', 'handsfree']);
+    });
+
+    it('a key held from busy into idle is hold-to-talk: release stops', () => {
+      host.phaseValue = 'busy';
+      hotkey.onKeyDown('hotkey');
+      for (let i = 0; i < 10; i++) {
+        clock += 33;
+        hotkey.onKeyDown('hotkey'); // auto-repeat
+      }
+      host.phaseValue = 'idle';
+      hotkey.onSessionUpdate();
+      clock += 2000;
+      hotkey.onKeyUp('hotkey');
+      assert.deepEqual(host.calls, ['start', 'stop']);
+    });
+
+    it('held time counts from the real press: a short press that spans idle is a tap', () => {
+      host.phaseValue = 'busy';
+      hotkey.onKeyDown('hotkey');
+      clock += 100;
+      host.phaseValue = 'idle';
+      hotkey.onSessionUpdate();
+      clock += 150;
+      hotkey.onKeyUp('hotkey');
+      assert.deepEqual(host.calls, ['start', 'handsfree']);
+    });
+
+    it('Escape clears the queued press', () => {
+      host.phaseValue = 'busy';
+      hotkey.onKeyDown('hotkey');
+      hotkey.onKeyUp('hotkey');
+      hotkey.onKeyDown('escape');
+      host.phaseValue = 'idle';
+      hotkey.onSessionUpdate();
+      assert.deepEqual(host.calls, []);
+    });
+
+    it('a shortcut while busy (another key right after the press) is not queued', () => {
+      host.phaseValue = 'busy';
+      hotkey.onKeyDown('hotkey');
+      clock += 80;
+      hotkey.onKeyDown('other');
+      hotkey.onKeyUp('hotkey');
+      host.phaseValue = 'idle';
+      hotkey.onSessionUpdate();
+      assert.deepEqual(host.calls, []);
+    });
+
+    it('two presses while busy start a single session', () => {
+      host.phaseValue = 'busy';
+      hotkey.onKeyDown('hotkey');
+      hotkey.onKeyUp('hotkey');
+      clock += 300;
+      hotkey.onKeyDown('hotkey');
+      hotkey.onKeyUp('hotkey');
+      host.phaseValue = 'idle';
+      hotkey.onSessionUpdate();
+      hotkey.onSessionUpdate();
+      assert.deepEqual(host.calls, ['start', 'handsfree']);
+    });
+
+    it('the press that ends hands-free is not queued', () => {
+      hotkey.onKeyDown('hotkey');
+      clock += 150;
+      hotkey.onKeyUp('hotkey');
+      clock += 5000;
+      hotkey.onKeyDown('hotkey'); // stops: the session becomes busy
+      clock += 120;
+      hotkey.onKeyUp('hotkey');
+      host.phaseValue = 'idle';
+      hotkey.onSessionUpdate();
+      assert.deepEqual(host.calls, ['start', 'handsfree', 'stop']);
+    });
+
+    it('a start that stays idle (no key) is not retried', () => {
+      host.phaseValue = 'busy';
+      hotkey.onKeyDown('hotkey');
+      hotkey.onKeyUp('hotkey');
+      host.phaseValue = 'idle';
+      host.start = () => host.calls.push('start'); // rejected: phase stays idle
+      hotkey.onSessionUpdate();
+      hotkey.onSessionUpdate();
+      assert.deepEqual(host.calls, ['start', 'handsfree']);
+    });
   });
 
   it('a press long after a lost keyup is treated as a new press and stops the recording', () => {

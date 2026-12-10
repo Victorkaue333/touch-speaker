@@ -256,10 +256,12 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 - Tema: a superfície não muda com o tema; dentro dela, texto e cores de estado são sempre os do escuro (bloco
   `.pill` de `tokens.css`, que vence o `:root` e o `data-theme`). O resto do `tokens.css` continua carregado, e a
   pílula segue recebendo a troca de tema sem reiniciar, mas nada nela muda de cor (§12).
-- Posição: centralizada horizontalmente na tela onde está o cursor do mouse, com o **centro da pílula a 60 px**
+- Posição: centralizada horizontalmente na tela da janela em foco — onde a pessoa está digitando — no Windows
+  (desde 10/dez/2026); sem janela em foco, com uma janela do próprio app em foco, e no macOS, na tela onde está o
+  cursor do mouse. O **centro da pílula fica a 60 px**
   da borda inferior da área de trabalho (respeita a barra de tarefas) — a pílula de uma linha fica 40 px acima
   dela, como antes de a janela crescer. Com `pill.position: "top-center"` no `config.json`, o centro fica 60 px
-  abaixo da borda superior (`src/main/pill-window.ts`, `placeNearCursor`). A posição é calculada quando a janela
+  abaixo da borda superior, sempre dentro da área de trabalho (`src/main/pill-placement.ts`, `pillBounds`). A posição é calculada quando a janela
   aparece; durante a sessão ela não muda de tela.
 - Criada escondida quando o app inicia, com o renderer já carregado, para aparecer rápido
   (`src/main/index.ts:136`, `:154`).
@@ -669,7 +671,7 @@ uma janela fixa de 460 × 120 px (`pill.css`, `.pill` e `.label`; `src/main/pill
 escala de tela de 100% a 200% (o Electron entrega pixels lógicos); a mensagem mais longa (`mic_denied` no macOS,
 ~100 caracteres) deve caber em duas linhas de ~346 px — estimado, não medido; confere-se no Mac (roteiro VDM).
 Acima de duas linhas, o rótulo termina em reticências. Com duas
-telas, aparece na tela onde está o mouse (§6.1). A pílula não tem breakpoint.
+telas, aparece na tela da janela em foco no Windows, e na do mouse no macOS (§6.1). A pílula não tem breakpoint.
 
 A janela principal abre com 960 × 640 px lógicos e não fica menor que 760 × 520 (`src/main/main-window.ts:18-21`).
 A barra lateral tem largura fixa de 232 px (§6.5); o conteúdo rola na vertical, sob o cabeçalho fixo da seção (`main-window.css:105-109`). Um único

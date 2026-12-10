@@ -52,22 +52,38 @@ tradução, comandos por voz, streaming, instalador, outras plataformas.
 
 ### 4.1 Tecla de ditado (FR-DICT-01, 02, 03)
 
-Estado do `HotkeyController`: `down: boolean`, `downAt: number`, `otherKeyWhileDown: boolean`.
+Estado do `HotkeyController`: `down: boolean`, `downAt: number`, `otherKeyWhileDown: boolean` e, desde a
+revisão de 10/dez/2026, `queued: boolean` (tecla apertada com a sessão ocupada).
 
 | Evento | Condição | Ação |
 | --- | --- | --- |
 | keydown da tecla | `down == true` | Ignora (auto-repetição) |
 | keydown da tecla | sessão `idle` | `down = true`, `downAt = agora`, **start** (modo provisório `hold`) |
 | keydown da tecla | sessão `recording` em `handsfree` | **stop** (encerra mãos livres) |
-| keydown da tecla | sessão `transcribing`/`inserting` | Ignora |
+| keydown da tecla | sessão `transcribing`/`inserting` | `down = true`, `downAt = agora`, `queued = true` (guarda a tecla; revisão de 10/dez/2026) |
+| sessão volta a `idle` | `queued == true`, tecla ainda pressionada | **start**; o keyup segue as duas linhas abaixo, com `downAt` do aperto real |
+| sessão volta a `idle` | `queued == true`, tecla já solta | **start** em `handsfree` (foi um toque) |
 | keyup da tecla | gravação iniciada por este keydown, `agora - downAt ≥ holdThresholdMs` | **stop** (modo `hold`) |
 | keyup da tecla | gravação iniciada por este keydown, `agora - downAt < holdThresholdMs` | Muda modo para `handsfree`; continua gravando |
 | keydown de **outra** tecla | tecla de ditado pressionada e gravação < 1 s | **cancel** silencioso: era um atalho (ex.: Ctrl direito + C), não um ditado |
+| keydown de **outra** tecla | `queued == true`, tecla pressionada há < 1 s | `queued = false` (era um atalho) |
+| keydown `Esc` | `queued == true` | `queued = false` |
 | keydown `Esc` | sessão `recording` | **cancel** |
 | qualquer evento | `inserting == true` | Ignora (Ctrl+V sintético) |
 
 Sobre "outra tecla": o controller registra **só o fato** de que outra tecla foi pressionada, nunca qual
 ([Security Guide §7](../../Security-Guide.md#7-entrada-teclado-global-e-ipc)).
+
+> **Revisão de 10/dez/2026 (aval do Victor 10/dez/2026):** a tecla apertada durante `transcribing`/`inserting`
+> era engolida — o keydown só marcava `down`, os seguintes viravam auto-repetição e o keyup saía cedo, então o
+> ditado novo nunca começava. Agora ela fica guardada (`queued`) e o ditado começa quando a sessão volta a
+> `idle`: tecla ainda pressionada → segurar para falar, e o tempo conta do aperto real (soltar ≥ 500 ms depois
+> do aperto encerra; antes disso vira mãos livres); tecla já solta → foi um toque, mãos livres. Vale um ditado
+> só, por mais apertos que haja; `Esc` ou um atalho (outra tecla em menos de 1 s) descartam a tecla guardada. O
+> aperto que encerra o mãos livres não é guardado (ele mesmo leva a sessão a `transcribing`). Se o início
+> falhar (ex.: sem chave), não há nova tentativa. A sessão avisa a volta a `idle` pela pílula, a que toda volta a
+> `idle` atualiza (`HotkeyController.onSessionUpdate`, ligado em `frontend/src/main/index.ts`). Teste: TEST-001
+> (`frontend/src/test/hotkey.test.ts`).
 
 ### 4.2 Gravação (FR-DICT-07, 11)
 
@@ -208,7 +224,10 @@ IPC e erros em [API.md, "Contratos" e "Códigos de erro"](../../API.md#contratos
 | Sem chave no `.env` | `no_api_key` ao tentar ditar; app abre normalmente |
 | Sem internet | `network_error`; nada inserido |
 | Limite gratuito da Groq | `rate_limited` |
-| Duas telas | Pílula na tela onde está o mouse |
+| Duas telas | Pílula na tela da janela em foco (onde a pessoa está digitando); sem janela em foco, com uma janela do próprio Touch Speaker em foco, ou no macOS, na tela onde está o mouse (revisão de 10/dez/2026, aval do Victor 10/dez/2026: antes era sempre a do mouse) |
+| Tecla apertada durante `transcribing`/`inserting` | Guardada; o ditado começa quando a sessão volta a `idle` (§4.1, revisão de 10/dez/2026) |
+| Tecla guardada e ainda segurada quando o texto anterior vai ser colado | A colagem espera até 2 s pela soltura da tecla (`RELEASE_WAIT_MS`) e o ditado novo só começa depois dela: segurar a tecla durante a transcrição atrasa a colagem anterior e o começo da fala nesse intervalo não é gravado. Aceito |
+| Erro do ditado anterior com uma tecla guardada | O ditado novo começa na hora e a pílula troca a mensagem de erro por "Ouvindo…". Aceito |
 | Texto começa colado na palavra anterior | Aceito na Fase 1 (sem contexto do campo); Fase 3 resolve espaçamento |
 | Tecla solta com janela de administrador em foco (o keyup não chega ao hook) | A próxima inserção pode esperar até 2 s pela "soltura"; o próximo toque na tecla normaliza. Aceito |
 

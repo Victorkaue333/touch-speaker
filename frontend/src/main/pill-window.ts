@@ -4,12 +4,8 @@
 import { BrowserWindow, screen } from 'electron';
 import * as path from 'node:path';
 import { Channel, type PillState } from '../shared/ipc';
+import { PILL_HEIGHT, PILL_WIDTH, pillBounds, type Rect } from './pill-placement';
 
-// Room around the pill (at most 400 × ~48 px, two lines) for --ts-shadow-float: 24 px of blur, 8 px down.
-const WIDTH = 460;
-const HEIGHT = 120;
-// The pill's centre sits 60 px from the edge of the work area (as with the old 72 px window, 24 px away).
-const PILL_CENTER_FROM_EDGE = 60;
 const HIDE_AFTER_FADE_MS = 200;
 
 export class PillWindow {
@@ -19,17 +15,20 @@ export class PillWindow {
   /**
    * `overFullScreen` (macOS — spec distribuicao-windows-macos FR-MAC-13): the pill is an NSPanel that also shows
    * on every Space and over full-screen apps, still without focus. To be confirmed on a real Mac (T4).
+   * `foregroundWindowRect` (Windows only): the rect, in physical screen pixels, of the window in
+   * focus, or null. Absent (macOS) or null → the pill goes to the display under the mouse.
    */
   constructor(
     distDir: string,
     private readonly position: 'bottom-center' | 'top-center',
     allowDevTools: boolean,
     overFullScreen = false,
+    private readonly foregroundWindowRect: (() => Rect | null) | null = null,
   ) {
     this.win = new BrowserWindow({
       ...(overFullScreen ? { type: 'panel' } : {}),
-      width: WIDTH,
-      height: HEIGHT,
+      width: PILL_WIDTH,
+      height: PILL_HEIGHT,
       show: false,
       frame: false,
       transparent: true,
@@ -86,7 +85,7 @@ export class PillWindow {
       return;
     }
     if (!this.win.isVisible()) {
-      this.placeNearCursor();
+      this.place();
       this.win.showInactive();
     }
     // Hardening: a topmost window raised while the pill was hidden could cover it, so put it back on top at
@@ -94,14 +93,20 @@ export class PillWindow {
     this.win.setAlwaysOnTop(true, 'screen-saver');
   }
 
-  private placeNearCursor(): void {
-    const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-    const x = Math.round(area.x + (area.width - WIDTH) / 2);
-    const y = Math.round(
-      this.position === 'top-center'
-        ? area.y + PILL_CENTER_FROM_EDGE - HEIGHT / 2
-        : area.y + area.height - PILL_CENTER_FROM_EDGE - HEIGHT / 2,
+  /** On the display of the app the person is typing in (Windows), else the one under the mouse. */
+  private place(): void {
+    const foreground = this.foregroundWindowRect;
+    const bounds = pillBounds(
+      {
+        foregroundArea: () => {
+          const rect = foreground?.();
+          // screenToDipRect exists on Windows only, which is the only place `foreground` is given.
+          return rect ? screen.getDisplayMatching(screen.screenToDipRect(null, rect)).workArea : null;
+        },
+        cursorArea: () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea,
+      },
+      this.position,
     );
-    this.win.setBounds({ x, y, width: WIDTH, height: HEIGHT });
+    this.win.setBounds(bounds);
   }
 }

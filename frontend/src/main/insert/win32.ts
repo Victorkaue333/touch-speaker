@@ -1,5 +1,5 @@
 // Win32 calls through koffi. Written from the Microsoft documentation for SendInput, INPUT/KEYBDINPUT,
-// GetForegroundWindow, OpenProcess, OpenProcessToken and GetTokenInformation(TokenElevation).
+// GetForegroundWindow, GetWindowRect, OpenProcess, OpenProcessToken and GetTokenInformation(TokenElevation).
 import * as koffi from 'koffi';
 
 const INPUT_KEYBOARD = 1;
@@ -19,6 +19,7 @@ interface Bindings {
   SendInput: (count: number, inputs: Buffer, size: number) => number;
   GetForegroundWindow: () => Pointer;
   GetWindowThreadProcessId: (hwnd: Pointer, pid: number[]) => number;
+  GetWindowRect: (hwnd: Pointer, rect: Buffer) => number;
   OpenProcess: (access: number, inherit: number, pid: number) => Pointer;
   GetCurrentProcess: () => Pointer;
   CloseHandle: (handle: Pointer) => number;
@@ -40,6 +41,8 @@ function load(): Bindings {
     SendInput: user32.func('uint32_t __stdcall SendInput(uint32_t cInputs, void *pInputs, int cbSize)'),
     GetForegroundWindow: user32.func('HWND __stdcall GetForegroundWindow()'),
     GetWindowThreadProcessId: user32.func('uint32_t __stdcall GetWindowThreadProcessId(HWND hWnd, _Out_ uint32_t *lpdwProcessId)'),
+    // RECT = four LONGs (left, top, right, bottom), written into a 16-byte buffer.
+    GetWindowRect: user32.func('int __stdcall GetWindowRect(HWND hWnd, void *lpRect)'),
     OpenProcess: kernel32.func('HANDLE __stdcall OpenProcess(uint32_t dwDesiredAccess, int bInheritHandle, uint32_t dwProcessId)'),
     GetCurrentProcess: kernel32.func('HANDLE __stdcall GetCurrentProcess()'),
     CloseHandle: kernel32.func('int __stdcall CloseHandle(HANDLE hObject)'),
@@ -117,4 +120,24 @@ export function isForegroundWindowElevated(): boolean {
   } finally {
     b.CloseHandle(process);
   }
+}
+
+/**
+ * Where the window in focus is, in physical screen pixels, so the pill can show on its monitor. null when
+ * there is none, it is one of Touch Speaker's own windows, or it is minimized (parked at -32000).
+ */
+export function foregroundWindowRect(): { x: number; y: number; width: number; height: number } | null {
+  const b = load();
+  const hwnd = b.GetForegroundWindow();
+  if (isNullPointer(hwnd)) return null;
+  const pid = [0];
+  if (b.GetWindowThreadProcessId(hwnd, pid) && pid[0] === process.pid) return null;
+  const rect = Buffer.alloc(16);
+  if (!b.GetWindowRect(hwnd, rect)) return null;
+  const left = rect.readInt32LE(0);
+  const top = rect.readInt32LE(4);
+  const width = rect.readInt32LE(8) - left;
+  const height = rect.readInt32LE(12) - top;
+  if (width <= 0 || height <= 0 || left <= -32000 || top <= -32000) return null;
+  return { x: left, y: top, width, height };
 }
