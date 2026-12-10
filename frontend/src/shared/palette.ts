@@ -18,11 +18,13 @@ export const PALETTE = {
 export const DERIVED = {
   /** Light-theme `--ts-bg`: neutral white since 18/out/2026 — the main window's frame before the page paints. */
   bgLight: '#FFFFFF',
+  /** Dark-theme `--ts-bg`: neutral grey since 10/dez/2026 (D14) — the main window's frame before the page paints. */
+  bgDark: '#28292B',
   /** Light-theme `--ts-accent`: the brand teal darkened, same hue — the tray glyph on a light bar. */
   tealLight: '#0D7A72',
   /** Apricot darkened, same hue: the tray's recording dot on a light bar, apart from the teal glyph. */
   apricotDark: '#BB7624',
-  /** `--ts-border-strong`: the neutral tray glyph when the taskbar theme cannot be read. */
+  /** Light-theme `--ts-border-strong`: the neutral tray glyph when the taskbar theme cannot be read. */
   neutral: '#817F7C',
 } as const;
 

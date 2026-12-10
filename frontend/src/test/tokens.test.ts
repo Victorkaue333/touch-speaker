@@ -71,6 +71,12 @@ const darkRoots = cssBlocks(darkMedia[0]?.body ?? '').filter((b) => b.prelude ==
 assert.equal(darkRoots.length, 1, 'the dark media query needs exactly one :root');
 const dark = customProperties(darkRoots[0]?.body ?? '');
 
+// D14: the pill is graphite in both themes, so a `.pill` block re-declares its text and state colours there.
+const pillBlocks = topBlocks.filter((b) => b.prelude === '.pill');
+assert.equal(pillBlocks.length, 1, 'tokens.css needs exactly one .pill block');
+const pill = customProperties(pillBlocks[0]?.body ?? '');
+const PILL_TOKENS = ['--ts-text', '--ts-text-muted', '--ts-recording', '--ts-working', '--ts-notice', '--ts-error'];
+
 type Theme = 'light' | 'dark';
 const THEMES: readonly Theme[] = ['light', 'dark'];
 
@@ -163,11 +169,16 @@ describe('tokens.css: themes (FR-DS-02, FR-DS-05)', () => {
     for (const token of light.keys()) assert.ok(allowed.has(token), `unexpected token in :root: ${token}`);
   });
 
-  it('the pill surface is --ts-bg in both themes (opaque, D3)', () => {
-    assert.equal(light.get('--ts-pill-surface'), 'var(--ts-bg)');
-    assert.equal(dark.get('--ts-pill-surface'), 'var(--ts-bg)');
-    assert.equal(light.get('--ts-pill-border'), 'var(--ts-border)');
-    assert.equal(dark.get('--ts-pill-border'), 'var(--ts-border)');
+  it('the pill is opaque graphite in both themes, edged by the dark border (D3, D14)', () => {
+    for (const theme of THEMES) {
+      assert.equal(hexOf('--ts-pill-surface', theme), '#28292b');
+      assert.equal(hexOf('--ts-pill-border', theme), hexOf('--ts-border', 'dark'));
+    }
+  });
+
+  it('inside the pill, text and state colours are the dark theme values in both themes (D14)', () => {
+    assert.deepEqual([...pill.keys()].sort(), [...PILL_TOKENS].sort());
+    for (const token of PILL_TOKENS) assert.equal(pill.get(token)?.toLowerCase(), hexOf(token, 'dark'), token);
   });
 
   it('every colour token resolves to an opaque #rrggbb in both themes', () => {
@@ -184,18 +195,22 @@ describe('tokens.css: themes (FR-DS-02, FR-DS-05)', () => {
     }
   });
 
-  it('the light theme is neutral white: white page and cards, light grey surface (Victor, 18/out/2026)', () => {
+  it('the light theme is pure white: page, sidebar and cards white (D13, Victor, 10/dez/2026)', () => {
     assert.equal(hexOf('--ts-bg', 'light'), '#ffffff');
     assert.equal(hexOf('--ts-card', 'light'), '#ffffff');
-    assert.equal(hexOf('--ts-surface', 'light'), '#f7f7f8');
+    assert.equal(hexOf('--ts-surface', 'light'), '#ffffff');
     assert.equal(hexOf('--ts-hover', 'light'), '#f4f4f5');
     assert.equal(hexOf('--ts-border', 'light'), '#e4e4e7');
     assert.equal(hexOf('--ts-text-muted', 'light'), '#65656d');
   });
 
-  it('the dark theme keeps card = surface and hover = bg (unchanged look)', () => {
-    assert.equal(hexOf('--ts-card', 'dark'), hexOf('--ts-surface', 'dark'));
-    assert.equal(hexOf('--ts-hover', 'dark'), hexOf('--ts-bg', 'dark'));
+  it('the dark theme is the neutral grey sampled from the reference, sidebar = page (D14, Victor, 10/dez/2026)', () => {
+    assert.equal(hexOf('--ts-bg', 'dark'), '#28292b');
+    assert.equal(hexOf('--ts-surface', 'dark'), '#28292b');
+    assert.equal(hexOf('--ts-card', 'dark'), '#424345');
+    assert.equal(hexOf('--ts-border', 'dark'), '#494a4c');
+    assert.equal(hexOf('--ts-text', 'dark'), '#ffffff');
+    assert.equal(hexOf('--ts-text-muted', 'dark'), '#b2b5bb');
   });
 });
 
@@ -364,7 +379,9 @@ describe('contrast pairs of §9.4 B (FR-DS-17)', () => {
   for (const theme of THEMES) {
     for (const { fg, bg, min } of pairs) {
       it(`${theme}: ${fg} on ${bg} ≥ ${min}:1`, () => {
-        const ratio = contrastRatio(hexOf(fg, theme), hexOf(bg, theme));
+        // On the pill, the .pill block wins over the theme (D14), as in the cascade.
+        const front = (bg === '--ts-pill-surface' ? pill.get(fg)?.toLowerCase() : undefined) ?? hexOf(fg, theme);
+        const ratio = contrastRatio(front, hexOf(bg, theme));
         assert.ok(ratio >= min, `${ratio.toFixed(2)}:1 is below ${min}:1`);
       });
     }
@@ -398,23 +415,25 @@ describe('shared/palette.ts mirrors tokens.css (RISK-novo-1)', () => {
 
   it('the main window frame is the page background of each theme', () => {
     assert.equal(DERIVED.bgLight.toLowerCase(), hexOf('--ts-bg', 'light'));
-    assert.equal(PALETTE.blackHole.toLowerCase(), hexOf('--ts-bg', 'dark'));
+    assert.equal(DERIVED.bgDark.toLowerCase(), hexOf('--ts-bg', 'dark'));
   });
 
   it('the tray colours are the brand accent, Apricot and the neutral token (D5, D12)', () => {
-    assert.equal(TRAY_COLORS.dark.glyph.toLowerCase(), hexOf('--ts-accent', 'dark'));
+    // Dark: the brand teal of the fill; --ts-accent is lightened for text on cards (D14), the tray is not.
+    assert.equal(TRAY_COLORS.dark.glyph.toLowerCase(), hexOf('--ts-accent-fill', 'dark'));
     assert.equal(TRAY_COLORS.light.glyph.toLowerCase(), hexOf('--ts-accent', 'light'));
     assert.equal(DERIVED.tealLight.toLowerCase(), hexOf('--ts-accent', 'light'));
     assert.equal(DERIVED.neutral.toLowerCase(), hexOf('--ts-border-strong', 'light'));
-    assert.equal(DERIVED.neutral.toLowerCase(), hexOf('--ts-border-strong', 'dark'));
     assert.equal(TRAY_COLORS.dark.dot, PALETTE.apricot);
     assert.equal(TRAY_COLORS.light.dot, DERIVED.apricotDark);
   });
 
-  it('the brand teal is the logo colour and the dark-theme accent and recording (D12)', () => {
+  it('the brand teal is the logo colour and the dark-theme accent fill, focus and recording (D12, D14)', () => {
     const logo = readFileSync(path.join(SRC, '..', '..', 'docs', 'assets', 'logo.svg'), 'utf8');
     assert.match(logo, new RegExp(`fill="${PALETTE.teal}"`));
-    assert.equal(hexOf('--ts-accent', 'dark'), PALETTE.teal.toLowerCase());
+    assert.equal(hexOf('--ts-accent-fill', 'dark'), PALETTE.teal.toLowerCase());
+    assert.equal(hexOf('--ts-focus', 'dark'), PALETTE.teal.toLowerCase());
+    assert.equal(hexOf('--ts-accent', 'dark'), '#45ccc0');
     assert.equal(hexOf('--ts-recording', 'dark'), PALETTE.teal.toLowerCase());
     assert.equal(hexOf('--ts-accent', 'light'), '#0d7a72');
     assert.equal(hexOf('--ts-recording', 'light'), '#0f8a81');

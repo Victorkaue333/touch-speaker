@@ -64,13 +64,14 @@
 }
 
 /* ---- Semantic tokens, light theme (spec §9.3). P = palette, D = derived ----
- * Neutral white since 18/out/2026 (Victor): white page and cards, a light neutral grey sidebar, neutral greys for
- * muted text and borders; no Alabaster/Candle tint. The brand teal (darkened for contrast) is the accent. */
+ * Pure white since 10/dez/2026 (Victor, D13): page, sidebar and cards white, the sidebar set apart only by its
+ * border; neutral greys for muted text and borders. The brand teal (darkened for contrast) is the accent.
+ * The pill is graphite in both themes (D14): see the .pill block at the end. */
 :root {
   --ts-bg: #ffffff; /* D: white page */
-  --ts-surface: #f7f7f8; /* D: neutral grey sidebar and popups */
+  --ts-surface: #ffffff; /* D: white sidebar and popups, edged by --ts-border (D13) */
   --ts-card: #ffffff; /* D: white card on the white page, edged by --ts-border */
-  --ts-hover: #f4f4f5; /* D: neutral hover fill on cards */
+  --ts-hover: #f4f4f5; /* D: neutral hover fill */
   --ts-text: var(--ts-palette-black-hole);
   --ts-text-muted: #65656d; /* D: neutral grey */
   --ts-accent: #0d7a72; /* D: brand teal darkened, same hue — text on white */
@@ -85,33 +86,36 @@
   --ts-working: #65656d; /* D: = muted */
   --ts-notice: #567140; /* D: darker Moss Green, same hue */
   --ts-error: #a84a3a; /* D: terracotta */
-  --ts-pill-surface: var(--ts-bg); /* opaque (D3) */
-  --ts-pill-border: var(--ts-border);
+  --ts-pill-surface: #28292b; /* D: graphite, opaque, in both themes (D14) */
+  --ts-pill-border: #494a4c; /* D: = dark --ts-border */
 }
 
-/* ---- Semantic tokens, dark theme ---- */
+/* ---- Semantic tokens, dark theme ----
+ * Neutral grey since 10/dez/2026 (Victor, D14), sampled from his reference capture (S): page and sidebar one grey,
+ * cards a step lighter. Teal fill, focus and recording stay the brand #13a89e; teal, notice and error as text are
+ * lightened, same hue, to pass 4.5:1 on the cards. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --ts-bg: var(--ts-palette-black-hole);
-    --ts-surface: #2d2c2c; /* D: Black Hole + 5% Alabaster */
-    --ts-card: #2d2c2c; /* D: = surface */
-    --ts-hover: var(--ts-palette-black-hole); /* D: = bg */
-    --ts-text: var(--ts-palette-alabaster);
-    --ts-text-muted: #aba9a5; /* D: Alabaster + 35% Black Hole */
-    --ts-accent: var(--ts-palette-teal);
+    --ts-bg: #28292b; /* S: page */
+    --ts-surface: #28292b; /* S: sidebar = page */
+    --ts-card: #424345; /* S: card, row, selected item */
+    --ts-hover: #464749; /* D: a step above the card; the lightest where muted text still passes */
+    --ts-text: #ffffff; /* S */
+    --ts-text-muted: #b2b5bb; /* S */
+    --ts-accent: #45ccc0; /* D: brand teal lightened, same hue — text on cards */
     --ts-accent-fill: var(--ts-palette-teal);
     --ts-on-accent: var(--ts-palette-black-hole);
     --ts-secondary-fill: var(--ts-palette-slate-green);
     --ts-on-secondary: var(--ts-palette-alabaster);
-    --ts-border: #424140; /* D: Black Hole + 15% Alabaster; decorative, no threshold */
-    --ts-border-strong: #817f7c; /* D */
+    --ts-border: #494a4c; /* S: divider; decorative, no threshold */
+    --ts-border-strong: #939599; /* D: >= 3:1 on page and card */
     --ts-focus: var(--ts-palette-teal);
     --ts-recording: var(--ts-palette-teal);
     --ts-working: var(--ts-palette-candle);
-    --ts-notice: var(--ts-palette-moss-green);
-    --ts-error: #e08a7a; /* D: light terracotta */
-    --ts-pill-surface: var(--ts-bg); /* opaque (D3) */
-    --ts-pill-border: var(--ts-border);
+    --ts-notice: #a0c480; /* D: Moss Green lightened, same hue */
+    --ts-error: #f2a494; /* D: light terracotta */
+    --ts-pill-surface: #28292b; /* D: graphite, opaque (D14) */
+    --ts-pill-border: #494a4c;
   }
 }
 
@@ -123,7 +127,7 @@
  * included. Same values as the two blocks above; tokens.test.ts fails if they drift. */
 :root[data-theme='light'] {
   --ts-bg: #ffffff;
-  --ts-surface: #f7f7f8;
+  --ts-surface: #ffffff;
   --ts-card: #ffffff;
   --ts-hover: #f4f4f5;
   --ts-text: var(--ts-palette-black-hole);
@@ -140,29 +144,42 @@
   --ts-working: #65656d;
   --ts-notice: #567140;
   --ts-error: #a84a3a;
-  --ts-pill-surface: var(--ts-bg);
-  --ts-pill-border: var(--ts-border);
+  --ts-pill-surface: #28292b;
+  --ts-pill-border: #494a4c;
 }
 
 :root[data-theme='dark'] {
-  --ts-bg: var(--ts-palette-black-hole);
-  --ts-surface: #2d2c2c;
-  --ts-card: #2d2c2c;
-  --ts-hover: var(--ts-palette-black-hole);
-  --ts-text: var(--ts-palette-alabaster);
-  --ts-text-muted: #aba9a5;
-  --ts-accent: var(--ts-palette-teal);
+  --ts-bg: #28292b;
+  --ts-surface: #28292b;
+  --ts-card: #424345;
+  --ts-hover: #464749;
+  --ts-text: #ffffff;
+  --ts-text-muted: #b2b5bb;
+  --ts-accent: #45ccc0;
   --ts-accent-fill: var(--ts-palette-teal);
   --ts-on-accent: var(--ts-palette-black-hole);
   --ts-secondary-fill: var(--ts-palette-slate-green);
   --ts-on-secondary: var(--ts-palette-alabaster);
-  --ts-border: #424140;
-  --ts-border-strong: #817f7c;
+  --ts-border: #494a4c;
+  --ts-border-strong: #939599;
   --ts-focus: var(--ts-palette-teal);
   --ts-recording: var(--ts-palette-teal);
   --ts-working: var(--ts-palette-candle);
-  --ts-notice: var(--ts-palette-moss-green);
-  --ts-error: #e08a7a;
-  --ts-pill-surface: var(--ts-bg);
-  --ts-pill-border: var(--ts-border);
+  --ts-notice: #a0c480;
+  --ts-error: #f2a494;
+  --ts-pill-surface: #28292b;
+  --ts-pill-border: #494a4c;
+}
+
+/* ---- The pill: graphite in both themes (D14, Victor, 10/dez/2026) ----
+ * Its surface never turns white, so inside it the text and state colours are the dark theme's in either theme.
+ * Declared on the element, these beat the values it would inherit from :root. Same values as the dark theme;
+ * tokens.test.ts fails if they drift. */
+.pill {
+  --ts-text: #ffffff;
+  --ts-text-muted: #b2b5bb;
+  --ts-recording: #13a89e;
+  --ts-working: #efe9d7;
+  --ts-notice: #a0c480;
+  --ts-error: #f2a494;
 }

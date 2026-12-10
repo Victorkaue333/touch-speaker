@@ -12,6 +12,10 @@
 > 113/113); T6 parcial — falta o roteiro manual V-DS-1…6 (PEND-006 no SDD), que o Victor roda (§18)
 > **Revisão de 18/out/2026 (Victor):** a D4 mudou — escolha manual claro/escuro na janela principal, com o
 > sistema como padrão (§17, D4; requisitos na `janela-principal`, FR-UI-39…42)
+> **Revisão de 10/dez/2026 (Victor):** D13 — tema claro branco puro, barra lateral branca separada só pela borda;
+> D14 — tema escuro cinza neutro (valores amostrados de uma captura de referência), barra lateral da cor da página,
+> e pílula grafite `#28292B` nos dois temas. Revê a D2, a D3, a D10 e a D11 onde conflitam (§17; tokens vigentes no §9.3,
+> contraste no §9.4 C)
 > Milestone: M2 — [`docs/milestones/M2-app-com-interface.md`](../../milestones/M2-app-com-interface.md)
 
 O Touch Speaker ganha um design system próprio, a **Sálvia**: uma paleta de seis cores de baixa saturação,
@@ -194,7 +198,7 @@ SDD §0.2 e no README dos templates, os FR-DS no SDD §4 e os AC no Apêndice C 
 | FR-DS-02 | O SISTEMA DEVE definir em `tokens.css` o mesmo conjunto de tokens semânticos para o tema claro e para o tema escuro, com os valores do §9.3 | Decisão do Victor 18/out/2026 (light e dark) | P1 |
 | FR-DS-03 | QUANDO uma janela do app (a pílula ou a janela principal) é desenhada O SISTEMA DEVE aplicar o tema escuro se o tema do sistema é escuro (no Windows, o modo de aplicativo; no macOS, a aparência) e o claro caso contrário, sem escolha manual. (D4 revista em 18/out/2026: é o padrão, "seguir o sistema"; com um tema escolhido na janela principal, vale a escolha — janela-principal FR-UI-39) | D2 e D4 (18/out/2026) | P1 |
 | FR-DS-04 | QUANDO o tema do sistema muda com o app aberto O SISTEMA DEVE trocar sozinho o tema das janelas abertas, inclusive da pílula visível, sem reiniciar o app | D2 e D4 (18/out/2026) | P1 |
-| FR-DS-05 | ENQUANTO a pílula está visível O SISTEMA DEVE desenhá-la com superfície opaca na cor de fundo do tema em uso (`--ts-pill-surface` = `--ts-bg`) | D2 e D3 (18/out/2026) | P1 |
+| FR-DS-05 | ENQUANTO a pílula está visível O SISTEMA DEVE desenhá-la com superfície opaca na cor de fundo do tema em uso (`--ts-pill-surface` = `--ts-bg`). **Revisto em 10/dez/2026 (D14):** superfície opaca grafite `#28292B` nos dois temas, com texto e cores de estado do tema escuro dentro dela | D2 e D3 (18/out/2026); D14 (10/dez/2026) | P1 |
 | FR-DS-06 | ENQUANTO a sessão está em `listening` O SISTEMA DEVE desenhar o ponto e as barras do microfone da pílula em `--ts-recording` (Apricot no tema escuro; o Apricot escurecido `#BB7624` no claro) | Decisão do Victor 18/out/2026 (Apricot = gravando); D8 | P1 |
 | FR-DS-07 | ENQUANTO a sessão está em `transcribing` O SISTEMA DEVE desenhar os três pontos em `--ts-working`, um neutro (Candle no escuro, `#61605E` no claro) | `docs/DESIGN.md` §3.1 (neutro de propósito); D8 | P2 |
 | FR-DS-08 | QUANDO a pílula entra em `error` O SISTEMA DEVE desenhar o glifo de alerta e o texto em `--ts-error`, cor diferente de `--ts-recording` | §1.1; D6 | P1 |
@@ -220,7 +224,9 @@ SDD §0.2 e no README dos templates, os FR-DS no SDD §4 e os AC no Apêndice C 
   (FR-DS-04); a bandeja redesenha (FR-DS-16), também no meio de uma gravação — o ícone "gravando" troca de
   variante e continua "gravando".
 - **Pílula clara sobre fundo claro:** no tema claro a pílula é Alabaster opaca e pode encostar em janelas
-  claras; o contorno vem da borda `--ts-border` e da sombra de hoje (`pill.css:41`) — RISK-novo-6.
+  claras; o contorno vem da borda `--ts-border` e da sombra de hoje (`pill.css:41`) — RISK-novo-6. **Desde
+  10/dez/2026 (D14)** a pílula é grafite nos dois temas e não some mais sobre páginas brancas; o RISK-novo-6 fica
+  fechado.
 - **Fonte ausente ou corrompida em `dist/`:** pilha de reserva (FR-DS-12); `font-display: swap` garante que o
   texto nunca fica invisível esperando a fonte.
 - **Alto contraste do Windows** (`forced-colors`): o Chromium substitui as cores do CSS pelas do sistema.
@@ -261,6 +267,16 @@ pela spec `janela-principal`.
 
 A pílula segue o tema do sistema (D2) e é opaca (D3): fundo `--ts-pill-surface` = `--ts-bg` (Black Hole no
 escuro, Alabaster no claro).
+
+> **Revisto em 10/dez/2026 (D14, Victor):** a pílula é **grafite `#28292B` nos dois temas**, opaca, com borda
+> `#494A4C`. Dentro dela, texto e cores de estado são os do tema escuro em qualquer tema (bloco `.pill` do
+> `tokens.css`): "Ouvindo…" e textos em `#FFFFFF`; cronômetro e dica em `#B2B5BB`; ponto e barras em `#13A89E`;
+> três pontos em Candle `#EFE9D7`; aviso (glifo e cronômetro dos últimos 30 s) em `#A0C480`; erro em `#F2A494`.
+> A tabela abaixo é a de 18/out/2026 e não vale mais para a pílula. Na mesma data, fora desta spec (revisão de
+> UX da pílula, aprovada pelo Victor): o erro some em 4 s mais 40 ms por caractere, no máximo 10 s
+> (`messageVisibleMs`), não mais em 4 s; a pílula vai até 400 px e quebra em duas linhas, numa janela de 460 × 120;
+> e o `Esc` mostra "Cancelado" por 600 ms. O wireframe do §7.1 fica como foi aprovado; estado atual no
+> `docs/DESIGN.md` §5, §6.1 e §7.2.
 
 | Estado da pílula | Tema escuro | Tema claro |
 | --- | --- | --- |
@@ -532,6 +548,38 @@ Os derivados mantêm o matiz do primitivo de origem ou são misturas de Black Ho
 > `#F4F4F5`, `--ts-border` `#E4E4E7`, `--ts-text-muted`/`--ts-working` `#65656D`, `--ts-on-accent` `#FFFFFF` — e a
 > tabela vigente está no [`docs/DESIGN.md` §3.2](../../DESIGN.md#3-cor).
 > O tema escuro não mudou.
+>
+> **Revisto de novo em 10/dez/2026 (D13 e D14, Victor).** Valem os tokens da tabela abaixo; as duas tabelas
+> seguintes (de 18/out/2026) ficam como histórico. **A** = amostrado pixel a pixel da captura de referência do
+> Victor; **D** = derivado para passar no contraste (§9.4 C); o resto vem da D11/D12 sem mudança.
+
+| Token (vigente, 10/dez/2026) | Tema claro | Tema escuro |
+| --- | --- | --- |
+| `--ts-bg` | `#FFFFFF` | `#28292B` (A: página) |
+| `--ts-surface` (barra lateral) | `#FFFFFF` (D13: branca, separada pela borda) | `#28292B` (A: = página) |
+| `--ts-card` | `#FFFFFF` | `#424345` (A: card, linha, item selecionado) |
+| `--ts-hover` | `#F4F4F5` | `#464749` (D: um passo acima do card; o mais claro em que `--ts-text-muted` ainda passa, 4,53:1) |
+| `--ts-text` | Black Hole `#222222` | `#FFFFFF` (A) |
+| `--ts-text-muted` | `#65656D` | `#B2B5BB` (A) |
+| `--ts-accent` (texto) | `#0D7A72` | `#45CCC0` (D: verde-azulado clareado, mesmo matiz — `#13A89E` fica em 3,36:1 sobre o card) |
+| `--ts-accent-fill` | `#0D7A72` | `#13A89E` (marca, sem mudança) |
+| `--ts-on-accent` | `#FFFFFF` | Black Hole `#222222` |
+| `--ts-secondary-fill` / `--ts-on-secondary` | Moss Green / Black Hole | Slate Green / Alabaster (sem mudança) |
+| `--ts-border` | `#E4E4E7` | `#494A4C` (A: divisória) |
+| `--ts-border-strong` | `#817F7C` | `#939599` (D: ≥ 3:1 sobre página e card) |
+| `--ts-focus` | `#0D7A72` | `#13A89E` (gráfico; 3,36:1 sobre o card) |
+| `--ts-recording` | `#0F8A81` | `#13A89E` |
+| `--ts-working` | `#65656D` | Candle `#EFE9D7` |
+| `--ts-notice` | `#567140` | `#A0C480` (D: Moss clareado, mesmo matiz — Moss fica em 3,30:1 sobre o card) |
+| `--ts-error` | `#A84A3A` | `#F2A494` (D: terracota mais clara — `#E08A7A` fica em 3,81:1 sobre o card) |
+| `--ts-pill-surface` | `#28292B` (D14: grafite, opaca) | `#28292B` |
+| `--ts-pill-border` | `#494A4C` | `#494A4C` |
+
+Dentro da pílula (bloco `.pill` do `tokens.css`, D14), `--ts-text`, `--ts-text-muted`, `--ts-recording`,
+`--ts-working`, `--ts-notice` e `--ts-error` valem os do tema escuro nos dois temas, porque a superfície é grafite
+nos dois; o `tokens.test.ts` confere que o bloco não diverge do tema escuro. O `src/shared/palette.ts` ganha
+`DERIVED.bgDark` `#28292B` (fundo da janela principal antes de a página pintar, no escuro); `DERIVED.neutral`
+(`#817F7C`, reserva da bandeja) continua igual ao `--ts-border-strong` do claro. A bandeja não muda.
 
 | Token | Papel | Tema claro | Tema escuro |
 | --- | --- | --- | --- |
@@ -552,7 +600,8 @@ Os derivados mantêm o matiz do primitivo de origem ou são misturas de Black Ho
 | `--ts-notice` | aviso e últimos 30 s | `#567140` (D: Moss escurecido, mesmo matiz) | Moss Green `#7AA05A` (P) — D7 |
 | `--ts-error` | erro | `#A84A3A` (D: terracota, 9°, 49%, 44%) | `#E08A7A` (D: terracota clara, 9°, 62%, 68%) — D6 |
 
-Só na pílula (segue o tema do sistema — D2):
+Só na pílula (segue o tema do sistema — D2; **revisto em 10/dez/2026 pela D14: grafite `#28292B` com borda
+`#494A4C` nos dois temas**, tabela vigente acima):
 
 | Token | Tema claro | Tema escuro | Origem |
 | --- | --- | --- | --- |
@@ -647,6 +696,34 @@ texto cai para **4,15 (falha)** e o Apricot para 4,52 (passa por 0,02). Por isso
 | `--ts-focus` / `--ts-surface` | 6,47 | 4,64 | — | 3 |
 | `--ts-border-strong` / `--ts-bg` | 3,54 | 3,99 | — | 3 |
 | `--ts-border-strong` / `--ts-surface` | 3,29 | 3,49 | — | 3 |
+
+**C. Os tokens vigentes desde 10/dez/2026 (D13, D14) — todos passam** (calculados em 10/dez/2026; no claro, página,
+barra lateral e card são o mesmo branco; no escuro, página e barra lateral são o mesmo `#28292B`):
+
+| Par | Claro | Escuro | Limiar |
+| --- | --- | --- | --- |
+| `--ts-text` / `--ts-bg` = `--ts-surface` | 15,91 | 14,56 | 4,5 |
+| `--ts-text` / `--ts-card` | 15,91 | 9,90 | 4,5 |
+| `--ts-text` / `--ts-hover` | 14,47 | 9,30 | 4,5 |
+| `--ts-text-muted` / `--ts-bg` | 5,78 | 7,09 | 4,5 |
+| `--ts-text-muted` / `--ts-card` | 5,78 | 4,82 | 4,5 |
+| `--ts-text-muted` / `--ts-hover` | 5,26 | 4,53 | 4,5 |
+| `--ts-accent` / `--ts-bg` | 5,19 | 7,39 | 4,5 |
+| `--ts-accent` / `--ts-card` | 5,19 | 5,02 | 4,5 |
+| `--ts-accent` / `--ts-hover` | 4,72 | 4,72 | 4,5 |
+| `--ts-on-accent` / `--ts-accent-fill` | 5,19 | 5,40 | 4,5 |
+| `--ts-on-secondary` / `--ts-secondary-fill` | 5,31 | 6,97 | 4,5 |
+| `--ts-on-accent` / `--ts-error` (botão destrutivo) | 5,67 | 7,97 | 4,5 |
+| `--ts-error` / `--ts-bg` · `/ --ts-card` · `/ --ts-hover` | 5,67 · 5,67 · 5,16 | 7,29 · 4,96 · 4,66 | 4,5 |
+| `--ts-notice` / `--ts-bg` · `/ --ts-card` | 5,48 · 5,48 | 7,42 · 5,05 | 4,5 |
+| `--ts-recording` / `--ts-bg` | 4,22 | 4,94 | 3 |
+| `--ts-working` / `--ts-bg` | 5,78 | 12,00 | 3 |
+| `--ts-focus` / `--ts-bg` · `/ --ts-card` | 5,19 · 5,19 | 4,94 · 3,36 | 3 |
+| `--ts-border-strong` / `--ts-bg` · `/ --ts-card` | 3,99 · 3,99 | 4,85 · 3,30 | 3 |
+
+Pílula grafite `#28292B` (os dois temas, valores do escuro): texto 14,56 · muted 7,09 · erro 7,29 · aviso 7,42
+(texto, ≥ 4,5); gravação 4,94 · transcrevendo 12,00 (gráfico, ≥ 3). A borda (`#494A4C`, 1,64:1) e as divisórias
+são decorativas, sem limiar; no claro a pílula se separa da página branca pelo próprio grafite (14,56:1).
 
 Alternativas de ajuste calculadas e **não** adotadas (a D8 manteve os valores acima): Slate clareado para acento
 escuro `#56AB8D` (5,76 sobre Black Hole; 4,51 sobre `#343434`) ou `#4B967B` (4,51 sobre Black Hole, margem
@@ -771,7 +848,7 @@ o comportamento de hoje (cancelamento, `hidden`), que não muda.
 | Instalar a Inter por pacote npm (ex.: um pacote `@fontsource`) | Dependência nova no `package.json` só para copiar um arquivo; o arquivo vendorizado com a licença ao lado faz o mesmo com menos peças. Fica registrada como alternativa na ADR-12 |
 | Framework de CSS (Tailwind) ou gerador de tokens (Style Dictionary) | Exige build ou bundler (ADR-01: sem bundler) e dependência nova, para duas superfícies |
 | Um tema só (escuro, como hoje) | O Victor decidiu claro e escuro; a janela principal fica aberta por mais tempo e convive com o tema do Windows |
-| Pílula sempre escura, qualquer que seja o tema (o desenho de hoje, `docs/DESIGN.md` §12) | Rejeitada pelo Victor em 18/out/2026 (D2): a pílula segue o tema do sistema como as janelas. O custo — pílula clara sobre fundo claro — fica no RISK-novo-6 |
+| Pílula sempre escura, qualquer que seja o tema (o desenho de hoje, `docs/DESIGN.md` §12) | Rejeitada pelo Victor em 18/out/2026 (D2): a pílula segue o tema do sistema como as janelas. O custo — pílula clara sobre fundo claro — fica no RISK-novo-6. **Revista pela D14 (10/dez/2026):** a superfície da pílula passa a ser grafite nos dois temas |
 | Escolha manual de tema nas Configurações | Rejeitada pelo Victor em 18/out/2026 (D4): o tema vem sempre do sistema, sem campo no `config.json`. **Retomada no mesmo dia** (D4 revista): botão claro/escuro na janela principal, campo `theme` no `config.json` |
 | Manter o vermelho em "gravando" | Decisão do Victor de 18/out/2026: Apricot no lugar; o vermelho confunde gravando com erro (§1.1) |
 | Tokens em TypeScript enviados à pílula por IPC | Canal IPC novo só para cor; a CSP permite CSSOM, mas o CSS estático é mais simples e testável |
@@ -790,7 +867,7 @@ o comportamento de hoje (cancelamento, `hidden`), que não muda.
 | RISK-novo-3 — licença da fonte (OFL) não acompanha o arquivo | descumprir a licença ao distribuir | `OFL.txt` ao lado do arquivo em `fonts/`, copiado junto para `dist/`; a spec `distribuicao-windows-macos` leva o mesmo arquivo no instalador |
 | RISK-novo-4 — reestilizar pílula e bandeja antes do V7 e do V12 da Fase 1 (PEND-001) | regressão visual misturada com o fechamento da Fase 1 | Rodar V7 e V12 antes do T2/T4 desta spec, ou refazê-los no V-DS-1/V-DS-2 e anotar os dois resultados |
 | RISK-novo-5 — o Electron 44 não expõe o modo da barra de tarefas separado do modo de aplicativo | glifo invisível numa das barras | Conferir na doc do Electron 44 no T4; sem propriedade, vale a reserva neutra `#817F7C` |
-| RISK-novo-6 — pílula clara (Alabaster opaca) sobre janela clara (D2) | a pílula se confunde com o fundo e o estado demora a ser notado | Borda `--ts-border` e a sombra de hoje (`pill.css:41`); conferir no V-DS-1 sobre o Bloco de Notas no tema claro. Se não bastar, a borda vira `--ts-border-strong` (3,54:1), um valor já aprovado |
+| RISK-novo-6 — pílula clara (Alabaster opaca) sobre janela clara (D2) | a pílula se confunde com o fundo e o estado demora a ser notado | Borda `--ts-border` e a sombra de hoje (`pill.css:41`); conferir no V-DS-1 sobre o Bloco de Notas no tema claro. Se não bastar, a borda vira `--ts-border-strong` (3,54:1), um valor já aprovado. **Fechado em 10/dez/2026 (D14):** a pílula é grafite nos dois temas |
 | Memória em repouso sobe com a fonte (NFR-03, 205 MB de 220 MB) | meta estourada | Medir no V-DS-5; um arquivo de fonte é pequeno perto do Electron, mas a margem é de 15 MB e a janela principal também vai consumir |
 | RISK-011 e RISK-013 | — | não mudam |
 
@@ -801,10 +878,10 @@ o comportamento de hoje (cancelamento, `hidden`), que não muda.
 | # | Critério | Verifica |
 | --- | --- | --- |
 | 1 | DADO o `pill.css` depois da mudança QUANDO o teste procura cor literal (`#…`, `rgb(`, `rgba(`) ENTÃO não acha nenhuma: toda cor é `var(--ts-…)` | FR-DS-01 |
-| 2 | DADO o `tokens.css` QUANDO o teste roda ENTÃO o bloco claro (`:root`) e o bloco escuro (media query) têm exatamente o mesmo conjunto de tokens semânticos, e `--ts-pill-surface` aponta para `--ts-bg` nos dois | FR-DS-02, FR-DS-05 |
+| 2 | DADO o `tokens.css` QUANDO o teste roda ENTÃO o bloco claro (`:root`) e o bloco escuro (media query) têm exatamente o mesmo conjunto de tokens semânticos, e `--ts-pill-surface` aponta para `--ts-bg` nos dois (desde 10/dez/2026, D14: `--ts-pill-surface` é o grafite `#28292B` nos dois, e o bloco `.pill` repete os valores do escuro) | FR-DS-02, FR-DS-05 |
 | 3 | DADO o modo de aplicativo do Windows escuro (ou claro) QUANDO a pílula aparece ENTÃO ela usa os valores do tema escuro (ou claro) do §9.3; a janela principal, quando existir, idem | FR-DS-03 — V-DS-1 para a pílula; roteiro da spec `janela-principal` para a janela |
 | 4 | DADO a pílula visível (gravando em mãos livres) QUANDO a pessoa troca o modo de aplicativo nas Configurações do Windows ENTÃO a pílula troca de tema sem sumir, sem perder o estado e sem reiniciar o app | FR-DS-04 — V-DS-1; a janela principal no roteiro da spec `janela-principal` |
-| 5 | DADO qualquer tema QUANDO a pílula aparece sobre uma janela qualquer ENTÃO a superfície é opaca, na cor `--ts-bg` do tema (Black Hole no escuro, Alabaster no claro) | FR-DS-05 — V-DS-1 |
+| 5 | DADO qualquer tema QUANDO a pílula aparece sobre uma janela qualquer ENTÃO a superfície é opaca, na cor `--ts-bg` do tema (Black Hole no escuro, Alabaster no claro) — desde 10/dez/2026 (D14), grafite `#28292B` nos dois temas | FR-DS-05 — V-DS-1 |
 | 6 | DADO uma gravação QUANDO a pílula está em `listening` ENTÃO o ponto e as barras estão em Apricot `#D78B30` no tema escuro e em `#BB7624` no claro | FR-DS-06 — V-DS-1 |
 | 7 | DADO o fim da fala QUANDO a pílula está em `transcribing` ENTÃO os três pontos estão em Candle `#EFE9D7` no escuro e em `#61605E` no claro | FR-DS-07 — V-DS-1 |
 | 8 | DADO o app sem `GROQ_API_KEY` QUANDO a pessoa tenta ditar ENTÃO o glifo e o texto do erro aparecem em `--ts-error`, de cor diferente do Apricot, e o app continua aberto | FR-DS-08, C4 — V-DS-1 |
@@ -914,14 +991,16 @@ Editado na implementação, em 18/out/2026 (T5), exceto o `CLAUDE.md` (último i
 ## 17. Decisões
 
 Os pontos abertos D1–D10 foram decididos pelo Victor em **18/out/2026**; no mesmo dia ele reviu a D4, a D5 e a D10 e
-acrescentou a D11 (tema claro branco neutro) e a D12 (cor da marca do logo), já no código. Nenhum `[PRECISA ESCLARECER]`
-segue aberto. A spec foi aprovada pelo Victor em 18/out/2026.
+acrescentou a D11 (tema claro branco neutro) e a D12 (cor da marca do logo), já no código. Em **10/dez/2026** o
+Victor aprovou a D13 (tema claro branco puro) e a D14 (tema escuro cinza neutro e pílula grafite), que reveem a D2,
+a D3, a D10 e a D11 onde conflitam. Nenhum `[PRECISA ESCLARECER]` segue aberto. A spec foi aprovada pelo Victor em
+18/out/2026.
 
 | # | Questão | Decisão (18/out/2026) | Onde se aplica |
 | --- | --- | --- | --- |
 | D1 | De onde veio a paleta Sálvia (proveniência das cores, sala limpa, RISK-005) | Post público no Instagram de **@suraj.dsgn**, "Best Luxury Color Palettes for Premium Designs", de 22 de setembro. Não há link disponível: cita-se o autor e o título | §0 (ADR-07), §9.2, §13 |
-| D2 | A pílula fica sempre escura ou segue o tema do sistema? | **Segue o tema do sistema** (Windows ou macOS), claro ou escuro, e troca sozinha | FR-DS-03, FR-DS-04, FR-DS-05; §7, §8, §9.3; RISK-novo-6 |
-| D3 | Superfície da pílula opaca ou translúcida a 0,92? | **Opaca** — a superfície é o `--ts-bg` do tema | FR-DS-05; §9.3, §9.4 |
+| D2 | A pílula fica sempre escura ou segue o tema do sistema? | **Segue o tema do sistema** (Windows ou macOS), claro ou escuro, e troca sozinha. **Revista pelo Victor em 10/dez/2026 (D14):** a superfície da pílula é grafite `#28292B` nos dois temas, com as cores do escuro dentro dela | FR-DS-03, FR-DS-04, FR-DS-05; §7, §8, §9.3; RISK-novo-6 |
+| D3 | Superfície da pílula opaca ou translúcida a 0,92? | **Opaca** — a superfície é o `--ts-bg` do tema. **Revista pelo Victor em 10/dez/2026 (D14):** continua opaca, mas grafite `#28292B` nos dois temas, não mais `= --ts-bg` | FR-DS-05; §9.3, §9.4 |
 | D4 | As janelas seguem o tema do sistema, ou há escolha manual nas Configurações? | **Seguem o tema do sistema**, trocando sozinhas; **sem escolha manual** e sem campo de tema no `config.json`. **Revista pelo Victor em 18/out/2026:** o padrão continua "seguir o sistema"; passa a haver escolha manual claro/escuro na janela principal (botão na barra lateral, com revelação circular; "Seguir o sistema" em Configurações), gravada no `config.json` (`theme`: `system`/`light`/`dark`) e aplicada com `nativeTheme.themeSource` — a pílula segue a escolha; a bandeja continua seguindo a barra de tarefas. Nos tokens: blocos `:root[data-theme='light']` e `:root[data-theme='dark']` no fim do `tokens.css`, com os mesmos valores dos dois temas (o TEST-018 confere que não divergem). Requisitos na spec `janela-principal` (FR-UI-39…42) | FR-DS-03, FR-DS-04; §2, §8, §9 |
 | D5 | Cor do glifo da bandeja | **Adapta-se ao tema da barra de tarefas**: Moss Green na barra escura, Slate Green na clara; ponto de gravação Apricot na escura e `#BB7624` na clara; neutro `#817F7C` só como reserva quando o tema da barra não puder ser lido | FR-DS-14, FR-DS-15, FR-DS-16; §7, §8 |
 | D6 | Cor de erro (a paleta não tem vermelho) | **Terracota**: `#A84A3A` no tema claro, `#E08A7A` no escuro | FR-DS-08; §9.3, §9.4 |
@@ -931,6 +1010,8 @@ segue aberto. A spec foi aprovada pelo Victor em 18/out/2026.
 | D10 | Logo (`docs/assets/logo.svg`) e cor da marca | **Fica como está por enquanto**; o `docs/DESIGN.md` §14 registra a diferença entre o logo e a paleta do app. **Revista pelo Victor em 18/out/2026:** a marca na barra lateral da janela principal usa **as cores do README** (quadrado `#13A89E`, microfone e barras brancos), iguais nos dois temas, em vez de ser repintada pelos tokens (Slate Green/Moss Green). As cores são atributos do SVG inline; a CSP e o `main-window.css` não mudam. No claro o quadrado fica em 2,95:1 sobre branco e o branco sobre ele em 2,95:1 — abaixo de 3:1, aceito porque a marca é decorativa (`aria-hidden`) e o nome ao lado é o rótulo | §2, §16 |
 | D11 | Tema claro (pedido do Victor em 18/out/2026, depois de ver o tema claro creme) | **Branco neutro, não creme**: `--ts-bg` `#FFFFFF`, `--ts-surface` (barra lateral) `#F7F7F8`, cards em `#FFFFFF` com borda `#E4E4E7`, hover sobre card `#F4F4F5`, texto secundário (e `--ts-working`) `#65656D`, texto `#222222`, texto sobre o acento `#FFFFFF`. Sai o tom de Alabaster/Candle do fundo, das bordas e do hover no claro (os dois primitivos continuam, usados no escuro). Slate Green segue como marca, item ativo e botão principal; erro, aviso e gravação não mudam. Dois tokens novos, `--ts-card` e `--ts-hover`, para ter página e cards brancos com a barra lateral cinza: no escuro valem `--ts-surface` e `--ts-bg`, e o tema escuro não muda. `src/shared/palette.ts` ganha `DERIVED.bgLight` (fundo da janela antes de pintar). Todos os pares passam, com os novos sobre `--ts-card` e `--ts-hover` (TEST-005) | §9.3, §9.4 B; `tokens.css`, `palette.ts`, `main-window.css` |
 | D12 | Cor da marca (pedido do Victor em 18/out/2026, depois de ver o logo do README na barra lateral) | **O verde-azulado do logo vira a cor do app**: primitivo novo `--ts-palette-teal` `#13A89E` (origem: `docs/assets/logo.svg`, não o post da D1). Escuro: acento, preenchimento do botão principal (texto Black Hole, 5,40:1), foco e gravação da pílula em `#13A89E`. Claro: o mesmo matiz escurecido — `#0D7A72` no acento, no preenchimento (texto branco, 5,19:1) e no foco; `#0F8A81` na gravação (gráfico, ≥ 3,94:1) — porque `#13A89E` fica em 2,95:1 sobre branco. Bandeja: glifo `#13A89E` na barra escura (7,12:1 contra preto) e `#0D7A72` na clara (5,19:1 contra branco); o **ponto de gravação da bandeja continua Apricot** (`#D78B30` / `#BB7624`), porque um ponto verde-azulado sobre o microfone verde-azulado não se distingue em 16 px. Slate Green e Moss Green deixam de ser acento (seguem no destaque secundário e no aviso). Revê a D5 (cores da bandeja) e fecha a divergência logo × paleta da D10. As capturas do README são anteriores a esta troca | §9.2, §9.3, §9.4 B; `tokens.css`, `palette.ts`, `icon.test.ts`, `tokens.test.ts` |
+| D13 | Tema claro (pedido do Victor em 10/dez/2026) | **Branco puro, barra lateral branca também**: `--ts-surface` passa de `#F7F7F8` a `#FFFFFF`, igual à página e aos cards; a barra lateral se separa da página só pela borda direita (`--ts-border` `#E4E4E7`, `main-window.css`, já existente). Hover `#F4F4F5`, bordas, texto e acento do claro não mudam. Revê a D11 | §9.3, §9.4 C; `tokens.css`, `tokens.test.ts` |
+| D14 | Tema escuro e pílula (pedido do Victor em 10/dez/2026, com captura de referência) | **Escuro em cinza neutro**, com os pixels amostrados da captura: página e barra lateral `#28292B`, card/linha/item selecionado `#424345`, divisória `#494A4C`, texto `#FFFFFF`, texto secundário `#B2B5BB`. Derivados para o contraste (§9.4 C): hover `#464749`, `--ts-border-strong` `#939599`; o verde-azulado da marca `#13A89E` fica no preenchimento, no foco e na gravação, e só o acento usado como **texto** clareia para `#45CCC0` (o `#13A89E` fica em 3,36:1 sobre o card); aviso `#A0C480` e erro `#F2A494` clareiam pelo mesmo motivo. **Pílula grafite `#28292B` nos dois temas**, borda `#494A4C`, com texto e cores de estado do escuro dentro dela (bloco `.pill` do `tokens.css`) — no claro a pílula branca sumia sobre páginas brancas. Revê a D2 (a superfície da pílula não segue mais o tema; o resto do app segue), a D3 (opaca, mas não mais `= --ts-bg`), a D10 (a bandeja e a marca não mudam) e a D11 (escuro). `src/shared/palette.ts` ganha `DERIVED.bgDark` (fundo da janela principal no escuro, antes de a página pintar); a bandeja não muda. Fecha o RISK-novo-6 | FR-DS-05; §7, §9.3, §9.4 C; `tokens.css`, `palette.ts`, `main-window.ts`, `tokens.test.ts` |
 | — | Ícone da barra de menus do macOS (vindo da spec `distribuicao-windows-macos`) | ***Template image*** — monocromático, colorido pelo sistema; desenho na spec `distribuicao-windows-macos` | §0, §2, §7, §8 |
 
 ### ADR-12 — Fonte Inter embutida no app
