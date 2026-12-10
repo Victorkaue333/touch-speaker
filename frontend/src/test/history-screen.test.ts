@@ -116,7 +116,123 @@ describe('focus after a delete (spec historico §7; WCAG 2.4.3)', () => {
   it('a focus the person moved meanwhile stays, and a stale target never fires on another screen or search', () => {
     assert.match(script, /function focusAfterDelete\(id: string \| null\): void \{\s*const active = document\.activeElement;\s*if \(active && active !== document\.body\) return;/);
     assert.match(script, /if \(mode === 'fresh'\) pendingDeleteFocus = null;/);
-    const showSection = /function showSection\(name: SectionName\): void \{[\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    const showSection = /function showSection\(name: SectionName, focusTitle = true\): void \{[\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
     assert.match(showSection, /pendingDeleteFocus = null;/);
+  });
+});
+
+/** A button as deleteControls uses it: hidden, focus, click handlers. */
+class FakeButton {
+  hidden = false;
+  type = '';
+  dataset: Record<string, string> = {};
+  label = '';
+  attributes: Record<string, string> = {};
+  private handlers: (() => void)[] = [];
+  constructor(readonly className: string) {}
+  setAttribute(name: string, value: string): void {
+    this.attributes[name] = value;
+  }
+  addEventListener(_type: string, run: () => void): void {
+    this.handlers.push(run);
+  }
+  click(): void {
+    for (const run of this.handlers) run();
+  }
+  focus(): void {
+    focused = this;
+  }
+}
+let focused: FakeButton | null = null;
+
+describe('"Apagar" of one entry asks first, like "Apagar tudo" (UX review, Victor 10/dez/2026)', () => {
+  function rig() {
+    const deleted: string[] = [];
+    const controls = rendererFunction<(s: unknown, entry: unknown) => FakeButton[]>(
+      'deleteControls',
+      {
+        element: (_tag: string, className: string, text?: string) => Object.assign(new FakeButton(className), { label: text ?? '' }),
+        setButtonContent: (button: FakeButton, _icon: unknown, label: string) => {
+          button.label = label;
+        },
+        ICONS: { trash: {} },
+        deleteEntry: async (_s: unknown, id: string) => {
+          deleted.push(id);
+        },
+      },
+      'let cancelEntryDelete = null;',
+    );
+    const s = { history: { remove: 'Apagar', cancel: 'Cancelar' } };
+    return { deleted, make: (id: string) => controls(s, { id, deleteLabel: `Apagar ditado — ${id}` }) };
+  }
+
+  it('the first click only opens the confirmation; "Apagar" (destructive) deletes', () => {
+    const r = rig();
+    const [remove, cancel, confirm] = r.make('a') as [FakeButton, FakeButton, FakeButton];
+    assert.deepEqual([remove.hidden, cancel.hidden, confirm.hidden], [false, true, true]);
+    assert.equal(remove.dataset.entryId, 'a', 'focusAfterDelete still finds the entry by its "Apagar"');
+    remove.click();
+    assert.deepEqual(r.deleted, []);
+    assert.deepEqual([remove.hidden, cancel.hidden, confirm.hidden], [true, false, false]);
+    assert.equal(focused, cancel, 'the focus goes to "Cancelar", as in "Apagar tudo"');
+    assert.match(confirm.className, /button-destructive/);
+    assert.equal(confirm.attributes['aria-label'], 'Apagar ditado — a');
+    confirm.click();
+    assert.deepEqual(r.deleted, ['a']);
+  });
+
+  it('"Cancelar" undoes it and gives the focus back; opening another entry closes the first', () => {
+    const r = rig();
+    const [removeA, cancelA] = r.make('a') as [FakeButton, FakeButton, FakeButton];
+    const [removeB, , confirmB] = r.make('b') as [FakeButton, FakeButton, FakeButton];
+    removeA.click();
+    cancelA.click();
+    assert.deepEqual([removeA.hidden, cancelA.hidden], [false, true]);
+    assert.equal(focused, removeA);
+    removeA.click();
+    removeB.click();
+    assert.equal(removeA.hidden, false, 'one confirmation at a time');
+    assert.equal(confirmB.hidden, false);
+    assert.deepEqual(r.deleted, []);
+  });
+
+  it('Esc undoes an open entry confirmation, and a section change or a redrawn list forgets it', () => {
+    assert.match(script, /\} else if \(cancelEntryDelete\) \{\s*cancelEntryDelete\(\);/);
+    assert.match(script, /cancelEntryDelete = null; \/\/ a redrawn list has no confirmation open/);
+    const showSection = /function showSection\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.match(showSection, /cancelEntryDelete = null;/);
+  });
+});
+
+describe('Histórico loading and load failure (UX review, Victor 10/dez/2026)', () => {
+  it('says it is loading while nothing is on screen, and a failed list shows the error with "Tentar de novo"', () => {
+    assert.match(script, /if \(mode !== 'more' && historyEntries\.length === 0\) showHistoryState\(s\.history\.loading\);/);
+    assert.match(script, /showHistoryState\(s\.history\.loadFailed\);\s*byId\('history-retry'\)\.hidden = false;/);
+    assert.match(html, /<button type="button" class="button button-outline button-center" id="history-retry" data-text="history\.retry" hidden>/);
+  });
+
+  it('a state drawn after a load hides "Tentar de novo" again', () => {
+    const shown: Record<string, { hidden: boolean; textContent: string }> = {
+      'history-state': { hidden: true, textContent: '' },
+      'history-retry': { hidden: false, textContent: '' },
+    };
+    const show = rendererFunction<(text: string | null) => void>('showHistoryState', { byId: (id: string) => shown[id] });
+    show('Carregando o histórico…');
+    assert.deepEqual(shown['history-state'], { hidden: false, textContent: 'Carregando o histórico…' });
+    assert.equal(shown['history-retry']?.hidden, true);
+    show(null);
+    assert.equal(shown['history-state']?.hidden, true);
+  });
+});
+
+describe('section change moves the focus to the section title (WCAG 2.4.3), never at start', () => {
+  it('every section title takes focus, the nav focuses it, init does not', () => {
+    for (const id of ['home-title', 'history-title', 'dictionary-title', 'settings-title']) {
+      assert.match(html, new RegExp(`<h1 class="section-title" id="${id}" data-text="\\w+" tabindex="-1">`), id);
+    }
+    const showSection = /function showSection\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.match(showSection, /if \(focusTitle\) panels\.find\(/);
+    assert.match(showSection, /content\.scrollTop = 0;/);
+    assert.match(script, /showSection\(first, false\);/);
   });
 });

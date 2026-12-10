@@ -15,6 +15,7 @@ export function stringsFor(platform: NodeJS.Platform) {
     handsFreeHint: 'toque de novo para terminar',
     endsIn: (seconds: number) => `Termina em 0:${String(seconds).padStart(2, '0')}`,
     transcribing: 'Transcrevendo…',
+    cancelled: 'Cancelado',
     trayReady: 'Touch Speaker — pronto',
     trayRecording: 'Touch Speaker — ouvindo',
     trayNoKey: 'Touch Speaker — falta a chave da Groq',
@@ -162,6 +163,9 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       deleted: 'Ditado apagado',
       cleared: 'Histórico apagado',
       failed: 'Não foi possível concluir — tente de novo',
+      loading: 'Carregando o histórico…',
+      loadFailed: 'Não foi possível carregar o histórico',
+      retry: 'Tentar de novo',
     },
     // Configurações · "Guardar histórico" (FR-UI-38; spec historico §7).
     retention: {
@@ -189,7 +193,7 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       words: 'Palavras',
       dictations: 'Ditados',
       spoken: 'Tempo falando',
-      wordsPerMinute: 'Média de palavras por minuto',
+      wordsPerMinute: 'Palavras/min',
       off: 'O histórico está desligado — os ditados recentes e os números aparecem quando ele estiver ligado em Configurações',
     },
     // Tema claro / escuro (janela-principal FR-UI-39…42; decisão do Victor de 18/out/2026).

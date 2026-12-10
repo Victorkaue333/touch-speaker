@@ -74,7 +74,7 @@
       <main class="content">
         <!-- Início -->
         <section class="section" data-panel="home" aria-labelledby="home-title" hidden>
-          <h1 class="section-title" id="home-title" data-text="navHome"></h1>
+          <h1 class="section-title" id="home-title" data-text="navHome" tabindex="-1"></h1>
           <div class="cards">
             <!-- "Como ditar", compact, with the hotkey highlighted (Victor, 18/out/2026; FR-UI-11). -->
             <article class="card card-wide card-compact" aria-labelledby="howto-title">
@@ -87,25 +87,31 @@
                 <ul class="howto" id="home-howto"></ul>
               </div>
             </article>
+            <!-- Estado and Chave da Groq: the value first, the title as a muted label; the alert triangle in warning or
+                 error, the Lucide check (the icon-check path) when ready (data-tone="ok"). -->
             <article class="card" id="home-state-card" aria-labelledby="state-title">
-              <h2 class="card-title" id="state-title" data-text="homeState"></h2>
+              <h2 class="card-title card-label" id="state-title" data-text="homeState"></h2>
               <p class="state">
                 <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
+                <svg class="glyph glyph-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
                 <span id="home-state"></span>
               </p>
               <p class="muted" id="home-mic"></p>
             </article>
             <article class="card" id="home-key-card" aria-labelledby="home-key-title">
-              <h2 class="card-title" id="home-key-title" data-text="homeKey"></h2>
-              <p class="state">
+              <h2 class="card-title card-label" id="home-key-title" data-text="homeKey"></h2>
+              <!-- The row opens Configurações: the Lucide 1.52.0 chevron-down of the selects, unmodified, turned to point right by CSS. -->
+              <button type="button" class="state state-link" id="home-key-link" aria-labelledby="home-key-title home-key">
                 <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
+                <svg class="glyph glyph-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
                 <span id="home-key"></span>
-              </p>
+                <svg class="state-link-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
               <button type="button" class="button button-primary" id="home-configure" data-text="keyConfigure" hidden></button>
             </article>
 
             <!-- Seu uso: history:stats, numbers only, never a text (spec historico FR-HIST-22…24, FR-HIST-26). -->
-            <article class="card card-wide" aria-labelledby="usage-title">
+            <article class="card card-wide card-usage" aria-labelledby="usage-title">
               <h2 class="card-title" id="usage-title" data-text="home.usageTitle"></h2>
               <p class="muted" id="usage-off" hidden></p>
               <div class="stats" id="usage-stats">
@@ -169,31 +175,36 @@
 
         <!-- Histórico (spec historico §7, §7.1; FR-UI-16) -->
         <section class="section" data-panel="history" aria-labelledby="history-title" hidden>
-          <h1 class="section-title" id="history-title" data-text="navHistory" tabindex="-1"></h1>
+          <!-- Sticky header: title, search, "Apagar tudo" and its confirmation stay in view while the list scrolls. -->
+          <div class="section-head">
+            <h1 class="section-title" id="history-title" data-text="navHistory" tabindex="-1"></h1>
+            <div class="toolbar" id="history-toolbar" hidden>
+              <div class="search">
+                <!-- Lucide 1.52.0 search -->
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
+                <input id="history-search" type="search" autocomplete="off" spellcheck="false" maxlength="200" />
+              </div>
+              <button type="button" class="button button-outline" id="history-clear">
+                <svg class="button-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                <span data-text="history.clear"></span>
+              </button>
+            </div>
+            <!-- "Apagar tudo" asks on the screen itself, in two steps, like "Remover chave" (D6). -->
+            <div class="banner banner-danger" id="history-confirm" role="group" aria-labelledby="history-confirm-text" hidden>
+              <p id="history-confirm-text" data-text="history.confirmClear"></p>
+              <div class="row">
+                <button type="button" class="button button-ghost" id="history-confirm-cancel" data-text="history.cancel"></button>
+                <button type="button" class="button button-destructive" id="history-confirm-ok" data-text="history.clear"></button>
+              </div>
+            </div>
+          </div>
           <div class="banner banner-notice" id="history-unsaved" hidden>
             <svg class="glyph-inline" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
             <p id="history-unsaved-text"></p>
           </div>
-          <div class="toolbar" id="history-toolbar" hidden>
-            <div class="search">
-              <!-- Lucide 1.52.0 search -->
-              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
-              <input id="history-search" type="search" autocomplete="off" spellcheck="false" maxlength="200" />
-            </div>
-            <button type="button" class="button button-outline" id="history-clear">
-              <svg class="button-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-              <span data-text="history.clear"></span>
-            </button>
-          </div>
-          <!-- "Apagar tudo" asks on the screen itself, in two steps, like "Remover chave" (D6). -->
-          <div class="banner banner-danger" id="history-confirm" role="group" aria-labelledby="history-confirm-text" hidden>
-            <p id="history-confirm-text" data-text="history.confirmClear"></p>
-            <div class="row">
-              <button type="button" class="button button-ghost" id="history-confirm-cancel" data-text="history.cancel"></button>
-              <button type="button" class="button button-destructive" id="history-confirm-ok" data-text="history.clear"></button>
-            </div>
-          </div>
+          <!-- Loading, empty, no result, off, unavailable or failed to load (with "Tentar de novo"). -->
           <p class="state-text" id="history-state" hidden></p>
+          <button type="button" class="button button-outline button-center" id="history-retry" data-text="history.retry" hidden></button>
           <button type="button" class="button button-outline" id="history-open-settings" data-text="history.openSettings" hidden></button>
           <div class="history-days" id="history-list"></div>
           <button type="button" class="button button-outline button-center" id="history-more" data-text="history.loadMore" hidden></button>
@@ -209,13 +220,13 @@
 
         <!-- Dicionário: "em breve", no action (FR-UI-17) -->
         <section class="section" data-panel="dictionary" aria-labelledby="dictionary-title" hidden>
-          <h1 class="section-title" id="dictionary-title" data-text="navDictionary"></h1>
+          <h1 class="section-title" id="dictionary-title" data-text="navDictionary" tabindex="-1"></h1>
           <p class="muted" data-text="dictionarySoon"></p>
         </section>
 
         <!-- Configurações -->
         <section class="section" data-panel="settings" aria-labelledby="settings-title" hidden>
-          <h1 class="section-title" id="settings-title" data-text="navSettings"></h1>
+          <h1 class="section-title" id="settings-title" data-text="navSettings" tabindex="-1"></h1>
 
           <article class="card" aria-labelledby="settings-key-title">
             <h2 class="card-title" id="settings-key-title" data-text="homeKey"></h2>

@@ -85,13 +85,14 @@ export class AppTray {
     if (this.tray.isDestroyed()) return;
     const t = this.texts;
     this.tray.setImage(this.recording ? this.recordingIcon : this.idleIcon);
+    const statusKey = trayStatus({ hook: this.hook, hasApiKey: this.hasApiKey, recording: this.recording });
     const status = {
       no_accessibility: t.trayNoAccessibility,
       hook_down: t.trayHookDown,
       no_key: t.trayNoKey,
       recording: t.trayRecording,
       ready: t.trayReady,
-    }[trayStatus({ hook: this.hook, hasApiKey: this.hasApiKey, recording: this.recording })];
+    }[statusKey];
     this.tray.setToolTip(status);
     const labels: Record<TrayAction, string> = {
       open_accessibility: t.trayOpenAccessibility,
@@ -108,7 +109,8 @@ export class AppTray {
     const extra: MenuItemConstructorOptions[] = actions.map((action) => ({ label: labels[action], click: () => this.opts.onAction(action) }));
     this.tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: status, enabled: false },
+        // "pronto" / "ouvindo" stay in the tooltip only; a problem also heads the menu, above what to do about it.
+        ...(statusKey === 'ready' || statusKey === 'recording' ? [] : [{ label: status, enabled: false }]),
         { label: this.opts.customMicrophone ? t.trayMicCustom : t.trayMicDefault, enabled: false },
         { type: 'separator' },
         ...extra,

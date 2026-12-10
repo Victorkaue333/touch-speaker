@@ -41,3 +41,42 @@ describe('customizable selects (docs/DESIGN.md §6.5)', () => {
     assert.match(css, /input\[type='checkbox'\]\[role='switch'\]\s*\{/);
   });
 });
+
+// UX review of the main window (Victor, 10/dez/2026; docs/DESIGN.md §6.5).
+describe('main window UX fixes (docs/DESIGN.md §6.5)', () => {
+  it('reduced motion stops every transition, pseudo-elements included, over the more specific rules', () => {
+    const block = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    assert.match(block, /\*,\s*\*::before,\s*\*::after\s*\{\s*transition: none !important;/);
+  });
+
+  it('a keyboard-highlighted option shows the focus ring, inset', () => {
+    assert.match(css, /option:focus-visible\s*\{[^}]*outline: var\(--ts-focus-ring\);[^}]*outline-offset: calc\(-1 \* var\(--ts-focus-ring-offset\)\);/);
+  });
+
+  it('the current nav item and a hovered one have different fills', () => {
+    const hover = /\.nav-item:hover\s*\{[^}]*background:\s*([^;]+);/.exec(css)?.[1];
+    const current = /\.nav-item\[aria-current='page'\]\s*\{[^}]*background:\s*([^;]+);/.exec(css)?.[1];
+    assert.ok(hover && current && hover !== current, `${hover} vs ${current}`);
+  });
+
+  it('"Seu uso": four equal columns, 2 × 2 on a narrow card, never one block alone', () => {
+    assert.match(css, /\.stats\s*\{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+    assert.match(css, /@container \(max-width: 600px\)\s*\{\s*\.stats\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+    assert.equal([...html.matchAll(/<div class="stat">/g)].length, 4);
+    assert.match(html, /class="card card-wide card-usage"/);
+  });
+
+  it('the section header is sticky on the page fill; Histórico keeps search, "Apagar tudo" and its confirmation in it', () => {
+    assert.match(css, /\.section > \.section-title,\s*\.section-head\s*\{[^}]*position: sticky;[^}]*background: var\(--ts-bg\);/);
+    const head = html.slice(html.indexOf('<div class="section-head">'), html.indexOf('id="history-unsaved"'));
+    for (const id of ['history-title', 'history-toolbar', 'history-search', 'history-clear', 'history-confirm']) assert.ok(head.includes(`id="${id}"`), id);
+  });
+
+  it('Estado and Chave da Groq: the check when ready, and the key row is a button to Configurações', () => {
+    assert.match(script, /setTone\(stateCard, 'ok'\);\s*byId\('home-state'\)\.textContent = s\.stateReady;/);
+    assert.match(script, /setTone\(byId\('home-key-card'\), noKey \? 'warning' : 'ok'\);/);
+    assert.equal([...html.matchAll(/class="glyph glyph-ok"/g)].length, 2);
+    assert.match(html, /<button type="button" class="state state-link" id="home-key-link" aria-labelledby="home-key-title home-key">/);
+    assert.match(script, /byId\('home-key-link'\)\.addEventListener\('click', openKeySettings\);/);
+  });
+});

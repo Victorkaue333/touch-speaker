@@ -277,6 +277,9 @@ export interface HistoryStrings {
   deleted: string;
   cleared: string;
   failed: string;
+  loading: string;
+  loadFailed: string;
+  retry: string;
 }
 
 /** Fixed texts of the "Guardar histórico" control in Configurações (FR-UI-38, spec historico §7). */

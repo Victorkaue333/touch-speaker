@@ -5,10 +5,11 @@
    values of this window. No id selectors: ids belong to the script.
 
    Look: the shadcn/ui style rebuilt in plain CSS (Victor, 18/out/2026) — flat cards with a 1px border and no
-   shadow, 36px controls, a filled rounded row for the current nav item. The sidebar is --ts-surface and its
-   rows fill with --ts-bg on hover; cards, entries and popups are --ts-card, and the buttons and options on them
-   fill with --ts-hover (since 18/out/2026, when the light theme turned neutral white: page and cards white,
-   sidebar light grey). Text, muted text and accent all pass on every one of these fills (tokens.test.ts).
+   shadow, 36px controls, a filled rounded row for the current nav item. The sidebar is --ts-surface; the current
+   row fills with --ts-hover and a hovered row with half of it mixed into the sidebar, so the two never look alike;
+   cards, entries and popups are --ts-card, and the buttons and options on them fill with --ts-hover (since
+   10/dez/2026, D13/D14: light page, sidebar and cards all white; dark page and sidebar one grey, cards a step
+   lighter). Text, muted text and accent all pass on every one of these fills (tokens.test.ts).
    Filled buttons darken or lighten on hover by mixing in 15% of --ts-text, which only moves the fill away
    from the text on it, so its contrast can only go up. */
 
@@ -159,7 +160,7 @@ body {
 }
 
 .icon-button:hover {
-  background: var(--ts-bg);
+  background: color-mix(in srgb, var(--ts-hover) 50%, var(--ts-surface));
   color: var(--ts-text);
 }
 
@@ -189,16 +190,22 @@ body {
     color var(--ts-duration-enter) ease-out;
 }
 
+/* Hover: a subtler fill than the current item (half of --ts-hover over the sidebar), tokens only. */
 .nav-item:hover {
-  background: var(--ts-bg);
+  background: color-mix(in srgb, var(--ts-hover) 50%, var(--ts-surface));
   color: var(--ts-text);
 }
 
-/* Current item: filled row, text colour and weight — never colour alone (docs/DESIGN.md §13). */
+/* Current item: a filled pill of its own (--ts-hover), text colour and weight, and the icon in the accent —
+   never colour alone (docs/DESIGN.md §13). */
 .nav-item[aria-current='page'] {
-  background: var(--ts-bg);
+  background: var(--ts-hover);
   color: var(--ts-text);
   font-weight: var(--ts-font-weight-medium);
+}
+
+.nav-item[aria-current='page'] .nav-icon {
+  color: var(--ts-accent);
 }
 
 .nav-icon {
@@ -228,6 +235,8 @@ body {
   min-width: 0;
   padding: var(--ts-space-6);
   overflow-y: auto;
+  /* Room for the sticky section header, so a focused control is never hidden under it (WCAG 2.4.11). */
+  scroll-padding-top: 136px;
 }
 
 .section {
@@ -243,6 +252,28 @@ body {
   font-weight: var(--ts-font-weight-semibold);
   line-height: 1.2;
   letter-spacing: -0.01em;
+}
+
+/* The section header stays on top while the section scrolls: the title, and in Histórico also the search, "Apagar
+   tudo" and its confirmation. Painted with the page fill, so what scrolls under it is hidden. */
+.section > .section-title,
+.section-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-top: calc(-1 * var(--ts-space-3));
+  padding-block: var(--ts-space-3);
+  background: var(--ts-bg);
+}
+
+.section-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-3);
+}
+
+.section-head .section-title {
+  margin-bottom: 0;
 }
 
 .cards {
@@ -283,12 +314,21 @@ body {
   border-color: var(--ts-error);
 }
 
+/* Estado and Chave da Groq: the value is the primary line (18px / 600), the card title a muted label above it. */
+.card-label {
+  color: var(--ts-text-muted);
+  font-size: var(--ts-font-size-sm);
+  font-weight: var(--ts-font-weight-medium);
+}
+
 .state {
   display: flex;
   align-items: flex-start;
   gap: var(--ts-space-2);
   margin: 0;
-  font-weight: var(--ts-font-weight-medium);
+  font-size: var(--ts-font-size-lg);
+  font-weight: var(--ts-font-weight-semibold);
+  line-height: 1.35;
 }
 
 .glyph {
@@ -296,7 +336,44 @@ body {
   flex: none;
   width: 16px;
   height: 16px;
-  margin-top: 3px;
+  margin-top: 4px;
+}
+
+/* Ready ("Pronto", key saved): the Lucide check in the accent, next to the text — never colour alone. */
+.card[data-tone='ok'] .glyph-ok {
+  display: block;
+  color: var(--ts-accent);
+}
+
+/* The Chave da Groq row is a button to Configurações, with a chevron; the whole row is the target. */
+.state-link {
+  width: calc(100% + 2 * var(--ts-space-2));
+  margin: calc(-1 * var(--ts-space-2));
+  padding: var(--ts-space-2);
+  border: 0;
+  border-radius: var(--ts-radius-sm);
+  background: transparent;
+  color: var(--ts-text);
+  font: inherit;
+  font-size: var(--ts-font-size-lg);
+  font-weight: var(--ts-font-weight-semibold);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ts-duration-enter) ease-out;
+}
+
+.state-link:hover {
+  background: var(--ts-hover);
+}
+
+.state-link-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 4px 0 0 auto;
+  color: var(--ts-text-muted);
+  transform: rotate(-90deg);
 }
 
 .card[data-tone='warning'] .state {
@@ -397,6 +474,18 @@ body {
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+/* An outline or ghost button can stay disabled for long ("Seguir o sistema" while it is followed): no fade on its
+   label, which goes to the muted text (≥ 4.5:1) with a quiet edge instead. */
+.button-outline:disabled,
+.button-ghost:disabled {
+  opacity: 1;
+  color: var(--ts-text-muted);
+}
+
+.button-outline:disabled {
+  border-color: var(--ts-border);
 }
 
 /* Primary: the main action of a card. */
@@ -577,10 +666,16 @@ option {
 }
 
 option:hover,
-option:focus,
-option:focus-visible {
+option:focus {
   background: var(--ts-hover);
   outline: none;
+}
+
+/* The keyboard highlight also gets the focus ring, inset because the popup clips what overflows. */
+option:focus-visible {
+  background: var(--ts-hover);
+  outline: var(--ts-focus-ring);
+  outline-offset: calc(-1 * var(--ts-focus-ring-offset));
 }
 
 option:checked {
@@ -890,10 +985,21 @@ select[aria-invalid='true'] {
 }
 
 /* ---- Início · Seu uso ---- */
+/* Four equal columns; on a narrow card (narrow window or large text scale), 2 × 2 — never one block alone on a row. */
+.card-usage {
+  container-type: inline-size;
+}
+
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ts-space-3);
+}
+
+@container (max-width: 600px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .stat {
@@ -1143,14 +1249,12 @@ select[aria-invalid='true'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-item,
-  .icon-button,
-  .button,
-  input,
-  input::before,
-  select,
-  .select-chevron {
-    transition: none;
+  /* Every transition stops, pseudo-elements included: !important beats the more specific rules above
+     (input[type='checkbox'][role='switch']::before…). */
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
   }
 
   /* The script skips the View Transition with reduced motion; this is the second guard (FR-UI-41). */

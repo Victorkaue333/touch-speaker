@@ -168,6 +168,9 @@ interface HistoryStrings {
   deleted: string;
   cleared: string;
   failed: string;
+  loading: string;
+  loadFailed: string;
+  retry: string;
 }
 
 interface RetentionStrings {

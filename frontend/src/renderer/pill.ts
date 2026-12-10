@@ -21,14 +21,23 @@ const barEls = Array.from(pillEl.querySelectorAll<HTMLSpanElement>('.bars span')
 
 const BAR_SHAPE = [0.55, 0.8, 1, 0.9, 1, 0.75, 0.5];
 const METER_INTERVAL_MS = 33;
+// Per 33 ms tick: the meter rises almost at once and falls over ~120 ms (1 - e^(-33/120) ≈ 0.25).
+const METER_ATTACK = 0.6;
+const METER_RELEASE = 0.25;
+const BAR_REST = 0.2;
+const RESIZE_MS = 180;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let current: Recording | null = null;
 let timerHandle: number | null = null;
 
 // ---- Sounds (generated, docs/DESIGN.md §6) ----------------------------------------------------------
 
+let toneContext: AudioContext | null = null;
+
 function tone(frequencies: number[], noteMs: number): void {
-  const ctx = new AudioContext();
+  // One context for every tone: creating one per sound costs time and an audio device handle each time.
+  const ctx = (toneContext ??= new AudioContext());
   const gain = ctx.createGain();
   gain.connect(ctx.destination);
   let t = ctx.currentTime;
@@ -43,7 +52,7 @@ function tone(frequencies: number[], noteMs: number): void {
     osc.stop(t + noteMs / 1000);
     t += noteMs / 1000;
   }
-  setTimeout(() => void ctx.close(), frequencies.length * noteMs + 100);
+  setTimeout(() => gain.disconnect(), frequencies.length * noteMs + 100);
 }
 
 const sound = {
@@ -74,7 +83,7 @@ function releaseRecording(rec: Recording): void {
   }
   rec.stream?.getTracks().forEach((track) => track.stop());
   rec.stream = null;
-  for (const bar of barEls) bar.style.height = '4px';
+  for (const bar of barEls) bar.style.transform = '';
 }
 
 function startMeter(rec: Recording, stream: MediaStream): void {
@@ -83,13 +92,15 @@ function startMeter(rec: Recording, stream: MediaStream): void {
   analyser.fftSize = 512;
   context.createMediaStreamSource(stream).connect(analyser);
   const samples = new Float32Array(analyser.fftSize);
+  let shown = 0;
   const frame = window.setInterval(() => {
     analyser.getFloatTimeDomainData(samples);
     let sum = 0;
     for (const s of samples) sum += s * s;
     const level = Math.min(1, Math.sqrt(sum / samples.length) * 6);
+    shown += (level - shown) * (level > shown ? METER_ATTACK : METER_RELEASE);
     barEls.forEach((bar, i) => {
-      bar.style.height = `${Math.round(4 + 16 * level * (BAR_SHAPE[i] ?? 1))}px`;
+      bar.style.transform = `scaleY(${(BAR_REST + (1 - BAR_REST) * shown * (BAR_SHAPE[i] ?? 1)).toFixed(3)})`;
     });
   }, METER_INTERVAL_MS);
   rec.meter = { context, analyser, frame };
@@ -210,13 +221,46 @@ function setTimerRunning(running: boolean): void {
 }
 
 let previousState: PillStateName = 'hidden';
+let resizeAnimation: Animation | null = null;
+
+/**
+ * Runs `update` and, if the pill was already on screen, eases its width from the old to the new size instead of
+ * jumping. While it runs the label keeps its final width (the pill clips it), so the text never rewraps mid-way.
+ */
+function resizeAround(update: () => void, animate: boolean): void {
+  const from = pillEl.offsetWidth; // mid-way through a previous resize, this is where it is now
+  resizeAnimation?.cancel();
+  resizeAnimation = null;
+  labelEl.style.minWidth = '';
+  update();
+  const to = pillEl.offsetWidth;
+  if (!animate || from === to || reducedMotion.matches) return;
+  labelEl.style.minWidth = `${labelEl.offsetWidth}px`;
+  const resize = pillEl.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: RESIZE_MS, easing: 'ease' });
+  resizeAnimation = resize;
+  resize.onfinish = () => {
+    if (resizeAnimation !== resize) return;
+    resizeAnimation = null;
+    labelEl.style.minWidth = '';
+  };
+}
 
 api.onState((state) => {
-  pillEl.dataset.state = state.state;
-  pillEl.dataset.warn = String(Boolean(state.warn));
-  labelEl.textContent = state.message ?? '';
-  hintEl.textContent = state.hint ?? '';
   setTimerRunning(state.state === 'listening');
+  if (state.state === 'hidden') {
+    // Keep what is on screen while it fades out (pill.css, data-leaving); the window hides after the fade.
+    pillEl.dataset.leaving = 'true';
+  } else {
+    resizeAround(() => {
+      pillEl.dataset.leaving = 'false';
+      pillEl.dataset.state = state.state;
+      pillEl.dataset.warn = String(Boolean(state.warn));
+      // The only notice that follows "listening" is "Cancelado" (Esc): it has no clipboard glyph.
+      pillEl.dataset.cancel = String(state.state === 'notice' && previousState === 'listening');
+      labelEl.textContent = state.message ?? '';
+      hintEl.textContent = state.hint ?? '';
+    }, previousState !== 'hidden');
+  }
 
   if (state.sounds && state.state !== previousState) {
     if (state.state === 'transcribing' && previousState === 'listening') sound.stop();

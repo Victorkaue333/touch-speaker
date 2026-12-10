@@ -1,5 +1,6 @@
 /* The pill. Every colour, font, radius, shadow and duration comes from tokens.css (docs/DESIGN.md §3–§6);
-   no literal colour here (FR-DS-01). The pill follows the OS theme and its surface is opaque (D2, D3). */
+   no literal colour here (FR-DS-01). The surface is opaque graphite in both themes, with the dark theme's text
+   and state colours inside it (the .pill block of tokens.css; D3, D14 of 10/dez/2026). */
 
 html,
 body {
@@ -21,10 +22,12 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 40px;
+  /* One line is 40 px; a long message wraps to two (the window in pill-window.ts has room for it). */
+  min-height: 40px;
   min-width: 120px;
-  max-width: 360px;
-  padding: 0 14px;
+  max-width: 400px;
+  padding: 6px 14px;
+  overflow: hidden;
   box-sizing: border-box;
   border-radius: var(--ts-radius-pill);
   background: var(--ts-pill-surface);
@@ -33,7 +36,7 @@ body {
   color: var(--ts-text);
   font-size: var(--ts-font-size-sm);
   font-weight: var(--ts-font-weight-medium);
-  white-space: nowrap;
+  line-height: 1.3;
   opacity: 1;
   transform: scale(1);
   transition:
@@ -41,18 +44,29 @@ body {
     transform var(--ts-duration-enter) ease-out;
 }
 
-.pill[data-state='hidden'] {
+/* Leaving keeps the last content on screen while it fades and shrinks, the mirror of the entry. */
+.pill[data-state='hidden'],
+.pill[data-leaving='true'] {
   opacity: 0;
   transform: scale(0.96);
-  transition: opacity var(--ts-duration-exit) ease-in;
+  transition:
+    opacity var(--ts-duration-exit) ease-in,
+    transform var(--ts-duration-exit) ease-in;
 }
 
+/* Primary text. At most two lines; the ellipsis is only a last resort (pill.ts sizes the pill for them). */
 .label {
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
+/* Secondary text: hint and timer, smaller and muted. */
 .hint {
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--ts-text-muted);
   font-size: var(--ts-font-size-xs);
   font-weight: var(--ts-font-weight-regular);
@@ -63,8 +77,11 @@ body {
 }
 
 .timer {
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--ts-text-muted);
   font-size: var(--ts-font-size-xs);
+  font-weight: var(--ts-font-weight-regular);
   font-variant-numeric: tabular-nums;
 }
 
@@ -73,7 +90,17 @@ body {
 }
 
 /* ---- Icon area: one visual per state ---- */
+/* "Cancelado" is a notice without the clipboard glyph (pill.ts sets data-cancel), centred in the pill. */
+.pill[data-cancel='true'] {
+  justify-content: center;
+}
+
+.pill[data-cancel='true'] .icon {
+  display: none;
+}
+
 .icon {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -94,17 +121,23 @@ body {
   background: var(--ts-recording);
 }
 
+.pill[data-state='listening'] .dot {
+  animation: pulse calc(2 * var(--ts-duration-pulse)) infinite ease-in-out;
+}
+
 .bars {
   align-items: center;
   gap: 2px;
   height: 20px;
 }
 
+/* Full height, scaled by pill.ts (transform only, no layout); the 0.2 at rest is the old 4 of 20 px. */
 .bars span {
   width: 3px;
-  height: 4px;
-  border-radius: 2px;
+  height: 20px;
+  border-radius: 1.5px;
   background: var(--ts-recording);
+  transform: scaleY(0.2);
 }
 
 .working {
@@ -175,15 +208,35 @@ body {
   display: none;
 }
 
+/* Out of sight: no pulse keeps running behind the hidden window. */
+.pill[data-leaving='true'] .dot,
+.pill[data-leaving='true'] .working span {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pill,
-  .pill[data-state='hidden'] {
+  .pill[data-state='hidden'],
+  .pill[data-leaving='true'] {
     transition: none;
     transform: none;
   }
 
+  .pill[data-state='listening'] .dot {
+    animation: none;
+  }
+
+  /* Still three dots, but stepped, so "working" reads without motion. */
   .working span {
     animation: none;
     opacity: 1;
+  }
+
+  .working span:nth-child(2) {
+    opacity: 0.65;
+  }
+
+  .working span:nth-child(3) {
+    opacity: 0.3;
   }
 }

@@ -51,10 +51,16 @@ type State = 'idle' | 'recording' | 'transcribing' | 'inserting';
 
 /** How long the recorder may take to hand over the audio after `stop`. */
 const RESULT_TIMEOUT_MS = 5000;
-const MESSAGE_VISIBLE_MS = 4000;
+/** "Cancelado" after Esc or the cancel shortcut: long enough to read, short enough not to get in the way. */
+const CANCEL_VISIBLE_MS = 600;
 const WARN_BEFORE_END_MS = 30_000;
 
 const shortId = (id: string) => id.slice(0, 8);
+
+/** How long an error or notice stays on the pill: 4 s plus 40 ms per character, at most 10 s. */
+export function messageVisibleMs(message: string): number {
+  return Math.min(10_000, 4000 + 40 * message.length);
+}
 
 export class SessionController implements HotkeyHost {
   private state: State = 'idle';
@@ -93,7 +99,7 @@ export class SessionController implements HotkeyHost {
     this.clearMessageTimer();
     if (!this.deps.transcriber.hasCredentials()) {
       this.deps.log.warn('session_rejected', { code: 'no_api_key' });
-      this.showMessage('error', 'no_api_key');
+      this.showMessage('error', errorMessage('no_api_key'));
       return;
     }
 
@@ -150,12 +156,8 @@ export class SessionController implements HotkeyHost {
 
   cancel(reason: 'escape' | 'shortcut'): void {
     if (this.state !== 'recording') return;
-    this.clearSessionTimers();
-    this.deps.pill.send(Channel.RecorderCancel, { sessionId: this.sessionId });
-    this.state = 'idle';
-    this.deps.onRecordingChange?.(false);
-    this.hidePill();
-    this.deps.log.info('session_cancel', { session: shortId(this.sessionId), reason });
+    this.abortRecording(reason);
+    this.showMessage('notice', strings.cancelled, CANCEL_VISIBLE_MS);
   }
 
   // ---- Recorder events (from the pill renderer, already validated by main) -----------------------
@@ -227,7 +229,7 @@ export class SessionController implements HotkeyHost {
       });
       recorded = true;
       this.record(sessionId, text, audioMs, outcome);
-      if (outcome === 'copied') this.showMessage('notice', 'paste_blocked');
+      if (outcome === 'copied') this.showMessage('notice', errorMessage('paste_blocked'));
       else this.hidePill();
     } catch (err) {
       this.deps.log.error('session_exception', { session, name: err instanceof Error ? err.name : 'unknown' });
@@ -250,13 +252,25 @@ export class SessionController implements HotkeyHost {
 
   /** Cancels whatever is running; used when the app quits. */
   shutdown(): void {
-    if (this.state === 'recording') this.cancel('escape');
+    // Quitting: no "Cancelado", the pill just goes away.
+    if (this.state === 'recording') {
+      this.abortRecording('escape');
+      this.hidePill();
+    }
     this.clearSessionTimers();
     this.clearResultTimer();
     this.clearMessageTimer();
   }
 
   // ---- Helpers ----------------------------------------------------------------------------------
+
+  private abortRecording(reason: 'escape' | 'shortcut'): void {
+    this.clearSessionTimers();
+    this.deps.pill.send(Channel.RecorderCancel, { sessionId: this.sessionId });
+    this.state = 'idle';
+    this.deps.onRecordingChange?.(false);
+    this.deps.log.info('session_cancel', { session: shortId(this.sessionId), reason });
+  }
 
   private finishEmpty(session: string): void {
     this.state = 'idle';
@@ -268,7 +282,7 @@ export class SessionController implements HotkeyHost {
     this.clearResultTimer();
     this.state = 'idle';
     this.deps.log.warn('session_error', { session: shortId(this.sessionId), code });
-    this.showMessage('error', code);
+    this.showMessage('error', errorMessage(code));
   }
 
   private showListening(): void {
@@ -280,13 +294,13 @@ export class SessionController implements HotkeyHost {
     this.setPill({ state: 'listening', message: strings.listening, hint, warn: this.nearLimit });
   }
 
-  private showMessage(kind: 'error' | 'notice', code: ErrorCode): void {
-    this.setPill({ state: kind, message: errorMessage(code) });
+  private showMessage(kind: 'error' | 'notice', message: string, visibleMs = messageVisibleMs(message)): void {
+    this.setPill({ state: kind, message });
     this.clearMessageTimer();
     this.messageTimer = setTimeout(() => {
       this.messageTimer = null;
       if (this.state === 'idle') this.hidePill();
-    }, MESSAGE_VISIBLE_MS);
+    }, visibleMs);
   }
 
   private hidePill(): void {

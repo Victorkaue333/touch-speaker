@@ -7,7 +7,7 @@
 // lives here only while a list is on screen.
 
 type SectionName = 'home' | 'history' | 'dictionary' | 'settings';
-type Tone = 'normal' | 'warning' | 'error';
+type Tone = 'normal' | 'ok' | 'warning' | 'error';
 
 const SECTIONS: readonly SectionName[] = ['home', 'history', 'dictionary', 'settings'];
 const FIELD_IDS: Readonly<Record<keyof EditableSettings, string>> = {
@@ -47,6 +47,7 @@ function svgById(id: string): SVGSVGElement {
 
 const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.nav-item[data-section]'));
 const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-panel]'));
+const content = document.querySelector<HTMLElement>('.content') ?? document.body;
 const keyInput = byId<HTMLInputElement>('key-input');
 const keySave = byId<HTMLButtonElement>('key-save');
 const keyRemove = byId<HTMLButtonElement>('key-remove');
@@ -131,7 +132,7 @@ function fillOptions(select: HTMLSelectElement, entries: [string, string][]): vo
   );
 }
 
-function setMessage(target: HTMLElement, text: string, tone: Tone = 'normal'): void {
+function setMessage(target: HTMLElement, text: string, tone: 'normal' | 'error' = 'normal'): void {
   target.textContent = text;
   if (tone === 'error') target.dataset.tone = 'error';
   else delete target.dataset.tone;
@@ -157,15 +158,23 @@ function keyText(s: MainWindowStrings, state: GroqKeyState): string {
 
 // ---- Navigation (FR-UI-08, FR-UI-09): same page, the URL never changes ------------------------------
 
-function showSection(name: SectionName): void {
+/**
+ * Shows one section. `focusTitle`: the focus goes to its <h1> (tabindex="-1"), so a screen reader says where it
+ * landed; false only at start, which never takes the focus (init).
+ */
+function showSection(name: SectionName, focusTitle = true): void {
   currentSection = name;
   for (const button of navButtons) {
     if (button.dataset.section === name) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
   for (const panel of panels) panel.hidden = panel.dataset.panel !== name;
+  // One scroll container for every section: a new section starts at its top, under the sticky header.
+  content.scrollTop = 0;
+  if (focusTitle) panels.find((panel) => panel.dataset.panel === name)?.querySelector<HTMLElement>('.section-title')?.focus();
   cancelRemove();
   cancelClear();
+  cancelEntryDelete = null;
   pendingDeleteFocus = null;
   if (name === 'settings') {
     void loadSettings();
@@ -211,12 +220,12 @@ function renderStatus(): void {
     setTone(stateCard, 'warning');
     byId('home-state').textContent = s.stateNoKey;
   } else {
-    setTone(stateCard, 'normal');
+    setTone(stateCard, 'ok');
     byId('home-state').textContent = s.stateReady;
   }
   byId('home-mic').textContent = status.microphone === 'custom' ? s.micCustom : s.micDefault;
 
-  setTone(byId('home-key-card'), noKey ? 'warning' : 'normal');
+  setTone(byId('home-key-card'), noKey ? 'warning' : 'ok');
   byId('home-key').textContent = keyText(s, status.groqKey);
   byId('home-configure').hidden = !noKey;
 
@@ -227,10 +236,14 @@ function renderStatus(): void {
   if (!canRemove) cancelRemove();
 }
 
-byId('home-configure').addEventListener('click', () => {
-  showSection('settings');
+// "Configurar chave" and the Chave da Groq row both open Configurações on the key field.
+function openKeySettings(): void {
+  showSection('settings', false);
   keyInput.focus();
-});
+}
+
+byId('home-configure').addEventListener('click', openKeySettings);
+byId('home-key-link').addEventListener('click', openKeySettings);
 
 // ---- Configurações · chave da Groq (FR-UI-18…22) ---------------------------------------------------
 
@@ -311,6 +324,8 @@ document.addEventListener('keydown', (event) => {
   } else if (!historyConfirm.hidden) {
     cancelClear();
     historyClearButton.focus();
+  } else if (cancelEntryDelete) {
+    cancelEntryDelete();
   }
 });
 
@@ -492,18 +507,54 @@ function entryItem(s: MainWindowStrings, entry: HistoryEntry, compact: boolean):
   setButtonContent(copy, ICONS.copy, s.history.copy);
   copy.addEventListener('click', () => void copyEntry(s, entry.id, copy));
   actions.append(copy);
-  if (!compact) {
-    const remove = element('button', 'button button-ghost button-sm');
-    remove.type = 'button';
-    remove.setAttribute('aria-label', entry.deleteLabel);
-    remove.dataset.entryId = entry.id; // where the focus goes after another delete (focusAfterDelete)
-    setButtonContent(remove, ICONS.trash, s.history.remove);
-    remove.addEventListener('click', () => void deleteEntry(s, entry.id, remove));
-    actions.append(remove);
-  }
+  if (!compact) actions.append(...deleteControls(s, entry));
   head.append(meta, actions);
   item.append(head, element('p', 'entry-text', entry.text));
   return item;
+}
+
+/** Undoes the open "Apagar" confirmation of an entry (one at a time), putting the focus back on its "Apagar". */
+let cancelEntryDelete: (() => void) | null = null;
+
+/**
+ * "Apagar" of one entry asks on the spot, like "Apagar tudo": it gives way to "Cancelar" (with the focus) and a
+ * destructive "Apagar", which deletes; "Cancelar" or Esc undo it.
+ */
+function deleteControls(s: MainWindowStrings, entry: HistoryEntry): HTMLButtonElement[] {
+  const remove = element('button', 'button button-ghost button-sm');
+  remove.type = 'button';
+  remove.setAttribute('aria-label', entry.deleteLabel);
+  remove.dataset.entryId = entry.id; // where the focus goes after another delete (focusAfterDelete)
+  setButtonContent(remove, ICONS.trash, s.history.remove);
+  const cancel = element('button', 'button button-ghost button-sm', s.history.cancel);
+  cancel.type = 'button';
+  const confirm = element('button', 'button button-destructive button-sm');
+  confirm.type = 'button';
+  confirm.setAttribute('aria-label', entry.deleteLabel);
+  setButtonContent(confirm, ICONS.trash, s.history.remove);
+  const toggle = (open: boolean) => {
+    remove.hidden = open;
+    cancel.hidden = !open;
+    confirm.hidden = !open;
+  };
+  const close = () => {
+    if (cancelEntryDelete === close) cancelEntryDelete = null;
+    toggle(false);
+    remove.focus();
+  };
+  toggle(false);
+  remove.addEventListener('click', () => {
+    cancelEntryDelete?.();
+    toggle(true);
+    cancelEntryDelete = close;
+    cancel.focus();
+  });
+  cancel.addEventListener('click', close);
+  confirm.addEventListener('click', () => {
+    cancelEntryDelete = null;
+    void deleteEntry(s, entry.id, confirm);
+  });
+  return [remove, cancel, confirm];
 }
 
 /** FR-HIST-12, FR-HIST-13: main writes the clipboard; the button says "Copiado" for a moment. */
@@ -596,6 +647,8 @@ async function loadHistory(mode: 'fresh' | 'keep' | 'more'): Promise<void> {
   const query = historyQuery;
   const current = () => request === historyRequest;
   const page = (cursor: string | null, limit: number) => bridge.history.list({ query, cursor, limit });
+  // Nothing on screen yet: say it is loading, instead of an empty screen.
+  if (mode !== 'more' && historyEntries.length === 0) showHistoryState(s.history.loading);
   let last: HistoryListResult;
   let entries: HistoryEntry[];
   try {
@@ -610,7 +663,12 @@ async function loadHistory(mode: 'fresh' | 'keep' | 'more'): Promise<void> {
   } catch {
     if (current()) {
       pendingDeleteFocus = null;
-      announce(s.history.failed);
+      announce(mode === 'more' ? s.history.failed : s.history.loadFailed);
+      // A page that did not come keeps the list on screen; a list that did not come says so, with a way to retry.
+      if (mode !== 'more') {
+        showHistoryState(s.history.loadFailed);
+        byId('history-retry').hidden = false;
+      }
     }
     return;
   }
@@ -647,13 +705,21 @@ async function collectHistoryPages(
   }
 }
 
+/** The sentence of #history-state: loading, empty, no result, off, unavailable or failed to load. */
+function showHistoryState(text: string | null): void {
+  const state = byId('history-state');
+  state.hidden = text === null;
+  state.textContent = text ?? '';
+  byId('history-retry').hidden = true;
+}
+
 function renderHistory(s: MainWindowStrings, result: HistoryListResult): void {
   const unsaved = byId('history-unsaved');
   unsaved.hidden = result.unsavedLabel === null;
   byId('history-unsaved-text').textContent = result.unsavedLabel ?? '';
 
+  cancelEntryDelete = null; // a redrawn list has no confirmation open
   const toolbar = byId('history-toolbar');
-  const state = byId('history-state');
   const openSettings = byId('history-open-settings');
   const list = byId('history-list');
   let stateText: string | null = null;
@@ -664,8 +730,7 @@ function renderHistory(s: MainWindowStrings, result: HistoryListResult): void {
   // Without entries and without a search there is nothing to search or clear (wireframe §7.1).
   toolbar.hidden = result.status !== 'ok' || (historyEntries.length === 0 && !historyQuery);
   if (toolbar.hidden) cancelClear();
-  state.hidden = stateText === null;
-  state.textContent = stateText ?? '';
+  showHistoryState(stateText);
   openSettings.hidden = result.status !== 'disabled';
   historyMore.hidden = result.status !== 'ok' || result.nextCursor === null;
   byId('history-retention').textContent = result.status === 'ok' ? result.retentionLabel : '';
@@ -702,6 +767,12 @@ historySearch.addEventListener('input', () => {
 });
 
 historyMore.addEventListener('click', () => void loadHistory('more'));
+
+// "Tentar de novo" after a list that did not load: the focus goes to the title before the button hides.
+byId('history-retry').addEventListener('click', () => {
+  byId('history-title').focus();
+  void loadHistory('keep');
+});
 
 byId('history-open-settings').addEventListener('click', () => showSection('settings'));
 
@@ -1046,7 +1117,7 @@ async function init(): Promise<void> {
   byId('app').hidden = false;
   // First run opens straight in Configurações, with the focus on the key field (FR-UI-35).
   const first: SectionName = location.hash === '#settings' ? 'settings' : 'home';
-  showSection(first);
+  showSection(first, false);
   if (first === 'settings') keyInput.focus();
 }
 

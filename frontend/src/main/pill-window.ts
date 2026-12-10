@@ -5,9 +5,11 @@ import { BrowserWindow, screen } from 'electron';
 import * as path from 'node:path';
 import { Channel, type PillState } from '../shared/ipc';
 
-const WIDTH = 420;
-const HEIGHT = 72;
-const EDGE_OFFSET = 24;
+// Room around the pill (at most 400 × ~48 px, two lines) for --ts-shadow-float: 24 px of blur, 8 px down.
+const WIDTH = 460;
+const HEIGHT = 120;
+// The pill's centre sits 60 px from the edge of the work area (as with the old 72 px window, 24 px away).
+const PILL_CENTER_FROM_EDGE = 60;
 const HIDE_AFTER_FADE_MS = 200;
 
 export class PillWindow {
@@ -87,13 +89,19 @@ export class PillWindow {
       this.placeNearCursor();
       this.win.showInactive();
     }
+    // Hardening: a topmost window raised while the pill was hidden could cover it, so put it back on top at
+    // every state. The window stays focusable: false, so this never takes the focus.
+    this.win.setAlwaysOnTop(true, 'screen-saver');
   }
 
   private placeNearCursor(): void {
     const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     const x = Math.round(area.x + (area.width - WIDTH) / 2);
-    const y =
-      this.position === 'top-center' ? area.y + EDGE_OFFSET : Math.round(area.y + area.height - HEIGHT - EDGE_OFFSET);
+    const y = Math.round(
+      this.position === 'top-center'
+        ? area.y + PILL_CENTER_FROM_EDGE - HEIGHT / 2
+        : area.y + area.height - PILL_CENTER_FROM_EDGE - HEIGHT / 2,
+    );
     this.win.setBounds({ x, y, width: WIDTH, height: HEIGHT });
   }
 }
