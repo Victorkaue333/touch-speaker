@@ -1,6 +1,6 @@
 # API — Touch Speaker
 
-> Última atualização: 18/out/2026 · Mantenedor: Victor Alves
+> Última atualização: 10/dez/2026 · Mantenedor: Victor Alves
 
 > **Status:** na Fase 1 o Touch Speaker **não tem API HTTP própria** e não escuta porta nenhuma. Existem quatro contratos, todos implementados e descritos aqui a partir do código (**FATO**, conferido em 17/out/2026; o IPC da janela principal, a autenticação e as âncoras de código, reconferidos em 18/out/2026 no código ainda não commitado — inclusive os canais `history:*` do histórico e o `theme:set` do tema): a chamada **externa** à Groq para transcrever ([Transcrição (Groq)](#transcrição-groq)), o **IPC** entre o processo main e a janela da pílula ([Contratos](#contratos)), o **IPC** entre o main e a janela principal ([IPC main ⇄ janela principal](#ipc-main--janela-principal), com o [histórico](#histórico-history) e o [tema](#tema-themeset)) e os **códigos de erro** que atravessam o app ([Códigos de erro](#códigos-de-erro) e [Códigos da janela principal](#códigos-da-janela-principal)). A API própria do `backend/` só existe na Fase 4 e aparece aqui como rascunho ([API própria (Fase 4 — rascunho)](#api-própria-fase-4--rascunho)).
 
@@ -255,9 +255,10 @@ Os textos (`message`, `hint`) vêm prontos do main; o renderer não tem strings 
 | --- | --- | --- |
 | `listening` | gravando (`:245-252`) | "Ouvindo…"; `hint` "toque de novo para terminar" em mãos livres, "Termina em 0:30" nos últimos 30 s (com `warn: true`) |
 | `transcribing` | depois do `stop` (`:134`) | "Transcrevendo…" |
-| `error` | falha com código (`:238-243`) | a mensagem do código ([Códigos de erro](#códigos-de-erro)); some depois de 4 s |
-| `notice` | `paste_blocked` (`:214`) | "Texto copiado — cole com Ctrl+V"; some depois de 4 s |
-| `hidden` | fim, cancelamento ou descarte (`:263-265`) | — |
+| `error` | falha com código (`fail`) | a mensagem do código ([Códigos de erro](#códigos-de-erro)); some depois de 4 s + 40 ms por caractere, no máximo 10 s (`messageVisibleMs`, desde 10/dez/2026; antes, 4 s) |
+| `notice` | `paste_blocked` (resultado `copied`) | "Texto copiado — cole com Ctrl+V"; some no mesmo tempo do `error` |
+| `notice` | `cancel` — `Esc` ou atalho (desde 10/dez/2026) | "Cancelado"; some depois de 600 ms (`CANCEL_VISIBLE_MS`). A pílula o mostra sem o glifo: é o único `notice` que vem logo depois de `listening` (`src/renderer/pill.ts`) |
+| `hidden` | fim, descarte ou saída do app durante a gravação (`hidePill`) | — |
 
 ### `recorder:started`
 

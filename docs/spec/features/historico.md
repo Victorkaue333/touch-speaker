@@ -289,6 +289,8 @@ prontos à tela, como os da pílula.
 | `disabled` | `retentionDays: 0` | "O histórico está desligado — nada é guardado. Ligue em Configurações" |
 | `unavailable` | O banco não abriu (FR-HIST-16) | "Histórico indisponível — o ditado continua funcionando" |
 | `confirm_clear` | Confirmação antes de "Apagar tudo" | "Apagar todo o histórico? Isso não pode ser desfeito." · "Apagar tudo" · "Cancelar" |
+| confirmar "Apagar" de uma entrada (10/dez/2026, D6 revista) | Na própria entrada, "Apagar" dá lugar a "Cancelar" (com o foco) e "Apagar" destrutivo; `Esc` desfaz | "Cancelar" · "Apagar" |
+| carregando · falha ao carregar (10/dez/2026) | Enquanto não há lista na tela; se a lista não vem, a frase e o botão para recarregar | "Carregando o histórico…" · "Não foi possível carregar o histórico" · "Tentar de novo" |
 | `copied` (momentâneo) | Confirmação junto da entrada copiada | "Copiado" |
 
 | Seletor na tela Configurações | O que aparece | Texto proposto (`strings.ts`) |
@@ -341,6 +343,7 @@ sem busca:    "Nenhum ditado com esse termo"            (busca continua preenchi
 desligado:    "O histórico está desligado — nada é guardado. Ligue em Configurações"
 indisponível: "Histórico indisponível — o ditado continua funcionando"
 confirmar:    caixa "Apagar todo o histórico? Isso não pode ser desfeito."  [Cancelar] [Apagar tudo]
+apagar uma:   (desde 10/dez/2026, D6 revista) na entrada, [Apagar] vira [Cancelar] [Apagar]
 
 ┌─ Touch Speaker ─ Configurações (trecho) ─────────────────────────────┐
 │  Guardar histórico   ( ) Nunca guardar                                │
@@ -825,7 +828,7 @@ estão no fluxograma da [`historico-dados-v1`](historico-dados-v1.md) §6.8).
 | 11 | DADO uma entrada "Não, quer dizer, faz o deploy" QUANDO a pessoa busca "nao quer" ou "DEPLOY" ENTÃO ela aparece; QUANDO busca "kubernetes" ENTÃO a tela mostra "Nenhum ditado com esse termo" | FR-HIST-10, FR-HIST-11 |
 | 12 | DADO a tela aberta QUANDO a pessoa clica "Copiar" numa entrada e depois dá Ctrl+V no Bloco de Notas ENTÃO cola exatamente o texto da entrada, e a tela mostrou "Copiado" | FR-HIST-12 |
 | 13 | DADO uma entrada apagada depois da última listagem QUANDO chega `history:copy` com o `id` dela ENTÃO a resposta é `not_found` e o clipboard não muda | FR-HIST-13 |
-| 14 | DADO uma entrada com uma palavra única ("zebracapivara") QUANDO a pessoa a apaga ENTÃO `Select-String` não acha a palavra em `touch-speaker.db` nem em `touch-speaker.db-wal` | FR-HIST-14 |
+| 14 | DADO uma entrada com uma palavra única ("zebracapivara") QUANDO a pessoa a apaga (desde 10/dez/2026, "Apagar" e depois o "Apagar" da confirmação — D6 revista) ENTÃO `Select-String` não acha a palavra em `touch-speaker.db` nem em `touch-speaker.db-wal` | FR-HIST-14 |
 | 15 | DADO várias entradas QUANDO a pessoa escolhe "Apagar tudo" e cancela ENTÃO nada muda; QUANDO confirma ENTÃO a lista fica vazia, o arquivo diminui e nenhuma das palavras é achada nos arquivos | FR-HIST-15 |
 | 16 | DADO um `touch-speaker.db` corrompido (bytes aleatórios) QUANDO o app abre e a pessoa dita ENTÃO o texto é colado como sempre, o log tem `history_unavailable` sem conteúdo e a tela mostra "Histórico indisponível" | FR-HIST-16, C4 |
 | 17 | DADO uma `HistoryStore` falsa que lança ao gravar QUANDO o ditado termina ENTÃO o resultado do ditado, a pílula e a bandeja são os de hoje, o log tem `history_write_failed`, e a próxima `history:list` traz `unsavedCount: 1`, que a tela mostra na faixa | FR-HIST-17 |
@@ -874,7 +877,7 @@ TEST-012 e TEST-017 (busca em qualquer escrita, termo que normaliza para vazio, 
 | VH3 | começar a ditar no Bloco de Notas, trocar para outra janela durante "Transcrevendo…"; achar o texto no histórico e colar onde queria | caso "quando eu perder"; RISK-006 |
 | VH4 | `Esc` durante a gravação; toque acidental; ditar sem rede | critério 5 |
 | VH5 | buscar "nao" numa entrada com "Não"; buscar termo inexistente | critério 11 |
-| VH6 | apagar uma entrada com palavra única; "Apagar tudo" (cancelar e depois confirmar); procurar as palavras em `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db*` com `Select-String` | critérios 14, 15 |
+| VH6 | apagar uma entrada com palavra única (desde 10/dez/2026: cancelar a confirmação, por "Cancelar" e por `Esc`, e depois confirmar); "Apagar tudo" (cancelar e depois confirmar); procurar as palavras em `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db*` com `Select-String` | critérios 14, 15 |
 | VH7 | escolher "Nunca guardar" em Configurações; ditar; reiniciar o app | critério 7 |
 | VH8 | com o app fechado, sobrescrever `touch-speaker.db` com bytes aleatórios; abrir, ditar, abrir a tela | critério 16 |
 | VH9 | ler o `main.log` depois do roteiro | critério 23 |
@@ -968,7 +971,7 @@ Default proposto; a aprovação final do Victor confirma ou troca:
 | D3 | Gravar depois da inserção ou antes | depois do `dictation_done` (NFR-01 intacto por construção); o custo é perder a entrada se o app fechar entre a colagem e a gravação | Victor |
 | D4 | Purga só ao iniciar (plano) ou também depois de cada gravação | as duas (e na mudança da retenção): o app de bandeja fica aberto por dias, e a purga indexada custa pouco | Victor |
 | D5 | Busca por varredura normalizada no main, sem índice de texto (FTS5) | varredura; FTS5 se o volume real passar muito do de referência. A normalização (`normalizeForSearch`, `main/history/search.ts`) tira caixa e acentos e troca o que não é letra nem dígito (`\p{L}\p{N}`, qualquer escrita) por espaço; termo que fica vazio não devolve nenhuma entrada (R10) | Victor |
-| D6 | Confirmação para "Apagar tudo"; "Apagar" uma sem confirmação; `secure_delete` + checkpoint + `VACUUM` | como descrito no §5 e no §9 | Victor |
+| D6 | Confirmação para "Apagar tudo"; "Apagar" uma sem confirmação; `secure_delete` + checkpoint + `VACUUM` | como descrito no §5 e no §9. **Revista pelo Victor em 10/dez/2026** (revisão de UX da janela principal): "Apagar" de uma entrada **também pede confirmação**, na própria linha e sem faixa — o botão dá lugar a "Cancelar" (com o foco) e "Apagar" destrutivo; "Cancelar" ou `Esc` desfazem e devolvem o foco a "Apagar"; uma confirmação aberta por vez. O IPC (`history:delete`) e a exclusão segura não mudaram (TEST-020 ampliado) | Victor |
 | D7 | Banco corrompido: reparo automático, renomear e começar outro, ou só ficar indisponível | só indisponível (FR-HIST-16), sem apagar nem renomear nada sozinho; a pessoa apaga os arquivos pela pasta local | Victor |
 | D8 | Formato do `cursor` de paginação | `created_at` + `id` da última entrada, opaco para a tela | Victor |
 | D9 | Volume de referência (10 000 entradas) e os limiares do §6 | como no §6, até haver uso real | Victor |

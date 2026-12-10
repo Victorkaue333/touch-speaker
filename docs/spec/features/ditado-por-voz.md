@@ -141,6 +141,13 @@ idle ──start──► recording ──stop──► transcribing ──texto
   └────────────────┴── idle                                        └─ bloqueado ─► notice ─4 s─► idle
 ```
 
+> **Revisão de 10/dez/2026 (revisão de UX da pílula, aprovada pelo Victor; fora desta spec):** o tempo de
+> `error` e `notice` deixou de ser 4 s fixos — passou a 4 s mais 40 ms por caractere, no máximo 10 s
+> (`messageVisibleMs`, `frontend/src/main/session.ts`), porque mensagens longas sumiam antes de serem lidas; e o
+> `cancel` (`Esc` ou atalho) passou a mostrar "Cancelado" por 600 ms (`notice`) antes de esconder a pílula, em vez
+> de escondê-la na hora. A sessão continua voltando a `idle` no mesmo ponto; o diagrama acima fica como foi
+> especificado. Estado atual em [DESIGN.md §7.2](../../DESIGN.md#72-estados-das-telas).
+
 ## 7. Arquitetura
 
 Componentes e pastas em [ARCHITECTURE.md](../../ARCHITECTURE.md#diagrama-de-componentes). Pontos desta

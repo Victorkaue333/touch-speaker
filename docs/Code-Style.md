@@ -427,8 +427,8 @@ Como cada falha aparece:
 | Saída | Quando | Âncora |
 | --- | --- | --- |
 | Pílula em `error`, com a mensagem do código | falha que encerra o ditado | `src/main/session.ts:267-272` |
-| Pílula em `notice` | `paste_blocked`: o texto ficou no clipboard | `session.ts:230` |
-| Pílula some, sem aviso | `no_speech`, cancelamento por `Esc` ou atalho | `session.ts:151-159`, `:261-265` |
+| Pílula em `notice` | `paste_blocked`: o texto ficou no clipboard; e, desde 10/dez/2026, "Cancelado" por 600 ms no cancelamento por `Esc` ou atalho | `session.ts` (`showMessage`, `cancel`) |
+| Pílula some, sem aviso | `no_speech`; saída do app durante a gravação | `session.ts` (`finishEmpty`, `shutdown`) |
 | Só log | problema que não interrompe o ditado: config inválida, IPC rejeitado, console da pílula ou da janela | `src/main/index.ts:115`, `:138-142`, `:257`, `:288-291`; `src/main/main-window.ts:111-115` |
 | App abre sem a parte que falhou | `koffi` ou hook de teclado não carregou (`win32_unavailable`, `keyboard_hook_unavailable`); `groq-key.bin` ilegível (`groq_key_unreadable`) | `index.ts:156-162`, `:264-270`, `:176-177` |
 | Início da janela principal, com borda, glifo e texto | hook de teclado indisponível (erro); chave ausente ou ilegível (aviso) | `src/renderer/main-window/main-window.ts:129-168` |

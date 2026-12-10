@@ -226,6 +226,10 @@ cujo caminho contém `touch-speaker`.
    um banco com versão mais nova (`schema_too_new`).
 7. **PEND-010 — Roteiro do tema e dos controles.** O VJ25–VJ27 da spec `janela-principal` (pedidos do Victor de
    18/out/2026, item 5 acima), com o Victor.
+8. **PEND-012 — Conferência da revisão de UX e da paleta de 10/dez/2026.** Revisão de UX da janela principal, da
+   pílula e da bandeja e a paleta D13/D14 da spec `design-system` (claro branco puro, escuro cinza neutro, pílula
+   grafite), aprovadas pelo Victor e no código, ainda não commitadas (`npm test` 410/410); falta a conferência na
+   tela (SDD, Apêndice B). A spec `aparencia-personalizavel` (proposta) está sendo escrita no mesmo dia.
 
 ---
 

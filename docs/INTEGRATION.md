@@ -36,7 +36,7 @@ Os caminhos de arquivo deste documento são relativos a `frontend/`.
 2. Resposta `5xx` na primeira tentativa → espera **500 ms** e tenta **uma** vez mais (`groq.ts:85-88`). Se a segunda também falhar com `5xx` → `provider_error`.
 3. Qualquer outro status de erro (`401`, `403`, `413`, `429`, outros `4xx`) → código interno na hora, **sem** nova tentativa (`groq.ts:89`). Em `429`, o cabeçalho `retry-after` não é lido.
 4. Resposta `200` com corpo que não é JSON → `provider_error` (`groq.ts:76-80`).
-5. Toda falha termina igual: a sessão volta a ociosa, a pílula mostra a mensagem do código por 4 s e o log guarda `transcribe_failed` com o código e `transcribe_ms` (`session.ts:185-189`). Nada é inserido; o usuário fala de novo.
+5. Toda falha termina igual: a sessão volta a ociosa, a pílula mostra a mensagem do código por 4 s mais 40 ms por caractere, no máximo 10 s (`messageVisibleMs`, desde 10/dez/2026), e o log guarda `transcribe_failed` com o código e `transcribe_ms` (`session.ts:185-189`). Nada é inserido; o usuário fala de novo.
 
 ## Contrato
 
@@ -111,7 +111,7 @@ O que o usuário vê em cada situação:
 | Fala reconhecida | o texto é colado no cursor do app em foco, o clipboard volta ao que era e a pílula some (`outcome: inserted` no log) |
 | Fala reconhecida, mas o app em foco roda elevado ou a colagem foi recusada | o texto fica no clipboard e a pílula avisa "Texto copiado — cole com Ctrl+V" (`paste_blocked`, `outcome: copied`) |
 | Silêncio ou alucinação (ex.: "Legendas pela comunidade Amara.org") | nada é inserido e nada é mostrado (`session_empty` no log) |
-| Erro da Groq ou da rede | a pílula mostra a mensagem do código por 4 s; nada é inserido |
+| Erro da Groq ou da rede | a pílula mostra a mensagem do código por 4 s mais 40 ms por caractere (máx. 10 s); nada é inserido |
 
 ## Garantias e limites
 

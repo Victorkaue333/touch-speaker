@@ -11,7 +11,7 @@ principal** (`main-window/index.html`, `main-window.css` e `main-window.ts`, sob
 **ícone da bandeja** com o seu menu, desenhados e montados em código. Este arquivo descreve o que esse
 conjunto faz, extraído do código.
 
-> Última atualização: 18/out/2026 · Mantenedor: Victor Alves
+> Última atualização: 10/dez/2026 · Mantenedor: Victor Alves
 > Ordem de precedência: [`DECISIONS.md`](DECISIONS.md) → [SDD](spec/spec-driven-development.md) →
 > [`CLAUDE.md`](../CLAUDE.md) → este arquivo. Em qualquer divergência com o código, **o código é a fonte de
 > fato** sobre o que existe (`frontend/src/renderer/`, `frontend/src/main/`). O
@@ -28,7 +28,9 @@ PEND-006 — e o VJ1–VJ24 da spec `janela-principal` — PEND-007) está pende
 Histórico tem o conteúdo real, Configurações tem "Guardar histórico" e o Início tem os cards do histórico
 (roteiro VH1–VH13 pendente — PEND-009). No mesmo dia entraram, a pedido do Victor, o botão de tema claro/escuro
 com revelação circular e as listas suspensas, caixas de seleção e campos numéricos no estilo da janela (roteiro
-VJ25–VJ27 pendente — PEND-010).
+VJ25–VJ27 pendente — PEND-010). Em 10/dez/2026, com aprovação do Victor, entraram a revisão de UX da janela
+principal (§6.5), a da pílula e da bandeja (§5, §6.1, §6.3, §7.2) e a paleta neutra das decisões D13 e D14 da
+spec `design-system` (§3.2, §12), ainda não commitadas; a conferência na tela é a PEND-012.
 
 **Âncoras.** Todo caminho é relativo a `frontend/`. A pílula mora em `src/renderer/` (`pill.html`,
 `tokens.css`, `pill.css`, `pill.ts`, `global.d.ts`, `fonts/`) e a janela dela em `src/main/pill-window.ts`; a
@@ -70,7 +72,7 @@ administrativo do modelo destes guias não se aplica a um app de bandeja.
 | Ícone e menu da bandeja | `src/main/icon-bitmap.ts` (glifo desenhado em código), `src/main/icon.ts`, `src/main/tray.ts` |
 | Sons | `src/renderer/pill.ts` (gerados com Web Audio) |
 | Quando cada estado aparece | `src/main/session.ts` (`SessionController`, dono único do estado do ditado); o estado do Início é montado no main (`AppStatus`, `src/main/index.ts:207-220`) |
-| Preferências que mudam a interface | `config.json`: `pill.position`, `sounds` ([`DATABASE.md`](DATABASE.md#configjson)), editáveis também em Configurações. O tema **não** é configurável: vem sempre do sistema (§12) |
+| Preferências que mudam a interface | `config.json`: `pill.position`, `sounds` ([`DATABASE.md`](DATABASE.md#configjson)), editáveis também em Configurações; e `theme` (`"system"`, o padrão, `"light"` ou `"dark"`), escolhido no botão de tema da janela principal (§12) |
 | Ícones da janela principal | Lucide 1.52.0, inline em `src/renderer/main-window/index.html`, com a licença ISC em `src/renderer/main-window/LICENSE-lucide.txt` (§11) |
 | Marca | `docs/assets/logo.svg` (§14); na janela principal, a marca inline nas cores do README (`#13A89E` e branco), iguais nos dois temas (§6.5) |
 
@@ -84,7 +86,7 @@ descreve; o código é a referência final.
 Paleta **Sálvia**: seis cores de baixa saturação, neutras, de gosto pastel. Origem: post público no Instagram de
 **@suraj.dsgn**, "Best Luxury Color Palettes for Premium Designs", de 22 de setembro (sem link disponível),
 escolhido pelo Victor em 18/out/2026 — nada vem do estudo do Typeless. Há **dois temas**, claro e escuro, com o
-mesmo conjunto de tokens semânticos; o tema do sistema escolhe (§12). Toda cor das janelas sai de
+mesmo conjunto de tokens semânticos; o do sistema por padrão, ou o escolhido no botão da janela principal (§12). Toda cor das janelas sai de
 `src/renderer/tokens.css`; o CSS de cada janela só usa `var(--ts-…)` e não tem cor literal (FR-DS-01, conferido
 pelo `tokens.test.ts`, para o `pill.css` e o `main-window.css`). O ícone da bandeja, desenhado pixel a pixel
 pelo main, e o fundo da janela principal antes de a página pintar (`backgroundColor`) tiram as cores de
@@ -94,46 +96,58 @@ pelo main, e o fundo da janela principal antes de a página pintar (`backgroundC
 
 | Primitivo | Token | Hex | Papel |
 | --- | --- | --- | --- |
-| Alabaster | `--ts-palette-alabaster` | `#F4F1EB` | texto no escuro (desde 18/out/2026, não pinta mais o tema claro) |
+| Alabaster | `--ts-palette-alabaster` | `#F4F1EB` | texto sobre o destaque secundário no escuro (texto principal do escuro até 10/dez/2026, hoje `#FFFFFF`) |
 | Candle | `--ts-palette-candle` | `#EFE9D7` | "transcrevendo" no escuro (desde 18/out/2026, não pinta mais o tema claro) |
-| Black Hole | `--ts-palette-black-hole` | `#222222` | texto no claro; fundo escuro |
+| Black Hole | `--ts-palette-black-hole` | `#222222` | texto no claro; texto sobre o acento no escuro (fundo escuro até 10/dez/2026) |
 | Slate Green | `--ts-palette-slate-green` | `#2D5A4A` | destaque secundário no escuro (acento do claro até 18/out/2026) |
 | Moss Green | `--ts-palette-moss-green` | `#7AA05A` | aviso no escuro; destaque secundário no claro (acento do escuro até 18/out/2026) |
 | Apricot | `--ts-palette-apricot` | `#D78B30` | ponto de gravação da bandeja (a pílula grava em verde-azulado desde 18/out/2026) |
-| Verde-azulado da marca | `--ts-palette-teal` | `#13A89E` | **cor da marca** (o do `docs/assets/logo.svg`, Victor, 18/out/2026): acento, foco e gravação no escuro; glifo da bandeja na barra escura; no claro, escurecido para contraste |
+| Verde-azulado da marca | `--ts-palette-teal` | `#13A89E` | **cor da marca** (o do `docs/assets/logo.svg`, Victor, 18/out/2026): preenchimento do botão principal, foco e gravação no escuro (o acento de **texto** do escuro é o clareado `#45CCC0` desde 10/dez/2026); glifo da bandeja na barra escura; no claro, escurecido para contraste |
 
-### 3.2 Tokens semânticos por tema (`tokens.css:67-88` claro, `:91-114` escuro; `:122-166` repetem os dois para o tema escolhido na janela)
+### 3.2 Tokens semânticos por tema (`tokens.css:70-91` claro, `:97-120` escuro; `:128-172` repetem os dois para o tema escolhido na janela; `:178-185` a pílula)
 
 **P** = valor da paleta. **D** = derivado, aprovado pelo Victor em 18/out/2026 (spec `design-system`, D6–D8):
 no escuro, mantém o matiz do primitivo de origem ou mistura Black Hole com Alabaster. **Tema claro branco
 neutro** (Victor, 18/out/2026, depois de ver o tema claro creme): página e cards brancos, barra lateral cinza
-neutro bem claro, cinzas neutros no texto secundário e nas bordas, sem o tom de Alabaster/Candle. **Cor da marca** (Victor, 18/out/2026, D12 da spec): o verde-azulado do logo
+neutro bem claro (branca desde 10/dez/2026, D13), cinzas neutros no texto secundário e nas bordas, sem o tom de Alabaster/Candle. **Cor da marca** (Victor, 18/out/2026, D12 da spec): o verde-azulado do logo
 `#13A89E` é o acento, o foco e a gravação no escuro; no claro, o mesmo matiz escurecido — `#0D7A72` no acento, no
 foco e no botão principal (texto branco), `#0F8A81` na gravação — porque `#13A89E` fica em 2,95:1 sobre branco. O
-Slate Green e o Moss Green deixam de ser acento. Os fundos do escuro não mudaram.
+Slate Green e o Moss Green deixam de ser acento.
+
+**Revisão de 10/dez/2026 (Victor; spec `design-system` D13 e D14).** **Claro branco puro**: a barra lateral também
+é branca e se separa da página só pela borda direita. **Escuro cinza neutro**, com os valores amostrados de uma
+captura de referência (**A**): página e barra lateral `#28292B`, card/linha/item selecionado `#424345`, divisória
+`#494A4C`, texto `#FFFFFF`, texto secundário `#B2B5BB`. O verde-azulado `#13A89E` segue no preenchimento, no foco e
+na gravação; como **texto** sobre o card ele fica em 3,36:1, então o acento de texto clareia para `#45CCC0`, e o
+aviso e o erro clareiam pelo mesmo motivo. **Pílula grafite `#28292B` nos dois temas**: no claro, branca, ela sumia
+sobre páginas brancas; dentro dela texto e cores de estado são os do escuro (bloco `.pill` do `tokens.css`).
+Contraste de cada par na spec, §9.4 C.
 
 | Token | Papel | Tema claro | Tema escuro |
 | --- | --- | --- | --- |
-| `--ts-bg` | fundo da janela (página); hover dos itens da barra lateral | `#FFFFFF` (D: branco) | Black Hole `#222222` (P) |
-| `--ts-surface` | barra lateral, superfície da pílula ao lado | `#F7F7F8` (D: cinza neutro) | `#2D2C2C` (D) |
-| `--ts-card` | card, entrada do Histórico, popup das listas (desde 18/out/2026) | `#FFFFFF` (D: branco, com borda `--ts-border`) | `= --ts-surface` `#2D2C2C` (D) |
-| `--ts-hover` | hover de botão e de opção sobre card (desde 18/out/2026) | `#F4F4F5` (D: cinza neutro) | `= --ts-bg` `#222222` (P) |
-| `--ts-text` | texto principal | Black Hole `#222222` (P) | Alabaster (P) |
-| `--ts-text-muted` | texto secundário, dica, cronômetro | `#65656D` (D: cinza neutro) | `#ABA9A5` (D) |
-| `--ts-accent` | texto, ícone e link no tom da marca | `#0D7A72` (D: verde-azulado escurecido; 5,19:1 sobre branco) | Verde-azulado `#13A89E` (P; 5,40:1 sobre Black Hole) |
+| `--ts-bg` | fundo da janela (página) | `#FFFFFF` (D: branco) | `#28292B` (A: cinza neutro) |
+| `--ts-surface` | barra lateral | `#FFFFFF` (D13: branca, separada pela borda) | `#28292B` (A: = página) |
+| `--ts-card` | card, entrada do Histórico, popup das listas, item selecionado | `#FFFFFF` (D: branco, com borda `--ts-border`) | `#424345` (A) |
+| `--ts-hover` | hover de botão, de opção e de item | `#F4F4F5` (D: cinza neutro) | `#464749` (D: um passo acima do card; muted ainda passa, 4,53:1) |
+| `--ts-text` | texto principal | Black Hole `#222222` (P) | `#FFFFFF` (A) |
+| `--ts-text-muted` | texto secundário, dica, cronômetro | `#65656D` (D: cinza neutro) | `#B2B5BB` (A) |
+| `--ts-accent` | texto, ícone e link no tom da marca | `#0D7A72` (D: verde-azulado escurecido; 5,19:1 sobre branco) | `#45CCC0` (D: verde-azulado clareado; 5,02:1 sobre o card) |
 | `--ts-accent-fill` | fundo da ação principal | `#0D7A72` (D; texto branco 5,19:1) | `#13A89E` (P; texto Black Hole 5,40:1) |
 | `--ts-on-accent` | texto sobre `--ts-accent-fill` | `#FFFFFF` (D: branco) | Black Hole (P) |
 | `--ts-secondary-fill` | fundo de destaque secundário | Moss Green (P) | Slate Green (P) |
 | `--ts-on-secondary` | texto sobre `--ts-secondary-fill` | Black Hole (P) | Alabaster (P) |
-| `--ts-border` | divisória e borda de card (sem limiar de contraste) | `#E4E4E7` (D: cinza neutro) | `#424140` (D) |
-| `--ts-border-strong` | limite de campo e de controle | `#817F7C` (D) | `#817F7C` (D) |
-| `--ts-focus` | anel de foco | `#0D7A72` (D: = acento) | `#13A89E` (P) |
-| `--ts-recording` | gravando na pílula: ponto e barras | `#0F8A81` (D: verde-azulado escurecido — só gráfico, nunca texto; 3,94:1 no pior fundo) | `#13A89E` (P) |
+| `--ts-border` | divisória e borda de card (sem limiar de contraste) | `#E4E4E7` (D: cinza neutro) | `#494A4C` (A) |
+| `--ts-border-strong` | limite de campo e de controle | `#817F7C` (D) | `#939599` (D: 3,30:1 sobre o card) |
+| `--ts-focus` | anel de foco | `#0D7A72` (D: = acento) | `#13A89E` (P; 3,36:1 sobre o card) |
+| `--ts-recording` | gravando na pílula: ponto e barras | `#0F8A81` (D: verde-azulado escurecido — só gráfico, nunca texto) | `#13A89E` (P) |
 | `--ts-working` | transcrevendo (neutro de propósito, para não competir com a gravação) | `#65656D` (D: = muted) | Candle (P) |
-| `--ts-notice` | aviso e cronômetro nos últimos 30 s | `#567140` (D: Moss escurecido) | Moss Green (P) |
-| `--ts-error` | erro | `#A84A3A` (D: terracota) | `#E08A7A` (D: terracota clara) |
-| `--ts-pill-surface` | fundo da pílula, **opaco** | `= --ts-bg` (branco) | `= --ts-bg` (Black Hole) |
-| `--ts-pill-border` | borda de 1 px da pílula | `= --ts-border` | `= --ts-border` |
+| `--ts-notice` | aviso e cronômetro nos últimos 30 s | `#567140` (D: Moss escurecido) | `#A0C480` (D: Moss clareado) |
+| `--ts-error` | erro | `#A84A3A` (D: terracota) | `#F2A494` (D: terracota clara) |
+| `--ts-pill-surface` | fundo da pílula, **opaco** | `#28292B` (D14: grafite) | `#28292B` (D14: grafite) |
+| `--ts-pill-border` | borda de 1 px da pílula | `#494A4C` | `#494A4C` |
+
+Na pílula (bloco `.pill`), `--ts-text`, `--ts-text-muted`, `--ts-recording`, `--ts-working`, `--ts-notice` e
+`--ts-error` valem os do tema escuro nos dois temas (o `tokens.test.ts` confere).
 
 Regras de uso, que evitam derivado novo: Moss Green, Apricot e o verde-azulado `#13A89E` **nunca como texto
 sobre fundo claro** (ficam abaixo de 3:1); no tema claro, o verde-azulado só aparece escurecido (`#0D7A72`,
@@ -182,12 +196,14 @@ e a terracota podem se confundir para quem não distingue vermelho e verde.
 
 | Elemento | Especificação | Onde |
 | --- | --- | --- |
-| Pílula | Altura 40 px, raio 20 px (`--ts-radius-pill`), padding 0 14 px, largura automática (mín. 120, máx. 360 px), 10 px entre os elementos | `pill.css:20-42` |
-| Sombra | `--ts-shadow-float` = `0 8px 24px rgba(0,0,0,0.35)` (a janela não tem sombra própria: `hasShadow: false`) | `pill.css:32`, `tokens.css:51`, `src/main/pill-window.ts:29` |
-| Entrada | Fade + escala 0,96→1 em 120 ms (`--ts-duration-enter`), `ease-out` | `pill.css:37-41` |
-| Saída | Fade em 160 ms (`--ts-duration-exit`); a janela se esconde 200 ms depois | `pill.css:44-48`, `src/main/pill-window.ts:73-77` |
-| Barras do microfone | 7 barras de 3 px, altura 4–20 px seguindo o nível RMS, atualização a 30 fps (a cada 33 ms) | `pill.css:97-108`, `src/renderer/pill.ts:22-23`, `:80-96` |
-| Transcrevendo | 3 pontos de 6 px pulsando em sequência, ciclo de 900 ms (`--ts-duration-pulse`), atraso de 150 ms entre eles (`--ts-duration-pulse-stagger`) | `pill.css:110-139` |
+| Pílula | Altura mínima 40 px (uma linha; mensagem longa quebra em até duas, ~46 px), raio 20 px (`--ts-radius-pill`), padding 6 × 14 px, largura automática (mín. 120, máx. 400 px), 10 px entre os elementos | `pill.css:20-44` |
+| Sombra | `--ts-shadow-float` = `0 8px 24px rgba(0,0,0,0.35)` (a janela não tem sombra própria: `hasShadow: false`); a janela de 460 × 120 px deixa ≥ 30 px de cada lado e ≥ 36 px abaixo da pílula, então a sombra não é cortada | `pill.css:32`, `tokens.css:55`, `src/main/pill-window.ts:7-12` |
+| Entrada | Fade + escala 0,96→1 em 120 ms (`--ts-duration-enter`), `ease-out` | `pill.css:41-43` |
+| Saída | Espelho da entrada: fade + escala 1→0,96 em 160 ms (`--ts-duration-exit`), `ease-in`, **com o último conteúdo na tela** (`data-leaving`); a janela se esconde 200 ms depois | `pill.css:46-54`, `src/renderer/pill.ts` (`onState`), `src/main/pill-window.ts` (`setState`) |
+| Troca de estado | A largura vai da antiga à nova em 180 ms, `ease` (Web Animations, `resizeAround`), sem pular; o rótulo fica na largura final durante a troca, então o texto não requebra no meio. Não anima ao aparecer | `src/renderer/pill.ts` (`resizeAround`) |
+| Barras do microfone | 7 barras de 3 × 20 px escaladas na vertical (`transform: scaleY`, 0,2–1, sem relayout) pelo nível RMS a cada 33 ms, suavizado: sobe quase na hora (fator 0,6 por quadro) e desce em ~120 ms (fator 0,25) | `pill.css` (`.bars span`), `src/renderer/pill.ts` (`startMeter`) |
+| Ponto de gravação | Pulso lento de opacidade (0,3↔1, ciclo de 1,8 s = 2 × `--ts-duration-pulse`) enquanto ouve | `pill.css` (`.dot`) |
+| Transcrevendo | 3 pontos de 6 px pulsando em sequência, ciclo de 900 ms (`--ts-duration-pulse`), atraso de 150 ms entre eles (`--ts-duration-pulse-stagger`) | `pill.css` (`.working`) |
 
 A pílula mantém as suas medidas próprias (altura, padding e os espaços de 10/6/4/2 px); as escalas de
 `tokens.css:32-60` são as que a janela principal usa (§6.5):
@@ -204,8 +220,10 @@ A pílula mantém as suas medidas próprias (altura, padding e os espaços de 10
 (`src/main/pill-window.ts:50`). A janela principal é uma janela comum, no nível normal: quando as duas aparecem
 juntas, a pílula fica por cima. A moldura da janela principal é a nativa do Windows.
 
-**Movimento.** `prefers-reduced-motion`: sem escala nem pulso; troca de estado instantânea
-(`pill.css:178-189`). Na janela principal, as transições são curtas (`--ts-duration-enter`): fundo e cor do
+**Movimento.** `prefers-reduced-motion` na pílula: sem escala, sem pulso do ponto, sem animação de largura;
+troca de estado instantânea; os três pontos de "Transcrevendo…" ficam parados em opacidades decrescentes
+(1 / 0,65 / 0,3), para "trabalhando" continuar legível sem movimento (`pill.css`, bloco `@media`;
+`src/renderer/pill.ts`, `reducedMotion`). Na janela principal, as transições são curtas (`--ts-duration-enter`): fundo e cor do
 item da barra lateral, fundo e borda dos botões e borda dos campos (`main-window.css:109-128`, `:308-329`,
 `:379-391`); ao ser pressionado, o botão desce 1 px (`:331-333`). Com `prefers-reduced-motion`, nenhuma
 transição e nenhum deslocamento (`main-window.css:514-525`).
@@ -228,16 +246,20 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 
 **Janela.**
 
-- `BrowserWindow` de 420 × 72 px sem moldura, transparente (`backgroundColor: '#00000000'`), sem
+- `BrowserWindow` de 460 × 120 px (folga para a sombra e para a mensagem em duas linhas) sem moldura, transparente (`backgroundColor: '#00000000'`), sem
   redimensionar nem mover, `skipTaskbar`, `focusable: false`, `alwaysOnTop` nível `screen-saver`,
   `setIgnoreMouseEvents(true)`, exibida com `showInactive()` (`src/main/pill-window.ts:8-9`, `:22-52`,
   `:79-82`). A pílula fica centralizada dentro da janela; a janela é transparente, mas a **superfície da pílula
-  é opaca**, na cor `--ts-bg` do tema (Black Hole no escuro, branco no claro).
-- Tema: o do sistema (no Windows, o modo de aplicativo), pela media query de `tokens.css`; a pílula troca
-  sozinha se o tema muda, inclusive visível, sem reiniciar o app (§12).
-- Posição: centralizada horizontalmente na tela onde está o cursor do mouse, 24 px acima da borda inferior
-  da área de trabalho (respeita a barra de tarefas). Com `pill.position: "top-center"` no `config.json`, fica
-  24 px abaixo da borda superior (`src/main/pill-window.ts:85-91`). A posição é calculada quando a janela
+  é opaca**: grafite `#28292B` (`--ts-pill-surface`) com borda `#494A4C`, **nos dois temas** desde 10/dez/2026
+  (D14 da spec `design-system`). Até essa data ela tinha a cor `--ts-bg` do tema e, no claro, branca, sumia sobre
+  páginas brancas.
+- Tema: a superfície não muda com o tema; dentro dela, texto e cores de estado são sempre os do escuro (bloco
+  `.pill` de `tokens.css`, que vence o `:root` e o `data-theme`). O resto do `tokens.css` continua carregado, e a
+  pílula segue recebendo a troca de tema sem reiniciar, mas nada nela muda de cor (§12).
+- Posição: centralizada horizontalmente na tela onde está o cursor do mouse, com o **centro da pílula a 60 px**
+  da borda inferior da área de trabalho (respeita a barra de tarefas) — a pílula de uma linha fica 40 px acima
+  dela, como antes de a janela crescer. Com `pill.position: "top-center"` no `config.json`, o centro fica 60 px
+  abaixo da borda superior (`src/main/pill-window.ts`, `placeNearCursor`). A posição é calculada quando a janela
   aparece; durante a sessão ela não muda de tela.
 - Criada escondida quando o app inicia, com o renderer já carregado, para aparecer rápido
   (`src/main/index.ts:136`, `:154`).
@@ -247,14 +269,17 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 
 | Parte | O que é | Quando aparece |
 | --- | --- | --- |
-| Ponto | Círculo de 8 px em `--ts-recording` | `listening` |
-| Barras | 7 barras de 3 px em `--ts-recording`, altura pelo nível do microfone | `listening` |
-| Três pontos | Círculos de 6 px em `--ts-working`, pulsando | `transcribing` |
+| Ponto | Círculo de 8 px em `--ts-recording`, pulso lento de opacidade (parado com "reduzir movimento") | `listening` |
+| Barras | 7 barras de 3 px em `--ts-recording`, cantos arredondados, escala vertical pelo nível do microfone | `listening` |
+| Três pontos | Círculos de 6 px em `--ts-working`, pulsando (parados em opacidades 1 / 0,65 / 0,3 com "reduzir movimento") | `transcribing` |
 | Glifo de erro | Triângulo de alerta preenchido, 16 px, em `--ts-error` (SVG inline) | `error` |
-| Glifo de aviso | Prancheta em contorno, 16 px, traço `--ts-notice` (SVG inline) | `notice` |
-| Rótulo | Texto principal (`message`), em `--ts-text` (em `--ts-error` no erro), cortado com reticências | Todo estado visível |
-| Dica | Texto secundário (`hint`), em `--ts-text-muted`, some quando vazio | Mãos livres; últimos 30 s |
-| Cronômetro | `m:ss`, em `--ts-text-muted` (em `--ts-notice` nos últimos 30 s) | Só em `listening` |
+| Glifo de aviso | Prancheta em contorno, 16 px, traço `--ts-notice` (SVG inline) | `notice`, menos "Cancelado" (sem ícone) |
+| Rótulo | Texto principal (`message`), 13 px / 500, em `--ts-text` (em `--ts-error` no erro); quebra em até 2 linhas, reticências só como último recurso | Todo estado visível |
+| Dica | Texto secundário (`hint`), 12 px / 400, em `--ts-text-muted`, numa linha, some quando vazio | Mãos livres; últimos 30 s |
+| Cronômetro | `m:ss`, 12 px / 400, em `--ts-text-muted` (em `--ts-notice` nos últimos 30 s) | Só em `listening` |
+
+Hierarquia: o rótulo é o texto principal; dica e cronômetro são secundários (menores, mais leves e em
+`--ts-text-muted`).
 
 - O conjunto de ícones fica num `span` com `aria-hidden="true"`; a pílula tem `role="status"` e
   `aria-live="polite"` (`src/renderer/pill.html:15-16`).
@@ -288,7 +313,8 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 - Troca de tema com o app aberto: o `AppTray` escuta o evento `updated` do `nativeTheme` e redesenha os dois
   ícones na nova variante, mantendo "gravando" se a gravação está em andamento (`src/main/tray.ts:19-26`,
   `:34`, `:70-77`). Sem polling.
-- A dica (tooltip) do ícone é o mesmo texto de estado da primeira linha do menu (`src/main/tray.ts:56-57`).
+- A dica (tooltip) do ícone é o texto de estado ("Touch Speaker — pronto", "— ouvindo"…). No menu, esse texto
+  só aparece quando há um problema (§6.3).
 - **Duplo clique** no ícone abre a janela principal, como o item "Abrir Touch Speaker"; o clique simples não
   faz nada (`src/main/tray.ts:31-32`).
 - macOS (quando o porte da spec [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md)
@@ -303,15 +329,16 @@ Menu nativo do Windows (`Menu.buildFromTemplate`), refeito a cada mudança de es
 
 | Item | Texto | Comportamento |
 | --- | --- | --- |
-| Estado (desabilitado) | "Touch Speaker — pronto" · "Touch Speaker — ouvindo" · "Touch Speaker — falta a chave da Groq" | Sem chave vale "falta a chave"; senão "ouvindo" enquanto grava; senão "pronto" (`src/main/tray.ts:56`). Muda na hora quando a chave é salva ou removida na janela, sem reiniciar (`setGroqKeyState`, `src/main/tray.ts:43-46`) |
+| Estado (desabilitado) — **só com problema** | "Touch Speaker — falta a chave da Groq" · "— teclado indisponível" · "— falta permissão de Acessibilidade" (macOS) | Encabeça o menu, acima do que fazer, só nesses casos; "pronto" e "ouvindo" ficam só na dica do ícone, para o menu não repetir o tooltip (`src/main/tray.ts`, `render`). Muda na hora quando a chave é salva ou removida na janela, sem reiniciar (`setGroqKeyState`) |
 | Microfone (desabilitado) | "Microfone: padrão do Windows" · "Microfone: definido no config.json" | O segundo quando `microphoneDeviceId` não é `null` (`src/main/tray.ts:61`) |
 | — | separador | — |
 | Abrir a janela | "Abrir Touch Speaker" | Mostra a janela principal com foco: cria se não existe, restaura se está minimizada, traz para a frente se está atrás de outras (`src/main/tray.ts:63`; `src/main/main-window.ts:59-70`) |
 | Abrir pasta | "Abrir pasta de configuração" | Abre `%APPDATA%\Touch Speaker` (`shell.openPath`, `src/main/tray.ts:64`) |
 | Sair | "Sair" | Cancela a sessão em andamento, encerra o hook de teclado e fecha o app, com a janela principal junto (`src/main/index.ts:273-281`) |
 
-O status do menu não olha o hook de teclado: com o hook indisponível, a bandeja continua dizendo "pronto", e só o
-Início da janela principal avisa (§19).
+O status vem de `trayStatus` (`src/main/platform.ts`), que olha também o hook de teclado: com o hook indisponível
+(ou, no macOS, sem Acessibilidade), o menu abre com esse status e as ações de `trayActions` ("Tentar de novo"…)
+(spec `distribuicao-windows-macos`, FR-PKG-15).
 
 ### 6.4 Sons
 
@@ -325,6 +352,7 @@ Gerados em tempo real com Web Audio (sem arquivos de áudio de terceiros), volum
 | Erro | Duas notas 440→330 Hz, 80 ms cada | Ao entrar em `error` (`src/renderer/pill.ts:223`) |
 
 - Cancelar (`Esc` ou atalho) e o aviso `notice` não tocam som.
+- Um só `AudioContext` para todos os sons, criado no primeiro som e reaproveitado (antes, um por som).
 - Desligáveis com `"sounds": false` no `config.json` (ou em Configurações, valendo depois de reiniciar).
 - A janela principal não toca som.
 
@@ -341,7 +369,7 @@ Spec [`janela-principal`](spec/features/janela-principal.md) (SCREEN-003), imple
   mouse — a mesma regra da pílula (`src/main/main-window.ts:18-21`, `:79-100`, `:139-145`). `pill.position` não
   a afeta.
 - Fica escondida até `ready-to-show` e então aparece com foco (`src/main/main-window.ts:104-109`). O `backgroundColor`
-  é o `--ts-bg` do tema em vigor — Black Hole no escuro, branco (`DERIVED.bgLight`) no claro, de `src/shared/palette.ts` —, para
+  é o `--ts-bg` do tema em vigor — `#28292B` (`DERIVED.bgDark`, desde 10/dez/2026; antes Black Hole) no escuro, branco (`DERIVED.bgLight`) no claro, de `src/shared/palette.ts` —, para
   a janela não piscar branco; quando o tema muda, ele é trocado (`src/main/main-window.ts:86`, `:147-154`).
 - Aparece na barra de tarefas enquanto aberta, com o ícone do microfone (§6.2). Minimizar vai para a barra de
   tarefas; fechar (X ou Alt+F4) **destrói** a janela, e o app, o hook e uma gravação em andamento seguem na
@@ -361,13 +389,14 @@ Spec [`janela-principal`](spec/features/janela-principal.md) (SCREEN-003), imple
 sem biblioteca de componentes. Foi pedido do Victor depois de ver a janela pela primeira vez: logo no topo da barra lateral,
 item atual sem a barra verde, ícone em todo item e cards, botões e campos no estilo shadcn. Ficou assim: cards
 planos com borda de 1 px e sem sombra, controles de 36 px e o item atual da barra lateral como um retângulo
-preenchido. **Fundos** (desde 18/out/2026, com o tema claro branco neutro): a página é `--ts-bg`, a barra
-lateral é `--ts-surface` e os cards, as entradas e o popup das listas são `--ts-card`. **Hover:** na barra
-lateral, o item e o botão de tema enchem com `--ts-bg`; sobre card, botão de contorno, botão fantasma e opção de
-lista enchem com `--ts-hover`. No claro isso dá página e cards brancos, barra lateral `#F7F7F8` e hover
-`#F4F4F5`; no escuro, `--ts-card` = `--ts-surface` e `--ts-hover` = `--ts-bg`, e nada mudou na tela. Texto, texto
-secundário e acento passam de 4,5:1 sobre todos esses fundos nos dois temas (pares travados no
-`tokens.test.ts`).
+preenchido. **Fundos:** a página é `--ts-bg`, a barra lateral é `--ts-surface` e os cards, as entradas e o
+popup das listas são `--ts-card`. **Hover:** na barra lateral, o item e o botão de tema enchem com metade de
+`--ts-hover` misturada à barra lateral (`color-mix`), e o item atual com `--ts-hover` inteiro (desde 10/dez/2026;
+antes os dois enchiam com `--ts-bg` e ficavam iguais); sobre card, botão de contorno, botão fantasma e opção de
+lista, o fundo é `--ts-hover`. Desde 10/dez/2026 (D13 e D14 da spec `design-system`), no claro página, barra
+lateral e cards são brancos (a barra lateral se separa pela borda direita) e o hover é `#F4F4F5`; no escuro página
+e barra lateral são `#28292B`, cards `#424345` e hover `#464749`. Texto, texto secundário e acento passam de 4,5:1
+sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
 
 - Duas colunas: **barra lateral de 232 px** e conteúdo flexível (`main-window.css:42-46`). Eram 216 px; os
   16 px a mais fazem caber ícone, "Dicionário" e o selo "em breve" numa linha.
@@ -378,13 +407,13 @@ secundário e acento passam de 4,5:1 sobre todos esses fundos nos dois temas (pa
     `docs/assets/logo.svg`, sem os textos, em SVG inline com `aria-hidden="true"` e **nas cores do README**
     (Victor, 18/out/2026): quadrado `#13A89E`, microfone e barras brancos (as barras a 55%), iguais nos dois
     temas. As cores ficam como atributos `fill`/`stroke` do SVG, sem mexer na CSP nem no `main-window.css`. O
-    quadrado passa de 3:1 contra o fundo escuro (5,40:1 sobre `#222222`, 4,72:1 sobre `#2D2C2C`), mas não contra
-    o claro (2,95:1 sobre branco, 2,75:1 sobre `#F7F7F8`), e o branco sobre o verde-azulado fica em 2,95:1 —
+    quadrado passa de 3:1 contra o fundo escuro (4,94:1 sobre `#28292B`, a barra lateral desde 10/dez/2026; antes
+    5,40:1 sobre `#222222`), mas não contra o claro (2,95:1 sobre a barra lateral branca), e o branco sobre o verde-azulado fica em 2,95:1 —
     abaixo dos 3:1 de gráfico. Aceito: a marca é decorativa (`aria-hidden`), o nome ao lado é o rótulo, e as cores
     são as do README por decisão do Victor. Antes (até 18/out/2026) a marca era repintada pelos tokens, em Slate
     Green/Moss Green. O nome vem de `strings.ts`, por `data-text`.
   - **Botão de tema** (18/out/2026, FR-UI-39…41): ao lado de Configurações, no rodapé da barra lateral, um botão
-    quadrado de 36 px, fantasma (sem fundo nem borda; hover `--ts-bg`), com o **sol** da Lucide no tema claro e a
+    quadrado de 36 px, fantasma (sem fundo nem borda; hover igual ao dos itens, abaixo), com o **sol** da Lucide no tema claro e a
     **lua** no escuro, em `--ts-text-muted` (`--ts-text` no hover); o nome acessível e a dica dizem o que o clique
     faz: "Mudar para tema escuro" / "Mudar para tema claro". Foco: o anel `--ts-focus-ring`. O clique revela o
     outro tema num círculo que cresce a partir do botão (§12).
@@ -393,16 +422,23 @@ secundário e acento passam de 4,5:1 sobre todos esses fundos nos dois temas (pa
     com o rótulo ao lado. O Dicionário leva o selo "em breve": contorno de 1 px `--ts-border`, raio
     `--ts-radius-sm`, 12 px em `--ts-text-muted`. Se não couber, o selo desce para a linha de baixo (escala de
     texto grande).
-  - **Estados do item:** em repouso, texto `--ts-text-muted` sem fundo. Ao passar o mouse, fundo `--ts-bg` e
-    texto `--ts-text`. O **item atual** (`aria-current="page"`) tem fundo `--ts-bg` e texto `--ts-text` em
-    500, num retângulo de raio `--ts-radius-sm` com 36 px de altura mínima (`main-window.css:109-140`). A
-    **barra verde de 3 px à esquerda saiu** (pedido do Victor, 18/out/2026). O fundo é sutil de propósito,
-    como no shadcn: contra a barra lateral fica em 1,07:1 no claro (branco sobre `#F7F7F8`) e 1,14:1 no escuro. Por isso o item atual
-    também muda a cor do texto (de secundário para principal) e o peso — cor nunca é o único sinal (§13). Foco
-    pelo teclado: o anel `--ts-focus-ring`.
+  - **Estados do item** (revistos em 10/dez/2026, revisão de UX aprovada pelo Victor: hover e item atual tinham
+    o mesmo fundo): em repouso, texto `--ts-text-muted` sem fundo. Ao passar o mouse, um fundo **mais sutil** —
+    metade de `--ts-hover` misturada à barra lateral (`color-mix`, só com tokens) — e texto `--ts-text`. O **item
+    atual** (`aria-current="page"`) é uma **pílula preenchida própria**, fundo `--ts-hover`, texto `--ts-text` em
+    500 e o **ícone em `--ts-accent`**, num retângulo de raio `--ts-radius-sm` com 36 px de altura mínima. A
+    **barra verde de 3 px à esquerda saiu** (pedido do Victor, 18/out/2026). O item atual muda fundo, cor do
+    texto (de secundário para principal), peso e cor do ícone — cor nunca é o único sinal (§13). Foco pelo
+    teclado: o anel `--ts-focus-ring`.
 - **Conteúdo:** padding `--ts-space-6`, seção com até 880 px de largura e título da seção em 24 px / 600, com
-  `letter-spacing: -0.01em`. As descrições (`.muted`) ficam em 13 px, em `--ts-text-muted`
-  (`main-window.css:165-184`, `:259-263`).
+  `letter-spacing: -0.01em`. As descrições (`.muted`) ficam em 13 px, em `--ts-text-muted`.
+  - **Cabeçalho fixo** (10/dez/2026): o título da seção fica **grudado no topo** (`position: sticky`) com o fundo
+    da página (`--ts-bg`) enquanto o conteúdo rola por baixo; no Histórico, o cabeçalho leva também a busca,
+    "Apagar tudo" e a faixa de confirmação dele, que antes sumiam ao rolar. `scroll-padding-top` no conteúdo deixa
+    o controle em foco fora de baixo do cabeçalho.
+  - **Troca de seção:** o conteúdo volta ao topo e o **foco vai para o título** (`<h1 tabindex="-1">`), para o
+    leitor de tela anunciar onde chegou; na abertura da janela o foco não é movido (na primeira execução ele vai
+    para o campo da chave, como antes). Com o mouse o título não mostra anel (só `:focus-visible`).
 - **Cards:** fundo `--ts-card` (branco no claro), borda de 1 px `--ts-border`, raio `--ts-radius-md` (10 px), **sem sombra**,
   padding `--ts-space-5`, título em 15 px / 600. No Início, uma grade de cards com no mínimo 240 px, e "Como
   ditar" ocupa a linha inteira (`main-window.css:186-213`). Desde 18/out/2026 (pedido do Victor), o Início tem
@@ -421,7 +457,10 @@ secundário e acento passam de 4,5:1 sobre todos esses fundos nos dois temas (pa
   | Destrutivo (`.button-destructive`) | fundo `--ts-error`, texto `--ts-on-accent` — 5,67:1 no claro (branco), 6,13:1 no escuro, par travado no `tokens.test.ts` | 15% de `--ts-text`, como o primário (6,69:1 / 6,99:1) | "Remover chave", "Confirmar remoção" |
 
   Pressionado (`:active`), o botão desce 1 px. Desabilitado: opacidade 0,5, cursor `not-allowed` e sem hover
-  (o WCAG isenta controle desabilitado de contraste). Foco pelo teclado: o anel `--ts-focus-ring`.
+  (o WCAG isenta controle desabilitado de contraste); **contorno e fantasma** desabilitados — que podem ficar assim
+  por muito tempo, como "Seguir o sistema" enquanto já segue — não perdem opacidade: o rótulo vai para
+  `--ts-text-muted` (≥ 4,5:1, legível) e a borda do contorno para `--ts-border`. Foco pelo teclado: o anel
+  `--ts-focus-ring`.
 - **Campos e listas:** altura mínima de 36 px, borda de 1 px `--ts-border-strong`, raio `--ts-radius-sm`,
   fundo `--ts-bg`, 13 px. No foco, a borda passa a `--ts-focus` e o anel aparece. O placeholder fica em
   `--ts-text-muted`, mas hoje nenhum campo tem placeholder (FR-UI-10). Desabilitado: opacidade 0,5. Inválido:
@@ -437,7 +476,8 @@ secundário e acento passam de 4,5:1 sobre todos esses fundos nos dois temas (pa
     `--ts-text-muted`, que gira 180° com a lista aberta; aberta, a borda fica `--ts-focus`. **Popup:** fundo
     `--ts-card`, borda 1 px `--ts-border`, raio 8 px (`--ts-radius-sm` + 2), a sombra `--ts-shadow-float`,
     padding 4 px, no mínimo a largura do gatilho e no máximo 280 px de altura, com rolagem. **Opções:** linhas de
-    32 px, raio `--ts-radius-sm`, 13 px; sob o mouse ou o teclado, fundo `--ts-hover`; a escolhida em 500, com o
+    32 px, raio `--ts-radius-sm`, 13 px; sob o mouse ou o teclado, fundo `--ts-hover`, e pelo teclado também o
+    anel `--ts-focus-ring`, para dentro (o popup corta o que sai dele); a escolhida em 500, com o
     `check` da Lucide em `--ts-accent` (as outras guardam o espaço dele). A seta e o visto padrão do sistema ficam
     escondidos.
   - **Caixa de seleção** ("Sons"): 18 px, borda `--ts-border-strong`, raio 4 px, fundo `--ts-bg`; marcada, fundo e
@@ -448,12 +488,20 @@ secundário e acento passam de 4,5:1 sobre todos esses fundos nos dois temas (pa
   - **Opções de rádio** ("Guardar histórico"): círculo de 18 px com a mesma borda; marcada, borda e ponto de 8 px
     em `--ts-accent-fill`.
   - **Campos numéricos** sem as setinhas nativas (as setas do teclado continuam somando e subtraindo).
-  - Tudo com transição `--ts-duration-enter` e sem animação com "reduzir movimento".
+  - Tudo com transição `--ts-duration-enter` e sem animação com "reduzir movimento" — desde 10/dez/2026 por uma
+    regra única (`*`, `*::before`, `*::after` com `transition: none !important`), porque a lista anterior perdia em
+    especificidade para `input[type='checkbox']::before` e afins e o visto e a bolinha do interruptor ainda
+    deslizavam.
 - **Campos de Configurações** em duas colunas, rótulo (160 a 260 px) e controle; com a janela abaixo de
   860 px de largura — janela estreita ou escala de texto grande —, o rótulo vai para cima do campo, sem rolagem
   horizontal (`main-window.css:434-458`, `:491-512`).
 - **Faixa de reinício:** borda `--ts-notice`, raio `--ts-radius-md`, o texto e o botão "Reiniciar agora"
   (`main-window.css:460-473`).
+- **"Estado" e "Chave da Groq"** (10/dez/2026): o **valor** é a linha principal (18 px / 600) e o título do card
+  vira rótulo (13 px / 500, `--ts-text-muted`). Pronto ("Pronto", chave salva ou do `.env`): o `check` da Lucide
+  em `--ts-accent` ao lado do texto. A linha da chave é um **botão** de largura inteira (hover `--ts-hover`, anel
+  de foco, nome acessível "Chave da Groq" + o estado) com o `chevron-down` das listas girado para a direita, que
+  abre Configurações com o foco no campo da chave — o mesmo destino de "Configurar chave".
 - **Destaque nunca só por cor:** card em aviso ou em erro ganha a **borda**, o **glifo** — o triângulo de
   alerta, a mesma forma do erro da pílula, em SVG inline (`src/renderer/main-window/index.html:84`, `:92`) — e
   o **texto** do estado na cor do destaque: `--ts-notice` no aviso, `--ts-error` no erro
@@ -471,8 +519,11 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
   (`trash`); o nome acessível inclui o dia e a hora ("Copiar ditado — Hoje, 14:32"). Embaixo, o texto inteiro
   (Histórico) ou as duas primeiras linhas (Início), quebrando palavras longas.
 - **"Copiado":** o botão troca por alguns segundos para o `check` e "Copiado", em `--ts-accent`, e a região
-  `aria-live` da janela anuncia "Copiado". "Apagar" de uma entrada não pede confirmação (D6); anuncia "Ditado
-  apagado".
+  `aria-live` da janela anuncia "Copiado". **"Apagar" de uma entrada pede confirmação** desde 10/dez/2026
+  (revisão de UX aprovada pelo Victor; antes não pedia, D6 da spec `historico`), no mesmo padrão de "Apagar tudo",
+  sem faixa: o botão dá lugar a "Cancelar" (fantasma, com o foco) e "Apagar" (destrutivo, com o nome acessível
+  "Apagar ditado — Hoje, 14:32"); "Cancelar" ou `Esc` desfazem e devolvem o foco a "Apagar"; abrir outra entrada
+  fecha a anterior. Apagado, anuncia "Ditado apagado".
 - **Tela Histórico:** faixa de aviso no topo (borda e texto `--ts-notice`, triângulo) quando houve gravação que
   falhou desde que o app abriu ("1 ditado não foi guardado no histórico desde que o app abriu"); barra com a
   **busca** (campo com a lupa da Lucide dentro, à esquerda; rótulo e dica "Buscar no histórico") e **"Apagar
@@ -483,13 +534,16 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
   histórico? Isso não pode ser desfeito.", "Cancelar" (fantasma, com o foco) e "Apagar tudo" (destrutivo); `Esc`
   desfaz.
 - **Estados sem lista** (frase em `--ts-text-muted`, centralizada, num quadro de borda tracejada
-  `--ts-border-strong`): "Nenhum ditado guardado ainda" (sem busca nem "Apagar tudo"), "Nenhum ditado com esse
+  `--ts-border-strong`): "Carregando o histórico…" (enquanto não há lista na tela), "Não foi possível carregar o
+  histórico" com o botão **"Tentar de novo"** (contorno, centralizado; o foco vai para o título e a lista recarrega
+  — antes a falha só era anunciada ao leitor de tela), "Nenhum ditado guardado ainda" (sem busca nem "Apagar tudo"), "Nenhum ditado com esse
   termo" (a busca continua), "O histórico está desligado — nada é guardado. Ligue em Configurações" (com o botão
   "Abrir Configurações") e "Histórico indisponível — o ditado continua funcionando".
-- **Início · "Seu uso":** quatro blocos (`.stat`, fundo `--ts-bg`, borda `--ts-border`, raio `--ts-radius-md`,
-  no mínimo 150 px cada): **Palavras** (`whole-word`), **Ditados** (`mic`), **Tempo falando** (`clock`) — cada um
+- **Início · "Seu uso":** quatro blocos (`.stat`, fundo `--ts-bg`, borda `--ts-border`, raio `--ts-radius-md`)
+  em **quatro colunas iguais**; com o card abaixo de 600 px (janela estreita ou texto grande; container query),
+  **2 × 2** — nunca um bloco sozinho numa linha: **Palavras** (`whole-word`), **Ditados** (`mic`), **Tempo falando** (`clock`) — cada um
   com o valor de **Hoje**, em `--ts-accent`, e o de **Todo o histórico**, em `--ts-text`, 18 px / 600 tabulares,
-  com o rótulo em 12 px embaixo — e **Média de palavras por minuto** (`gauge`), um valor só, em `--ts-accent`
+  com o rótulo em 12 px embaixo — e **Palavras/min** (`gauge`; era "Média de palavras por minuto"), um valor só, em `--ts-accent`
   ("—" sem dado). Embaixo, a retenção em uso. Só números: nenhum texto ditado.
 - **Início · "Ditados recentes":** título e, à direita, "Ver todos" (fantasma, com `arrow-right`), que abre o
   Histórico; os 3 ditados mais recentes como entradas compactas, só com "Copiar". É o **único lugar fora do
@@ -517,12 +571,14 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 | Início | sem chave | Card "Estado" em aviso: "Falta a chave da Groq". Card "Chave da Groq" em aviso: "Falta a chave da Groq" e o botão **"Configurar chave"**, que abre Configurações com o foco no campo da chave |
 | Início | chave ilegível | Como "sem chave", com "A chave salva não pôde ser lida — salve de novo" no card da chave |
 | Início | tecla indisponível | Card "Estado" em erro: "A tecla de ditado não está funcionando — reinicie o app". O card "Estado" segue a precedência tecla indisponível → ouvindo → falta a chave → pronto (`src/renderer/main-window/main-window.ts:142-156`) |
-| Início | com histórico | Cards **"Seu uso"** (palavras, ditados e tempo falando de hoje e de todo o histórico; média de palavras por minuto) e **"Ditados recentes"** (3 mais recentes com "Copiar" e "Ver todos") — FR-UI-15, FR-HIST-22…26 |
+| Início | com histórico | Cards **"Seu uso"** (palavras, ditados e tempo falando de hoje e de todo o histórico; "Palavras/min") e **"Ditados recentes"** (3 mais recentes com "Copiar" e "Ver todos") — FR-UI-15, FR-HIST-22…26 |
 | Início | sem ditados guardados | "Seu uso" com zeros e "—" na média; "Ditados recentes": "Nenhum ditado guardado ainda", sem "Ver todos" |
 | Início | histórico desligado · indisponível | Os dois cards com o aviso no lugar dos números e da lista; "Abrir Configurações" no de recentes quando desligado |
 | Histórico | lista | Busca, "Apagar tudo", grupos por dia, "Copiar"/"Apagar" por entrada, "Carregar mais", retenção no rodapé |
 | Histórico | vazio · sem resultado · desligado · indisponível | As frases do bloco acima, nunca uma lista vazia sem explicação (FR-HIST-11) |
 | Histórico | confirmar "Apagar tudo" · falhas de gravação | Faixa de confirmação em dois passos; faixa de aviso com o número de ditados não guardados |
+| Histórico | carregando · falha ao carregar | "Carregando o histórico…" enquanto não há lista; "Não foi possível carregar o histórico" com "Tentar de novo" (10/dez/2026) |
+| Histórico | confirmar "Apagar" de uma entrada | "Cancelar" (com o foco) e "Apagar" destrutivo no lugar do botão; `Esc` desfaz (10/dez/2026) |
 | Dicionário | em breve | Item com a marca "em breve"; seção com o título e "O dicionário pessoal chega numa próxima versão.", sem ação (FR-UI-17) |
 | Configurações · chave | `stored` · `env` · `none` · `unreadable` | Card "Chave da Groq": "Estado: …" com o mesmo texto do Início; campo de senha "Chave da Groq", sem preenchimento automático nem corretor; "Salvar chave"; a ajuda "A chave fica cifrada neste computador e só é usada para falar com a Groq."; "Remover chave" só quando o estado é `stored` |
 | Configurações · chave | salvando · salvo · erro | Campo e botão desabilitados enquanto salva; depois, "Chave salva" ou a mensagem do erro — "Chave em formato inválido — confira se colou a chave inteira", "Este computador não permite guardar a chave com segurança" ou "Não foi possível salvar a chave" —, em `role="status"`. O campo é limpo depois de toda resposta, sucesso ou erro (`src/renderer/main-window/main-window.ts:188-206`) |
@@ -565,20 +621,26 @@ Os estados da pílula estão abaixo; os da janela principal, no §6.5.
 | `listening` (mãos livres) | Igual + linha muted | "Ouvindo…" / "toque de novo para terminar" | No próximo toque → `transcribing` |
 | `listening` (últimos 30 s) | Cronômetro em `--ts-notice` | "Ouvindo…" / "Termina em 0:30" (texto fixo, sem contagem regressiva) | Aos 5:00 (ou no `maxRecordingMs` do `config.json`) → `transcribing` |
 | `transcribing` | 3 pontos `--ts-working` | "Transcrevendo…" | Texto inserido → `hidden`; sem fala → `hidden`; falha → `error`; texto só copiado (app elevado ou colagem recusada) → `notice` |
-| `notice` | Glifo de clipboard em `--ts-notice` | "Texto copiado — cole com Ctrl+V" | Some após 4 s |
-| `error` | Glifo de alerta e texto em `--ts-error` | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s |
+| `notice` | Glifo de clipboard em `--ts-notice` | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
+| `notice` (cancelado) | Sem ícone | "Cancelado" | Some após 600 ms |
+| `error` | Glifo de alerta e texto em `--ts-error` | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s + 40 ms por caractere (máx. 10 s; `messageVisibleMs`) |
 | `hidden` | — | — | — |
 
-Valores de cada estado por tema:
+Valores de cada estado — **os mesmos nos dois temas** desde 10/dez/2026 (D14: superfície grafite `#28292B`, com
+as cores do tema escuro dentro dela; bloco `.pill` de `tokens.css`):
 
-| Estado | Tema escuro | Tema claro |
-| --- | --- | --- |
-| `listening` | ponto e barras no verde-azulado `#13A89E`; "Ouvindo…" em Alabaster; cronômetro e dica em `#ABA9A5`; últimos 30 s: cronômetro em Moss Green `#7AA05A` | ponto e barras em `#0F8A81`; "Ouvindo…" em Black Hole; cronômetro e dica em `#65656D`; últimos 30 s: cronômetro em `#567140` |
-| `transcribing` | três pontos em Candle `#EFE9D7` | três pontos em `#65656D` |
-| `notice` | glifo em Moss Green, texto em Alabaster | glifo em `#567140`, texto em Black Hole |
-| `error` | glifo e texto em `#E08A7A` | glifo e texto em `#A84A3A` |
+| Estado | Claro e escuro |
+| --- | --- |
+| `listening` | ponto e barras no verde-azulado `#13A89E`; "Ouvindo…" em `#FFFFFF`; cronômetro e dica em `#B2B5BB`; últimos 30 s: cronômetro em `#A0C480` |
+| `transcribing` | três pontos em Candle `#EFE9D7` |
+| `notice` | glifo em `#A0C480`, texto em `#FFFFFF` |
+| `error` | glifo e texto em `#F2A494` |
 
-Fontes: `src/main/session.ts:274-298` (texto e dica de cada estado), `:54` e `:283-290` (4 s), `:55` e
+Até 10/dez/2026 a pílula seguia o tema: no escuro, Black Hole com texto Alabaster, muted `#ABA9A5`, aviso Moss
+Green e erro `#E08A7A`; no claro, branca com gravação `#0F8A81`, muted e transcrevendo `#65656D`, aviso `#567140`
+e erro `#A84A3A`.
+
+Fontes: `src/main/session.ts:274-298` (texto e dica de cada estado), `messageVisibleMs` e `showMessage` (duração), `:55` e
 `:115-125` (aviso de 30 s e limite); `src/renderer/pill.ts:214-226` (aplicação na tela).
 
 Mensagens de erro e aviso na pílula (`src/main/strings.ts:125-138`):
@@ -597,17 +659,20 @@ Mensagens de erro e aviso na pílula (`src/main/strings.ts:125-138`):
 | `paste_blocked` | "Texto copiado — cole com Ctrl+V" (estado `notice`, não erro) |
 | `no_speech`, `session_timeout` | Sem texto: silêncio é descartado sem aviso; o limite de tempo encerra e transcreve normalmente |
 
-Cancelar com `Esc` ou com um atalho (Ctrl direito + C) leva direto a `hidden`, sem som e sem mensagem.
+Cancelar com `Esc` ou com um atalho (Ctrl direito + C) mostra "Cancelado" por 600 ms (estado `notice`, sem ícone
+e sem som) e depois leva a `hidden`. Fechar o app durante a gravação vai direto a `hidden`.
 
 ## 8. Layout e responsividade
 
-A pílula só cresce na horizontal, entre 120 e 360 px, dentro de uma janela fixa de 420 × 72 px
-(`pill.css:25-26`, `src/main/pill-window.ts:8-9`). Funciona com escala de tela de 100% a 200% (o Electron
-entrega pixels lógicos); textos longos de erro quebram com reticências em 360 px (`pill.css:50-53`). Com duas
+A pílula cresce na horizontal entre 120 e 400 px e, com mensagem longa, quebra em até duas linhas, dentro de
+uma janela fixa de 460 × 120 px (`pill.css`, `.pill` e `.label`; `src/main/pill-window.ts:7-12`). Funciona com
+escala de tela de 100% a 200% (o Electron entrega pixels lógicos); a mensagem mais longa (`mic_denied` no macOS,
+~100 caracteres) deve caber em duas linhas de ~346 px — estimado, não medido; confere-se no Mac (roteiro VDM).
+Acima de duas linhas, o rótulo termina em reticências. Com duas
 telas, aparece na tela onde está o mouse (§6.1). A pílula não tem breakpoint.
 
 A janela principal abre com 960 × 640 px lógicos e não fica menor que 760 × 520 (`src/main/main-window.ts:18-21`).
-A barra lateral tem largura fixa de 216 px; o conteúdo rola na vertical (`main-window.css:105-109`). Um único
+A barra lateral tem largura fixa de 232 px (§6.5); o conteúdo rola na vertical, sob o cabeçalho fixo da seção (`main-window.css:105-109`). Um único
 breakpoint, em 860 px de largura, põe os rótulos de Configurações acima dos campos e reduz o padding
 (`main-window.css:358-380`). Com duas telas, abre na tela onde está o mouse; o layout é o mesmo. Escala de 100%
 a 200% no tamanho mínimo, sem rolagem horizontal nem texto cortado na barra lateral, é a meta da spec,
@@ -634,8 +699,8 @@ Não se aplica: há um único usuário, sem papéis, até a Fase 4 (contas — F
 
 ### Menus
 
-Um só, o menu da bandeja (§6.3): estado, microfone, separador, "Abrir Touch Speaker", "Abrir pasta de
-configuração", "Sair". A janela principal não tem menu (`setMenu(null)`, `src/main/main-window.ts:100`).
+Um só, o menu da bandeja (§6.3): estado (só com problema), microfone, separador, ações do problema, "Abrir
+Touch Speaker", "Abrir pasta de configuração", "Sair". A janela principal não tem menu (`setMenu(null)`, `src/main/main-window.ts:100`).
 
 ## 10. Idioma, número e data
 
@@ -660,7 +725,7 @@ configuração", "Sair". A janela principal não tem menu (`setMenu(null)`, `src
 | Fonte | Como carrega | Onde aparece |
 | --- | --- | --- |
 | SVG inline próprio | Dois glifos de 16 px escritos em `src/renderer/pill.html:22-23` (triângulo de alerta; prancheta) | Pílula, estados `error` e `notice` |
-| SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html:84` e `:92` | Janela principal, cards "Estado" e "Chave da Groq" em aviso ou erro |
+| SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html` (cards `#home-state-card` e `#home-key-card`) | Janela principal, cards "Estado" e "Chave da Groq" em aviso ou erro (no estado pronto, o `check` da Lucide, abaixo) |
 | SVG inline próprio | A marca do logo (quadrado com microfone), de `docs/assets/logo.svg`, nas cores do README (`src/renderer/main-window/index.html:21-33`) | Topo da barra lateral da janela principal (§6.5, §14) |
 | **Lucide 1.52.0** (licença ISC), SVG inline | Dezesseis ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
 | Desenho em código | Glifo de microfone calculado pixel a pixel (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) e da janela principal (32 px) |
@@ -681,13 +746,13 @@ repositório oficial na tag [`1.52.0`](https://github.com/lucide-icons/lucide/tr
 | "Copiar" (Histórico e Início) | `copy` | `icons/copy.svg` (`ea80e566c7a12628a447cb53179b19aea4f60b9143e2becd0d0f20bf260e5718`) |
 | "Apagar" e "Apagar tudo" | `trash` (F) — na 1.52.0 não existe mais `trash-2` | `icons/trash.svg` (`27299f69ad7c6272be64b1b8e2d48cbd6dcf0ef0d4f92827a1affa945c91700e`) |
 | Busca do Histórico | `search` (F) | `icons/search.svg` (`283d371c2e433817bb9c0c8310caa6c77fa4177c0f4f1168d9c83b97af7389dc`) |
-| "Copiado" e opção escolhida das listas | `check` (F) | `icons/check.svg` (`7f33acc9a77a61659531044525fc008edebe215bf4dcf1c789c8674ad3277db0`) |
+| "Copiado", opção escolhida das listas e, desde 10/dez/2026, "Estado" e "Chave da Groq" prontos | `check` (F) | `icons/check.svg` (`7f33acc9a77a61659531044525fc008edebe215bf4dcf1c789c8674ad3277db0`) |
 | "Ver todos" | `arrow-right` (F) | `icons/arrow-right.svg` (`288397fdb73bb4f783cf9eabb726ff47357df1d4e3f1201dd748090579f108b9`) |
 | "Seu uso": Palavras | `whole-word` | `icons/whole-word.svg` (`765a70faebbdb145e029040ec777d58e8ce7536fc2db395d91822421ce55ebe4`) |
 | "Seu uso": Ditados | `mic` | `icons/mic.svg` (`9b940cd735d1ffa270ba670c4e677d9a09400f3fa81d6b3f405b12a3b67a59a8`) |
 | "Seu uso": Tempo falando | `clock` (F) | `icons/clock.svg` (`e9d3e3acf4d1c280fcf8092293439dc0a4756a908ceb859de144b12451cd1cb9`) |
-| "Seu uso": Média de palavras por minuto | `gauge` | `icons/gauge.svg` (`d7710543a5085c5a61d0bbac1da8b89ef28e541b38ed739357991dff33d475b5`) |
-| Gatilho das listas suspensas | `chevron-down` (F) | `icons/chevron-down.svg` (`66ea878e72ed3488bb3b464c39dfdccee8d1f78e560dccea40e5e12da0e87e87`) |
+| "Seu uso": Palavras/min (era "Média de palavras por minuto" até 10/dez/2026) | `gauge` | `icons/gauge.svg` (`d7710543a5085c5a61d0bbac1da8b89ef28e541b38ed739357991dff33d475b5`) |
+| Gatilho das listas suspensas e, desde 10/dez/2026, a linha "Chave da Groq" do Início (girado para a direita por CSS, `path` intacto) | `chevron-down` (F) | `icons/chevron-down.svg` (`66ea878e72ed3488bb3b464c39dfdccee8d1f78e560dccea40e5e12da0e87e87`) |
 
 (F) = na lista dos ícones derivados do Feather, cobertos pela parte MIT do mesmo `LICENSE` (abaixo).
 
@@ -733,10 +798,11 @@ foi **revista pelo Victor no mesmo dia**: há um botão claro/escuro na janela p
 - **"Seguir o sistema"** (Configurações · Aparência) tira o `data-theme` e grava `"system"`: a janela volta a
   acompanhar o modo do Windows sozinha, e o ícone do botão acompanha (sol no claro, lua no escuro).
 
-- **Janelas e pílula** seguem o **modo de aplicativo** do Windows (Configurações > Personalização > Cores), que
+- **Janelas** seguem o **modo de aplicativo** do Windows (Configurações > Personalização > Cores), que
   o Chromium expõe como `prefers-color-scheme`: tema claro no `:root` de `tokens.css`, escuro na media query.
-  Quando o modo muda com o app aberto, a pílula — mesmo visível — e as janelas trocam sozinhas, sem reiniciar
-  (FR-DS-03, FR-DS-04). No macOS (porte futuro), a aparência do sistema chega pela mesma media query.
+  Quando o modo muda com o app aberto, as janelas trocam sozinhas, sem reiniciar (FR-DS-03, FR-DS-04). A
+  **pílula** recebe a mesma troca, mas desde 10/dez/2026 (D14) a superfície dela é grafite nos dois temas, com as
+  cores do escuro dentro, então nada nela muda de cor. No macOS, a aparência do sistema chega pela mesma media query.
 - **Janela principal**, seguindo o sistema (decisão Q2 da spec
   [`janela-principal`](spec/features/janela-principal.md), revista em 18/out/2026 com a D4): o
   conteúdo troca pela media query de `tokens.css`; os controles nativos, por `color-scheme: light dark`
@@ -748,9 +814,9 @@ foi **revista pelo Victor no mesmo dia**: há um botão claro/escuro na janela p
   `shouldUseDarkColorsForSystemIntegratedUI` lê o sistema e ignora o `themeSource` (no macOS ele é igual ao
   `shouldUseDarkColors`; nota para a spec `distribuicao-windows-macos`, onde o ícone é *template image*). O ícone da janela principal (`windowIcon`) é desenhado, ao criar a
   janela, na variante desse mesmo modo (`src/main/main-window.ts:87`).
-- A pílula segue o tema do sistema como as janelas (D2) e é opaca (D3). No tema claro, a pílula branca pode
-  encostar em janelas claras: o contorno vem da borda `--ts-pill-border` e da sombra (RISK-novo-6 da spec; se
-  não bastar no roteiro, a borda passa a `--ts-border-strong`, valor já aprovado).
+- A pílula é opaca (D3) e, desde 10/dez/2026, **grafite `#28292B` nos dois temas** (D14, que revê a D2 — até
+  então ela seguia o tema como as janelas). No tema claro a pílula branca sumia sobre páginas brancas; o grafite
+  fica em 14,56:1 contra o branco, e o RISK-novo-6 da spec (RISK-020 do SDD) está fechado.
 - Alto contraste do Windows (`forced-colors`): o Chromium troca as cores do CSS pelas do sistema; a pílula
   segue legível porque todo estado tem glifo e texto. Fora do escopo da Sálvia; o resultado se anota no roteiro
   V-DS-6.
@@ -763,14 +829,14 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 | Tema | Estado | Evidência |
 | --- | --- | --- |
 | Cor não é o único sinal | Todo estado da pílula tem ícone + texto. Na janela principal, aviso e erro têm **borda + glifo + texto**, e o item atual da barra lateral tem fundo, peso 500 e o texto que passa de secundário a principal, além do `aria-current` | `src/renderer/pill.html:16-27`; `main-window.css:136-140`, `:216-256` |
-| Contraste | **Medido e travado por teste**: o `npm test` falha se um par texto/fundo cair abaixo de 4,5:1 ou um par gráfico/fundo (ponto, barras, pontos, anel de foco, limite de campo) abaixo de 3:1, nos dois temas e contra a superfície da pílula. Desde 18/out/2026, também o texto do botão destrutivo da janela principal (`--ts-on-accent` sobre `--ts-error`: 5,67:1 no claro, 6,13:1 no escuro) e, também desde 18/out/2026, os pares sobre `--ts-card` e `--ts-hover`. Menores margens no claro, depois do tema branco neutro e da cor da marca: `--ts-accent` sobre `--ts-hover` (4,72:1), `--ts-recording` sobre `--ts-surface` (3,94:1) e `--ts-notice` sobre `--ts-hover` (4,99:1); no escuro, `--ts-accent` sobre `--ts-card` (4,72:1). Os blocos `:root[data-theme]` também são conferidos: o teste falha se divergirem dos dois temas | `src/test/tokens.test.ts`, `src/shared/contrast.ts`; pares na spec `design-system` §9.4 B |
+| Contraste | **Medido e travado por teste**: o `npm test` falha se um par texto/fundo cair abaixo de 4,5:1 ou um par gráfico/fundo (ponto, barras, pontos, anel de foco, limite de campo) abaixo de 3:1, nos dois temas e contra a superfície da pílula. Desde 18/out/2026, também o texto do botão destrutivo da janela principal (`--ts-on-accent` sobre `--ts-error`: 5,67:1 no claro, 6,13:1 no escuro) e, também desde 18/out/2026, os pares sobre `--ts-card` e `--ts-hover`. Menores margens com a paleta de 10/dez/2026 (D13, D14): no claro, `--ts-accent` sobre `--ts-hover` (4,72:1); no escuro, `--ts-text-muted` sobre `--ts-hover` (4,53:1), `--ts-error` sobre `--ts-hover` (4,66:1), `--ts-accent` sobre `--ts-hover` (4,72:1) e, em gráfico, `--ts-border-strong` (3,30:1) e `--ts-focus` (3,36:1) sobre `--ts-card`. Os blocos `:root[data-theme]` e o bloco `.pill` (cores do escuro nos dois temas) também são conferidos: o teste falha se divergirem | `src/test/tokens.test.ts`, `src/shared/contrast.ts`; pares na spec `design-system` §9.4 C |
 | Contraste da bandeja | Glifo e ponto ≥ 3:1 contra a barra da variante (preto ou branco); a reserva neutra passa nos dois | `src/test/icon.test.ts`; §6.2 |
 | Confirmação não visual | Sons de início, fim e erro (desligáveis) | §6.4 |
-| Contraste da janela principal | O `main-window.css` só usa tokens (o `tokens.test.ts` falha com cor literal ou token próprio). Hover e item atual usam `--ts-bg` na barra lateral e `--ts-hover` sobre os cards, cujos pares com texto, texto secundário e acento estão travados. O hover dos botões cheios mistura 15% de `--ts-text` no fundo (`color-mix`), o que só aumenta o contraste do texto — calculado (≥ 6,17:1), não travado por teste. A medição na tela, nos dois temas, é do roteiro da spec `janela-principal` (VJ17, VJ21) | `main-window.css`; `src/test/tokens.test.ts` |
-| Movimento | `prefers-reduced-motion` respeitado: sem escala nem pulso na pílula; na janela, sem transição e sem o deslocamento de 1 px do botão pressionado | `pill.css:178-189`; `main-window.css:514-525` |
+| Contraste da janela principal | O `main-window.css` só usa tokens (o `tokens.test.ts` falha com cor literal ou token próprio). Na barra lateral, o item atual usa `--ts-hover` e o hover metade dele sobre `--ts-surface` (desde 10/dez/2026; o texto sobre a mistura fica entre os dois pares travados); sobre os cards, `--ts-hover`, cujos pares com texto, texto secundário e acento estão travados. O hover dos botões cheios mistura 15% de `--ts-text` no fundo (`color-mix`), o que só aumenta o contraste do texto — calculado (≥ 6,17:1), não travado por teste. A medição na tela, nos dois temas, é do roteiro da spec `janela-principal` (VJ17, VJ21) | `main-window.css`; `src/test/tokens.test.ts` |
+| Movimento | `prefers-reduced-motion` respeitado: sem escala, sem pulso do ponto e sem animação de largura na pílula, com os três pontos de "Transcrevendo…" parados em opacidades decrescentes; na janela, nenhuma transição (regra única com `!important`, desde 10/dez/2026) e sem o deslocamento de 1 px do botão pressionado | `pill.css:178-189`; `main-window.css:514-525` |
 | Anúncio | A pílula é `role="status"` com `aria-live="polite"`; ícones com `aria-hidden="true"`. O anúncio por leitor de tela numa janela que nunca recebe foco não foi verificado. Na janela principal, as mensagens de salvar ficam em `role="status"` com `aria-live="polite"`, a barra lateral é um `nav` rotulado pelo nome do app, cada card é rotulado pelo seu título e todo campo tem `label` associado. O glifo, a marca do logo e os ícones da barra lateral são `aria-hidden` (o rótulo do item é o texto). O Narrador na janela se confere no VJ17 | `src/renderer/pill.html:15-16`; `src/renderer/main-window/index.html:17-64`, `:73-96`, `:143`, `:194`, `:207` |
 | Idioma | `lang="pt-BR"` | `src/renderer/pill.html:2`; `src/renderer/main-window/index.html:2` |
-| Foco e teclado | A pílula nunca recebe foco nem clique, por princípio (C2); o comando é a tecla de ditado, e o menu da bandeja é o menu nativo do Windows. Na janela principal, tudo se opera pelo teclado (Tab, Shift+Tab, Enter, Espaço), com **foco visível** pelo `--ts-focus-ring` em `:focus-visible`; campo inválido recebe o foco; na confirmação de remover a chave, o foco vai para "Cancelar", e `Esc` desfaz a confirmação — é a única coisa que o `Esc` faz na janela, porque ele também cancela um ditado em andamento (RISK-013) | `src/main/pill-window.ts:36`, `:51`; `main-window.css:429-432`; `src/renderer/main-window/main-window.ts:215-251`, `:270` |
+| Foco e teclado | A pílula nunca recebe foco nem clique, por princípio (C2); o comando é a tecla de ditado, e o menu da bandeja é o menu nativo do Windows. Na janela principal, tudo se opera pelo teclado (Tab, Shift+Tab, Enter, Espaço), com **foco visível** pelo `--ts-focus-ring` em `:focus-visible`; campo inválido recebe o foco; ao trocar de seção, o foco vai para o título dela (`<h1 tabindex="-1">`, desde 10/dez/2026); nas confirmações de remover a chave, "Apagar tudo" e, desde 10/dez/2026, "Apagar" de uma entrada, o foco vai para "Cancelar", e `Esc` desfaz a confirmação — é a única coisa que o `Esc` faz na janela (nunca nada destrutivo), porque ele também cancela um ditado em andamento (RISK-013) | `src/main/pill-window.ts:36`, `:51`; `main-window.css:429-432`; `src/renderer/main-window/main-window.ts:215-251`, `:270` |
 | Escala de tela | 100% a 200%; a janela principal no tamanho mínimo, conferida no VJ18 | §8 |
 
 ## 14. Marca e assets
@@ -782,8 +848,9 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 | `frontend/src/renderer/main-window/LICENSE-lucide.txt` | Licença ISC da Lucide 1.52.0, sem modificação | Ícones da barra lateral da janela principal (§11) |
 
 - **O arquivo do logo fica como está** (decisão do Victor de 18/out/2026, D10). O verde-azulado dele, `#13A89E`,
-  **voltou a ser a cor do app** no mesmo dia (D12): é o primitivo `--ts-palette-teal`, o acento e a gravação no
-  escuro e, escurecido (`#0D7A72`, `#0F8A81`), no claro. O `tokens.test.ts` confere que o `logo.svg` e o primitivo
+  **voltou a ser a cor do app** no mesmo dia (D12): é o primitivo `--ts-palette-teal`, o preenchimento do botão principal, o foco e a
+  gravação no escuro (desde 10/dez/2026 o acento de **texto** do escuro é o clareado `#45CCC0`, D14) e,
+  escurecido (`#0D7A72`, `#0F8A81`), no claro. O `tokens.test.ts` confere que o `logo.svg` e o primitivo
   têm o mesmo valor.
 - **Logo na janela principal** (pedido do Victor de 18/out/2026: logo no topo da barra lateral, certo nos dois
   temas): a marca sai de `docs/assets/logo.svg` só com a geometria do quadrado — sem os textos, que o nome do app
@@ -856,10 +923,9 @@ conferidos pelo `npm test`. Tela nova de verdade começa por spec ([`docs/templa
   verde-azulado escurecido (`#0D7A72`), não o `#13A89E` do quadrado do logo, porque este fica abaixo de 4,5:1 sobre
   branco. O ponto de gravação da bandeja segue Apricot (§6.2). As capturas de tela do README foram feitas antes
   dessa troca.
-- **Bandeja "pronto" com o hook indisponível** (aberta, fora do escopo da spec `janela-principal`): o Início da
-  janela mostra "A tecla de ditado não está funcionando — reinicie o app", mas o status e a dica da bandeja só
-  olham a chave e a gravação (`src/main/tray.ts:56`). Corrigir a bandeja é trabalho separado (spec
-  `janela-principal` §1.4, §2).
+- **Bandeja "pronto" com o hook indisponível** (fechada no código em 18/out/2026 pela FR-PKG-15 da spec
+  `distribuicao-windows-macos`; PEND-008): o status vem de `trayStatus` (`src/main/platform.ts`) e diz "teclado
+  indisponível" com "Tentar de novo" (§6.3). Falta a conferência VDW-10 (PEND-011).
 
 Corrigidas em 17/out/2026: textos do menu da bandeja (o item de microfone não mostra o nome do dispositivo —
 §6.3); cor do ponto de gravação do ícone da bandeja (na época, vermelho `#F87171`, o valor de `--ts-error`; desde
