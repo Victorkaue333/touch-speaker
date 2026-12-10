@@ -769,7 +769,7 @@ repositório oficial na tag [`1.52.0`](https://github.com/lucide-icons/lucide/tr
   registradas nesta tabela; fora da janela principal, ícone novo continua desenhado do zero (§18). Nunca ícone do
   Typeless ([ADR-07](DECISIONS.md#adr-07--sala-limpa-em-relação-ao-typeless)).
 - Arte de terceiros embutida no app, como a Inter (ADR-12): decisão em
-  [ADR-13](DECISIONS.md#adr-13--ícones-lucide-embutidos) (proposta, aguardando aval do Victor).
+  [ADR-13](DECISIONS.md#adr-13--ícones-lucide-embutidos) (aceita pelo Victor em 10/dez/2026).
 
 Nenhum emoji na interface e nenhum arquivo de imagem além do logo (§14). A única fonte embutida é a Inter, de
 texto (§4).

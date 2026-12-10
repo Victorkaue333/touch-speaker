@@ -1,6 +1,6 @@
 # DATABASE — Touch Speaker
 
-> Última atualização: 18/out/2026 · Mantenedor: Victor Alves
+> Última atualização: 10/dez/2026 · Mantenedor: Victor Alves
 
 > **Status:** o app tem **um banco local**: o histórico de ditados num arquivo SQLite, `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db`, aberto pelo `node:sqlite` embutido no Electron ([ADR-09](DECISIONS.md#adr-09--sqlite-local-pelo-nodesqlite-embutido-para-o-histórico-de-ditados)), com a migration `database/local/0001_init.sql` (specs [`historico`](spec/features/historico.md) e [`historico-dados-v1`](spec/features/historico-dados-v1.md)). Além dele, guarda em disco o `config.json` do usuário, a chave da Groq **cifrada** em `groq-key.bin` (quando a pessoa a salva na janela principal), o log em arquivo e, em desenvolvimento, a chave em `frontend/.env` (**FATO**, conferido no código em 18/out/2026, com as specs [`janela-principal`](spec/features/janela-principal.md), `historico` e `historico-dados-v1` implementadas e ainda não commitadas; o roteiro manual VH1–VH13 e o ensaio com dado real estão pendentes — PEND-009). O dicionário pessoal (`dictionary_terms`) continua **PLANEJADO (Fase 2)**; o banco do servidor (Postgres, migrations em `database/server/`) é **PLANEJADO (Fase 4)**.
 
@@ -21,7 +21,7 @@ Princípio que atravessa todas as fases: **áudio não é persistido** e **texto
 - **Sem servidor de banco, sem porta.** O SQLite é um arquivo aberto pelo próprio processo main; nada a instalar nem subir ([`ENVIRONMENT.md`](ENVIRONMENT.md)). Nenhuma dependência nova no `package.json`: o driver é o módulo `node:sqlite` do Node que vem no Electron.
 - **O `config.json` não está no repositório.** Nasce na primeira execução, com os defaults — que já trazem `"history": { "retentionDays": 30 }` e `"theme": "system"` (`loadConfig`, `src/main/config.ts:142-155`; `DEFAULT_CONFIG`, `config.ts:35-47`). O `loadConfig` diz se o criou nesta abertura (`created`, `LoadedConfig`, `config.ts:135-139`): é o **sinal de primeira execução**. Sem chave salva no app, é nessa abertura — e só nela — que a janela principal abre sozinha, em Configurações (FR-UI-35; `shouldOpenOnFirstRun`, `src/main/settings.ts:102-104`; `src/main/index.ts:449`). Nenhum outro dado é gravado para lembrar que a janela já abriu.
 - **O que o app usa é lido uma vez, ao abrir** (`src/main/index.ts:115`). Editou o arquivo à mão ou salvou preferências na janela, reinicie o app — Configurações avisa "As mudanças valem depois de reiniciar o app" e oferece "Reiniciar agora" (FR-UI-31, FR-UI-32). Duas exceções valem na hora, sem reiniciar: a retenção do histórico (FR-HIST-20) e o tema (FR-UI-40), mudados pela janela.
-- **O app escreve o `config.json` em quatro casos:** na abertura, só para criá-lo com os defaults quando ele não existe (`loadConfig`); e, pela fila única `ConfigWriter`, em "Salvar preferências", que regrava só os sete campos da tela (`mergeSettings`), ao mudar "Guardar histórico", que troca só `history.retentionDays` (`withRetention`), e ao mudar o tema, que troca só `theme` (`withTheme`) — [Gravação pela janela principal](#gravação-pela-janela-principal). Cada gravação da fila relê o arquivo e mexe só nos seus campos. Um arquivo que já existe nunca é regravado na abertura: com campo inválido, ele continua sem correção no disco, o default vale só em memória, e o aviso vai para o log a cada abertura.
+- **O app escreve o `config.json` em quatro casos:** na abertura, só para criá-lo com os defaults quando ele não existe (`loadConfig`); e, pela fila única `ConfigWriter`, em "Salvar preferências", que regrava só os sete campos da tela (`mergeSettings`), ao mudar "Guardar histórico", que troca só `history.retentionDays` (`withRetention`), e ao mudar o tema, que troca só `theme` (`withTheme`) — [Gravação pela janela principal](#gravação-pela-janela-principal). **Planejado** (spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md), aprovada): um quinto caso, a aparência, que troca só as seis subchaves de `appearance` (`withAppearance`) — [`appearance`](#appearance--planejado). Cada gravação da fila relê o arquivo e mexe só nos seus campos. Um arquivo que já existe nunca é regravado na abertura: com campo inválido, ele continua sem correção no disco, o default vale só em memória, e o aviso vai para o log a cada abertura.
 - **Banco do servidor (Fase 4):** fora do escopo agora. Quando existir: usuários, cotas, dicionário sincronizado e uso agregado. **Sem** texto ditado no servidor por padrão.
 
 ```powershell
@@ -107,6 +107,7 @@ Local: `%APPDATA%\Touch Speaker\config.json`. Criado com os defaults na primeira
 | `sounds` | bool | `true` | Bipe curto ao iniciar e ao terminar a gravação, e no erro |
 | `history.retentionDays` | int \| null | `30` | Quanto tempo o histórico guarda cada ditado (spec `historico` FR-HIST-06, FR-HIST-07; `historico-dados-v1` FR-HIST-30): `0` = nunca guardar (não grava e apaga tudo), inteiro de `1` a `3650` = dias, `null` = para sempre (`isRetentionDays`, `src/main/history/retention.ts`; `config.ts:108-115`). Ausente (o `config.json` de antes) → 30, sem aviso. `history` é conferido como objeto inteiro; outras chaves dentro dele são preservadas na gravação. Gravado pela janela por `withRetention` ([Retenção](#campos-de-auditoria-e-retenção)) |
 | `theme` | enum | `"system"` | `system` (segue o modo de aplicativo do Windows) \| `light` \| `dark` (`isThemePreference`, `src/shared/theme.ts`; `config.ts:90`). Aplicado na abertura, antes de qualquer janela, como `nativeTheme.themeSource` — janela principal, moldura e pílula seguem; a bandeja continua seguindo a barra de tarefas (spec `janela-principal` FR-UI-39…42). Gravado pela janela por `withTheme` |
+| `appearance` | objeto | seis subchaves (abaixo) | **PLANEJADO — spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md) (aprovada)**; ainda não existe no código nem no arquivo. Tipos, valores, defaults e regra de inválido em [`appearance`](#appearance--planejado) |
 
 Como a validação trata cada caso (`normalizeConfig` e `loadConfig`; testes em `src/test/config.test.ts`, TEST-004):
 
@@ -121,9 +122,62 @@ Como a validação trata cada caso (`normalizeConfig` e `loadConfig`; testes em 
 
 O app nunca deixa de abrir por causa de config, e a abertura nunca regrava o arquivo (historico-dados-v1 §8).
 
+#### `appearance` — planejado
+
+**PLANEJADO — spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md) (aprovada)**, §9 (FR-UI-43, FR-UI-54, FR-UI-55, FR-UI-65…67). Nada disto está no código ainda: o registro vem antes da implementação, como pede o gate da spec (T1). Quando entrar, este bloco passa a **FATO** e as linhas acima ganham as âncoras de código.
+
+Aparência da janela principal (cor de destaque, cantos, tamanho do texto, densidade) e as duas cores da pílula (fundo e cor do áudio), escolhidas em Configurações › Aparência. Campo **aditivo**, com default: o `version` continua `1` ([Migrations](#migrations)). Com ele, o arquivo de um primeiro uso fica igual ao de cima com mais esta chave:
+
+```json
+{
+  "appearance": {
+    "accent": "teal",
+    "radius": "padrao",
+    "fontScale": 100,
+    "density": "confortavel",
+    "pillBackground": "grafite",
+    "pillMeter": "teal"
+  }
+}
+```
+
+| Campo | Tipo | Default | Valores aceitos |
+| --- | --- | --- | --- |
+| `appearance` | objeto | as seis subchaves abaixo, nos defaults (a janela e a pílula de hoje) | objeto com as seis subchaves |
+| `appearance.accent` | string | `"teal"` | `teal`, `azul`, `violeta`, `laranja`, `rosa` — cor de destaque da janela principal |
+| `appearance.radius` | string | `"padrao"` | `retos`, `padrao`, `arredondados` — cantos da janela principal |
+| `appearance.fontScale` | inteiro (percentual) | `100` | `100`, `112`, `125` — tamanho do texto da janela principal |
+| `appearance.density` | string | `"confortavel"` | `compacta`, `confortavel` — densidade da janela principal |
+| `appearance.pillBackground` | string | `"grafite"` | `grafite`, `vermelho`, `laranja`, `azul` — fundo da pílula |
+| `appearance.pillMeter` | string | `"teal"` | `teal`, `branco`, `vermelho`, `laranja`, `azul` — cor do áudio (barras e ponto de gravação) **escolhida** pela pessoa. A cor **efetiva** — Branco quando a escolhida fica abaixo de 3:1 contra o fundo ou tem o nome do fundo (FR-UI-67) — não é gravada: sai no `pill:state` ([`API.md`](API.md#aparência-appearanceset--planejado)) |
+
+Leitura na abertura (`normalizeConfig`, FR-UI-43; mesma regra de BR-012):
+
+| Caso | Resultado | Aviso no log (`config_invalid_field`) |
+| --- | --- | --- |
+| `appearance` ausente (todo `config.json` de antes) | os seis defaults | — |
+| Objeto com subchaves ausentes e as presentes válidas | o valor de cada presente; o default de cada ausente | — |
+| `appearance` que não é objeto (por exemplo, `"azul"`) | os seis defaults | `field: "appearance"` |
+| Qualquer subchave presente inválida (preset que não existe, `fontScale: 300`, tipo errado) | os seis defaults, inclusive nas válidas | `field: "appearance"` |
+| Chave desconhecida dentro de `appearance` | ignorada; preservada na gravação | — |
+
+Como nos outros campos, o arquivo não é corrigido no disco e a abertura não o regrava.
+
+**Quem escreve:** só a janela principal, pelo canal `appearance:set` ([`API.md`](API.md#aparência-appearanceset--planejado)), pela mesma fila `ConfigWriter` — o quarto gravador da janela, `withAppearance`, que troca só as seis subchaves; outras chaves dentro de `appearance`, os outros campos, os desconhecidos e o `version` ficam. Grava primeiro e só depois passa a usar o valor (FR-UI-54). `config.json` ausente → recriado com os defaults e a aparência nova; `config.json` que não é objeto JSON, ou falha ao gravar → `write_failed`, o arquivo não é sobrescrito e a aparência em uso continua (FR-UI-55). O `settings:save` não grava `appearance`: chave a mais nele → `ipc_rejected`.
+
+| Caso | Aparência (`appearance:set`) |
+| --- | --- |
+| Gravação ok | `{ ok: true, appearance }`; a janela fica na aparência nova e a pílula a usa no próximo `pill:state`; log `appearance_changed` com os seis valores |
+| `config.json` ausente | Recriado com os defaults e a aparência nova |
+| `config.json` que não é objeto JSON, ou falha ao gravar | `{ ok: false, code: 'write_failed', appearance }` com a aparência que continua em uso; log `appearance_write_failed` (`name`) |
+
+- **Por que um campo novo:** `theme` é uma string de três valores lida também pelo `nativeTheme` e tem canal próprio; e o objeto `pill` é gravado pelo `settings:save`, com as sete chaves exatas, valendo só depois de reiniciar — as cores da pílula valem na hora.
+- **Voltar a uma versão anterior do app:** o `normalizeConfig` antigo ignora `appearance` (campo desconhecido) e os gravadores antigos o preservam: a escolha sobrevive ao rollback.
+- **Privacidade e retenção:** preferência visual, sem conteúdo nem dado pessoal; fica até a pessoa mudar. O log leva os seis valores escolhidos, como o `theme_changed` leva o tema.
+
 #### Gravação pela janela principal
 
-Desde a spec [`janela-principal`](spec/features/janela-principal.md) (18/out/2026), a janela principal lê e grava o `config.json`, sempre pela mesma fila. São três gravadores, e cada um troca só os seus campos: "Salvar preferências" (os sete campos, FR-UI-29), "Guardar histórico" (só `history.retentionDays`, spec [`historico`](spec/features/historico.md) FR-HIST-20, FR-HIST-21) e o tema (só `theme`, FR-UI-40). Os dois campos novos são aditivos, com default: `version` continua `1` (historico-dados-v1 §6.6).
+Desde a spec [`janela-principal`](spec/features/janela-principal.md) (18/out/2026), a janela principal lê e grava o `config.json`, sempre pela mesma fila. São três gravadores, e cada um troca só os seus campos: "Salvar preferências" (os sete campos, FR-UI-29), "Guardar histórico" (só `history.retentionDays`, spec [`historico`](spec/features/historico.md) FR-HIST-20, FR-HIST-21) e o tema (só `theme`, FR-UI-40). Os dois campos novos são aditivos, com default: `version` continua `1` (historico-dados-v1 §6.6). **Planejado:** um quarto gravador, a aparência (só `appearance`, `withAppearance` — [`appearance`](#appearance--planejado)).
 
 - **Leitura para a tela:** toda vez que Configurações aparece, o arquivo é relido do disco e normalizado **sem** registrar `config_invalid_field` (o aviso é da abertura do app) — `readConfigQuietly`, `src/main/config.ts:180-183`. A tela mostra os valores **gravados**; o Início, os valores **em uso** (os da abertura).
 - **Os sete campos editáveis** (FR-UI-26): `hotkey`, `holdThresholdMs`, `maxRecordingMs`, `language`, `transcription.model`, `pill.position` e `sounds`. O `microphoneDeviceId` aparece só para leitura e nunca é gravado pela tela (FR-UI-27).
@@ -276,7 +330,7 @@ Sem relação nem chave estrangeira entre as tabelas. Fora do banco, o `history.
 - **Faixas e vocabulários fechados** conferidos no código: `hotkey` só entre as 16 teclas de `HOTKEY_CODES`; `holdThresholdMs` e `maxRecordingMs` inteiros dentro da faixa; `language` com duas letras; `transcription.provider` só `groq` e `transcription.model` entre os dois modelos aceitos; `pill.position` entre as duas posições; `sounds` booleano; `history.retentionDays` `0`, inteiro de 1 a 3650 ou `null`; `theme` entre `system`, `light` e `dark`. As mesmas regras valem para o que a janela grava (FR-UI-28, FR-HIST-19, FR-UI-40).
 - **`version: 1`** grava a versão do formato para uma migração futura (ver [Migrations](#migrations)); os três gravadores a preservam, e os campos aditivos `history` e `theme` não a mudaram.
 - **Gravação atômica:** `config.json` e `groq-key.bin` são escritos num arquivo temporário na mesma pasta (`.tmp`, com `flush`) e renomeados por cima; uma falha no meio deixa o arquivo anterior (`src/main/atomic-file.ts:15-39`).
-- **Uma fila só para o `config.json`:** o `ConfigWriter` serializa as gravações e cada uma troca só os seus campos — as sete preferências, a retenção ou o tema (FR-UI-29, FR-HIST-20, FR-UI-40). Um `config.json` que não é objeto JSON nunca é sobrescrito pela janela.
+- **Uma fila só para o `config.json`:** o `ConfigWriter` serializa as gravações e cada uma troca só os seus campos — as sete preferências, a retenção ou o tema (FR-UI-29, FR-HIST-20, FR-UI-40); planejado, a aparência (FR-UI-54). Um `config.json` que não é objeto JSON nunca é sobrescrito pela janela.
 - **Chave nunca em texto puro em disco** (BR-016): só cifrada, no `groq-key.bin`; sem cifra disponível, o salvamento é recusado.
 - São dois arquivos de um documento cada: não há unicidade nem relação a garantir. Salvar as mesmas preferências, a mesma retenção, o mesmo tema ou a mesma chave duas vezes deixa o mesmo estado.
 
@@ -326,7 +380,7 @@ Sem relação nem chave estrangeira entre as tabelas. Fora do banco, o `history.
 
 **`config.json` (FATO):**
 
-- **Campo aditivo com default não sobe a `version`.** É o caso de `history.retentionDays` e `theme` (18/out/2026): o formato de antes é lido com os defaults, sem transformar nada; o app de antes ignora o campo (desconhecido) e o preserva ao salvar preferências (`mergeSettings`). Por isso `version` continua `1` (historico-dados-v1 §6.6; o Victor confirma na validação — §14 #1).
+- **Campo aditivo com default não sobe a `version`.** É o caso de `history.retentionDays` e `theme` (18/out/2026) — e será o de `appearance`, **planejado** ([acima](#appearance--planejado)): o formato de antes é lido com os defaults, sem transformar nada; o app de antes ignora o campo (desconhecido) e o preserva ao salvar preferências (`mergeSettings`). Por isso `version` continua `1` (historico-dados-v1 §6.6; o Victor confirma na validação — §14 #1).
 - **"Subir `version`" vale para mudança que não é aditiva** — renomear, mudar o tipo ou remover um campo —, que é quando o app precisa reconhecer o formato antigo. Nesse caso: subir `version`, escrever a spec da migração a partir do template e atualizar este documento no mesmo trabalho. Como hoje `normalizeConfig` não confere `version`, a spec dessa primeira migração precisa dizer como o app reconhece o formato antigo.
 - A abertura nunca regrava o arquivo: o campo novo só aparece no `config.json` de quem já usava depois da primeira mudança pela janela (a retenção ou o tema). O `groq-key.bin` é dado novo, não mudança de formato de um dado existente: nada a migrar.
 

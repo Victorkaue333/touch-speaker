@@ -235,6 +235,7 @@ Os itens dos dois gates e a *Definition of Done* da migração não se repetem a
 | [Histórico de ditados](../spec/features/historico.md) | M2 | aprovada (18/out/2026) · implementada no código (18/out/2026), roteiro VH1–VH13 pendente (PEND-009) |
 | [Histórico local — migração `0001` e `history.retentionDays`](../spec/features/historico-dados-v1.md) (spec de migração) | M2 | proposta · implementação autorizada pelo Victor antes da aprovação (18/out/2026), já no código; aprova junto com o roteiro VH, com o ensaio da migração (PEND-009) |
 | [Distribuição para Windows e macOS](../spec/features/distribuicao-windows-macos.md) | M2 | aprovada (18/out/2026) |
+| [Aparência personalizável e Configurações em sub-páginas](../spec/features/aparencia-personalizavel.md) | M2 | aprovada (10/dez/2026) · decisões D1–D13 com o aval do Victor; implementação em andamento |
 
 ### Specs anteriores a este template
 

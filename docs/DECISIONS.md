@@ -22,9 +22,9 @@ Os caminhos citados em **Implementação** são relativos a `frontend/`, e as li
 | ADR-10 | 18/out/2026 | [Empacotamento com `electron-builder`, sem bundler, módulos nativos sem recompilar](#adr-10--empacotamento-com-electron-builder-sem-bundler-módulos-nativos-sem-recompilar) | Aceita — Victor Alves |
 | ADR-11 | 18/out/2026 | [macOS como plataforma suportada e distribuição restrita antes da Fase 4](#adr-11--macos-como-plataforma-suportada-e-distribuição-restrita-antes-da-fase-4) | Aceita — Victor Alves (no código; verificação num Mac pendente) |
 | ADR-12 | 18/out/2026 | [Fonte Inter embutida no app](#adr-12--fonte-inter-embutida-no-app) | Aceita — Victor Alves |
-| ADR-13 | 18/out/2026 | [Ícones Lucide embutidos](#adr-13--ícones-lucide-embutidos) | **Proposta** — aguardando aval do Victor |
+| ADR-13 | 18/out/2026 | [Ícones Lucide embutidos](#adr-13--ícones-lucide-embutidos) | Aceita — Victor Alves (10/dez/2026) |
 
-Uma ADR em proposta: a ADR-13, que registra os ícones Lucide já no código (SDD [§27](spec/spec-driven-development.md#27-adrs--decisões-arquiteturais)). Os números ADR-08 a ADR-11 foram reservados em 18/out/2026 pelas outras specs da M2 (`janela-principal`, `historico` e `distribuicao-windows-macos` — [doc-pai](milestones/M2-app-com-interface.md)) e entram aqui com a implementação de cada uma: a ADR-12 veio primeiro, com a spec `design-system`, a ADR-08 com a `janela-principal` e a ADR-09 com a `historico`. A ADR-11 (`distribuicao-windows-macos`) foi aceita pelo Victor em 18/out/2026, antes da implementação, porque muda uma decisão fixa de produto (as plataformas); a ADR-10, da mesma spec, entrou aceita com a implementação, no mesmo dia.
+Nenhuma ADR em proposta: a ADR-13, que registra os ícones Lucide já no código (SDD [§27](spec/spec-driven-development.md#27-adrs--decisões-arquiteturais)), foi aceita pelo Victor em 10/dez/2026, com as decisões da spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md) (§17), cujo chevron das linhas também é Lucide. Os números ADR-08 a ADR-11 foram reservados em 18/out/2026 pelas outras specs da M2 (`janela-principal`, `historico` e `distribuicao-windows-macos` — [doc-pai](milestones/M2-app-com-interface.md)) e entram aqui com a implementação de cada uma: a ADR-12 veio primeiro, com a spec `design-system`, a ADR-08 com a `janela-principal` e a ADR-09 com a `historico`. A ADR-11 (`distribuicao-windows-macos`) foi aceita pelo Victor em 18/out/2026, antes da implementação, porque muda uma decisão fixa de produto (as plataformas); a ADR-10, da mesma spec, entrou aceita com a implementação, no mesmo dia.
 
 ---
 
@@ -412,7 +412,7 @@ Substitui a decisão fixa "Windows primeiro; nada de macOS/Linux/mobile antes da
 
 ## ADR-13 — Ícones Lucide embutidos
 
-18/out/2026 (spec [`janela-principal`](spec/features/janela-principal.md), estilo da janela; [`DESIGN.md`](DESIGN.md) §11) · **Proposta** — aguardando aval do Victor
+18/out/2026 (spec [`janela-principal`](spec/features/janela-principal.md), estilo da janela; [`DESIGN.md`](DESIGN.md) §11) · Aceita — Victor Alves, 10/dez/2026 (proposta em 18/out/2026; aval dado com as decisões da spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md) §17)
 
 **Contexto**
 

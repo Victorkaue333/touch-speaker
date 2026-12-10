@@ -18,7 +18,7 @@ Mapa no código: a chamada HTTP está em `src/main/transcribe/groq.ts`, atrás d
 
 ## Estado atual
 
-A Fase 1 está implementada (tarefas T1–T8 da [spec `ditado-por-voz`](spec/features/ditado-por-voz.md), 17/out/2026), conferida em `ed0a1f5`. Em 18/out/2026 entrou no código, ainda não commitado, a [spec `janela-principal`](spec/features/janela-principal.md): o IPC da janela principal e a chave da Groq digitada em Configurações. No mesmo dia entraram, também sem commit, a [spec `historico`](spec/features/historico.md) com a de migração [`historico-dados-v1`](spec/features/historico-dados-v1.md) — os canais `history:*` — e o tema claro/escuro escolhido na janela (FR-UI-39…42 da `janela-principal`) — o canal `theme:set`. A chamada à Groq é coberta por testes com `fetch` simulado; os validadores e a checagem de remetente da janela principal, por TEST-009; os do histórico, por TEST-013; o IPC da pílula só tem verificação manual. `npm test`: 326/326.
+A Fase 1 está implementada (tarefas T1–T8 da [spec `ditado-por-voz`](spec/features/ditado-por-voz.md), 17/out/2026), conferida em `ed0a1f5`. Em 18/out/2026 entrou no código, ainda não commitado, a [spec `janela-principal`](spec/features/janela-principal.md): o IPC da janela principal e a chave da Groq digitada em Configurações. No mesmo dia entraram, também sem commit, a [spec `historico`](spec/features/historico.md) com a de migração [`historico-dados-v1`](spec/features/historico-dados-v1.md) — os canais `history:*` — e o tema claro/escuro escolhido na janela (FR-UI-39…42 da `janela-principal`) — o canal `theme:set`. A chamada à Groq é coberta por testes com `fetch` simulado; os validadores e a checagem de remetente da janela principal, por TEST-009; os do histórico, por TEST-013; o IPC da pílula só tem verificação manual. `npm test`: 410/410 (10/dez/2026).
 
 | Contrato | Entre | Onde no código | Verificação |
 | --- | --- | --- | --- |
@@ -119,6 +119,7 @@ Canais da [spec `janela-principal`](spec/features/janela-principal.md#10-contrat
 | `login-item:set` | janela → main (`invoke`) | `{ enabled: boolean }` → `LoginItemResult` | janela; só `enabled`, booleano (senão `ipc_rejected`); app não empacotado → `unavailable` sem tocar no sistema |
 | `app:relaunch` | janela → main (`send`) | nenhum | janela; nenhum argumento |
 | `theme:set` | janela → main (`invoke`) | `{ theme: 'system' \| 'light' \| 'dark' }` → `ThemeResult` | janela; só `theme`, um dos três valores (senão `ipc_rejected`) — [Tema](#tema-themeset) |
+| `appearance:set` — **planejado** | janela → main (`invoke`) | `{ accent, radius, fontScale, density, pillBackground, pillMeter }` → `AppearanceResult` | janela; exatamente as seis chaves, cada uma na sua lista fechada (senão `ipc_rejected`) — [Aparência](#aparência-appearanceset--planejado). Spec `aparencia-personalizavel` (aprovada): ainda não existe no código |
 | `history:list` | janela → main (`invoke`) | `{ query?, cursor?, limit? }` → `HistoryListResult` | janela; só chaves dessas três, todas opcionais; `query` até 200 caracteres depois do `trim`; `cursor` no formato do main, até 128; `limit` inteiro de 1 a 100 (senão `ipc_rejected`) — [Histórico](#histórico-history) |
 | `history:copy` | janela → main (`invoke`) | `{ id: string }` → `HistoryCopyResult` | janela; só `id`, UUID v4 (senão `ipc_rejected`) |
 | `history:delete` | janela → main (`invoke`) | `{ id: string }` → `HistoryDeleteResult` | janela; só `id`, UUID v4 (senão `ipc_rejected`) |
@@ -251,6 +252,8 @@ interface PillState {
 
 Os textos (`message`, `hint`) vêm prontos do main; o renderer não tem strings próprias. Aparência de cada estado: [`DESIGN.md`](DESIGN.md#72-estados-das-telas).
 
+**Planejado — spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md#10-contrato) (aprovada), FR-UI-65:** o `PillState` ganha `pillAppearance: { background, meter }` — o fundo em uso e a cor do áudio **efetiva** —, lido no main a cada envio; a pílula o põe em `data-pill-bg` e `data-pill-meter` no `.pill` antes de mostrar o estado. Sem canal novo e sem mudança no preload da pílula. Tipos em [Aparência](#aparência-appearanceset--planejado).
+
 | `state` | Quando (`src/main/session.ts`) | `message` e `hint` |
 | --- | --- | --- |
 | `listening` | gravando (`:245-252`) | "Ouvindo…"; `hint` "toque de novo para terminar" em mãos livres, "Termina em 0:30" nos últimos 30 s (com `warn: true`) |
@@ -342,6 +345,8 @@ type ThemeResult =
   | { ok: true; theme: ThemePreference }
   | { ok: false; code: 'write_failed'; theme: ThemePreference };  // theme = o que continua em uso
 
+// PLANEJADO (spec aparencia-personalizavel, aprovada): AppStatus ganha appearance: Appearance — ver "Aparência (appearance:set)"
+
 interface EditableSettings {
   hotkey: HotkeyName;
   holdThresholdMs: number;        // inteiro, 200 a 1500
@@ -394,6 +399,54 @@ Spec `janela-principal` FR-UI-39…42 (pedido do Victor de 18/out/2026). O `conf
 - **Pelo botão** de sol/lua da barra lateral (ou por "Seguir o sistema", em Configurações), a janela troca o próprio tema na hora (atributo `data-theme`) e chama `setTheme`. O main valida `{ theme }` (`asThemeInput`, `src/main/main-window-ipc.ts:63-68`; senão `ipc_rejected`), grava **só** o campo `theme` do `config.json` pela fila única `ConfigWriter` (`withTheme`, `src/main/config.ts:130-133`) e, só depois de gravar, aplica o `themeSource` (`src/main/theme-setting.ts:33-43`, `src/main/index.ts:369-372`).
 - **Resposta:** `{ ok: true, theme }` com log `theme_changed` (`theme`); gravação que falha → `{ ok: false, code: 'write_failed', theme }`, com o `theme` que continua em uso, log `theme_write_failed` (`name`), e a janela volta a ele e mostra "Não foi possível salvar o tema".
 - O `config.json` ganhou o campo sem mudar o `version` (continua `1`); valor inválido no arquivo → `"system"` com `config_invalid_field` `field: "theme"`.
+
+### Aparência (`appearance:set`) — planejado
+
+**PLANEJADO — spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md#10-contrato) (aprovada)**, §10 (FR-UI-43…67). Nada disto existe no código ainda: o contrato fica registrado antes da implementação, como pede o gate da spec (T1). Quando entrar, esta seção passa a **FATO**, com as âncoras de código. O campo do `config.json` está em [`DATABASE.md`](DATABASE.md#appearance--planejado).
+
+A pessoa ajusta, em Configurações › Aparência, a cor de destaque, os cantos, o tamanho do texto e a densidade da janela principal, e o fundo e a cor do áudio da pílula. No molde do `theme:set`:
+
+- **Pela tela**, a janela aplica o valor na hora (atributos `data-accent`, `data-radius`, `data-font-scale`, `data-density` no `<html>`; nas duas cores da pílula, o valor e a amostra na linha) e chama `setAppearance` com os seis campos, sem botão "Salvar" (FR-UI-52).
+- **No main**, o handler passa pela checagem de remetente (`handleWindow`, FR-UI-33) e pelo `asAppearanceInput`: um argumento, objeto simples, **exatamente** as seis chaves, cada valor na sua lista fechada; senão `ipc_rejected` com o canal, promessa rejeitada e nada gravado (FR-UI-53). Válido → grava só `appearance` pela fila única `ConfigWriter` (`withAppearance`) e, só depois de gravar, passa a usar o valor (FR-UI-54).
+- **Resposta:** `{ ok: true, appearance }`, log `appearance_changed` com os seis valores; falha ao gravar, ou `config.json` que não é objeto JSON → `{ ok: false, code: 'write_failed', appearance }` com a aparência que **continua em uso**, log `appearance_write_failed` (`name`), e a tela volta a ela e mostra "Não foi possível salvar a aparência" (FR-UI-55). Com várias mudanças seguidas, vale só a resposta do pedido mais recente; pedido rejeitado sem resposta volta a tela à aparência de antes dele, com a mesma mensagem (FR-UI-56).
+- **Na abertura**, `AppStatus.appearance` leva a aparência em uso, e a janela põe os quatro atributos antes de mostrar o conteúdo, junto do tema (FR-UI-44).
+- **Na pílula**, o próximo `pill:state` sai com `pillAppearance` (FR-UI-65); o estado que já está na tela não é reenviado só pela cor. Valor fora da lista não casa com nenhum bloco de `tokens.css`, e a pílula fica em Grafite e Teal.
+- **Sem `sessionId`:** como o `theme:set`, o canal não pertence a uma sessão de ditado. O `settings:save` continua com as sete chaves exatas: `appearance` nele é chave a mais → `ipc_rejected`.
+
+```ts
+// shared/appearance.ts (novo)
+type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa';
+type RadiusId = 'retos' | 'padrao' | 'arredondados';
+type FontScale = 100 | 112 | 125;
+type DensityId = 'compacta' | 'confortavel';
+type PillBackgroundId = 'grafite' | 'vermelho' | 'laranja' | 'azul';
+type PillMeterId = 'teal' | 'branco' | 'vermelho' | 'laranja' | 'azul';
+
+interface Appearance {
+  accent: AccentId; radius: RadiusId; fontScale: FontScale; density: DensityId;
+  pillBackground: PillBackgroundId;
+  pillMeter: PillMeterId;          // a escolha da pessoa (a que vai para o config.json)
+}
+interface PillAppearance {
+  background: PillBackgroundId;
+  meter: PillMeterId;              // a cor efetiva: Branco quando a escolhida fica < 3:1 sobre o fundo ou tem o nome dele (FR-UI-67)
+}
+
+// shared/ipc.ts
+Channel.AppearanceSet = 'appearance:set';
+interface AppStatus { /* … os campos de hoje */ appearance: Appearance }
+interface PillState { /* state, mode, message, hint, warn, sounds — como hoje */ pillAppearance: PillAppearance }
+type AppearanceResult =
+  | { ok: true; appearance: Appearance }
+  | { ok: false; code: 'write_failed'; appearance: Appearance };  // appearance = a que continua em uso
+
+// preload/main-window.ts — window.touchSpeakerApp
+setAppearance(appearance: Appearance): Promise<AppearanceResult>;  // invoke appearance:set, o objeto como veio
+```
+
+- **Erros:** nenhum código novo — reusa `write_failed` ([Códigos da janela principal](#códigos-da-janela-principal)).
+- **Efeitos colaterais:** grava o `config.json`; não mexe em clipboard nem bandeja.
+- **Compatibilidade:** só adiciona — `AppStatus` e `PillState` ganham um campo cada, e o main e os renderers vão no mesmo pacote. Um `config.json` com `appearance` abre numa versão anterior sem perda.
 
 ### Histórico (`history:*`)
 
@@ -513,6 +566,7 @@ interface HistoryApi {
 - `setGroqKey`, `setLoginItem`, `setTheme`, `history.copy`, `history.delete`, `history.clear` e `history.setRetention` embrulham o argumento em `{ key }`, `{ enabled }`, `{ theme }`, `{ id }`, `{ id }`, `{ confirmed }` e `{ retentionDays }`; `history.list` repassa o objeto como veio. O preload não valida nada (tipo `unknown`): quem valida é o main.
 - A chave vai ao main uma vez, em `setGroqKey`, e nenhuma função a devolve. O texto dos ditados vem só nas respostas do `history.list`, nunca no `history.stats`.
 - O preload da pílula não tem nenhuma destas funções.
+- **Planejado** (spec `aparencia-personalizavel`, aprovada): `setAppearance(appearance)` → `invoke appearance:set`, repassando o objeto como veio — [Aparência](#aparência-appearanceset--planejado).
 
 ## Códigos de erro
 
@@ -547,6 +601,7 @@ Os códigos que os canais da janela principal devolvem nunca chegam à pílula e
 | `unavailable` | `login-item:set` | app não empacotado (`npm run dev`); o sistema não é tocado | "Disponível no app instalado" |
 | `login_item_failed` | `login-item:set` | `setLoginItemSettings` falhou ou o estado relido não é o pedido; a resposta traz o estado real | "Não foi possível mudar o início automático" |
 | `write_failed` | `theme:set` | gravar o `config.json` falhou, ou o arquivo não é objeto JSON; a resposta traz o `theme` que continua em uso e a janela volta a ele | "Não foi possível salvar o tema" |
+| `write_failed` | `appearance:set` — **planejado** | gravar o `config.json` falhou, ou o arquivo não é objeto JSON; a resposta traz a `appearance` que continua em uso e a janela volta a ela | "Não foi possível salvar a aparência" |
 | `write_failed` | `history:set-retention` (`result`) | o `config.json` não pôde ser lido como objeto JSON ou a gravação falhou; o arquivo não é sobrescrito e a retenção em uso continua | "Não foi possível salvar — o config.json não pôde ser lido ou gravado" |
 | `not_found` | `history:copy`, `history:delete` (`result`) | a entrada não existe mais (apagada ou vencida pela retenção); o clipboard não é tocado | *(nenhuma — a tela recarrega a lista)* |
 | `unavailable` | `history:copy`, `history:delete`, `history:clear` (`result`); `history:list`, `history:stats` (`status`) | o banco não abriu na abertura do app, ou a leitura ou a gravação falhou agora | "Histórico indisponível — o ditado continua funcionando" (na tela Histórico e nos cards do Início) |

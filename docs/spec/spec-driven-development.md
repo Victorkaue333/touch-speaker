@@ -26,7 +26,7 @@
 
 Em conflito entre documentos, vale nesta ordem:
 
-1. **[`docs/DECISIONS.md`](../DECISIONS.md)** — ADRs aceitas (ADR-01…09 e ADR-12) e propostas (ADR-13).
+1. **[`docs/DECISIONS.md`](../DECISIONS.md)** — ADRs aceitas (ADR-01…13); nenhuma em proposta desde 10/dez/2026.
 2. **Esta SDD** — contrato de engenharia: requisitos, regras, registros de pendências e riscos, roadmap.
 3. **[`CLAUDE.md`](../../CLAUDE.md)** (e [`AGENTS.md`](../../AGENTS.md)) — guardrails operacionais.
 4. **Docs específicos** — [`PRD.md`](../PRD.md), [`ARCHITECTURE.md`](../ARCHITECTURE.md), [`API.md`](../API.md), [`INTEGRATION.md`](../INTEGRATION.md), [`DATABASE.md`](../DATABASE.md), [`DESIGN.md`](../DESIGN.md), [`ENVIRONMENT.md`](../ENVIRONMENT.md), [`Security-Guide.md`](../Security-Guide.md), [`Code-Style.md`](../Code-Style.md), [`docs/templates/`](../templates/README.md).
@@ -1567,13 +1567,13 @@ Os mesmos riscos, do ponto de vista de segurança, estão em [Security Guide §1
 | [ADR-08 — Chave da Groq no `safeStorage` do Electron, com o `.env` só como reserva de desenvolvimento](../DECISIONS.md#adr-08--chave-da-groq-no-safestorage-do-electron-com-o-env-só-como-reserva-de-desenvolvimento) | a chave digitada em Configurações vai ao main uma vez, é cifrada com `safeStorage.encryptString` e gravada de forma atômica em `groq-key.bin`; na abertura, vale o arquivo, depois o `.env` só sem empacotar, depois nenhuma; cifra indisponível → recusa, nunca texto puro; nenhuma dependência nova (BR-016) | aceita — 18/out/2026, Victor (spec `janela-principal`) |
 | [ADR-09 — SQLite local pelo `node:sqlite` embutido para o histórico de ditados](../DECISIONS.md#adr-09--sqlite-local-pelo-nodesqlite-embutido-para-o-histórico-de-ditados) | um arquivo SQLite na pasta **local** (Windows: `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db`; macOS: `app.getPath('appData')`), aberto só pelo main por uma conexão única, com WAL e `secure_delete`; driver `node:sqlite` embutido no Node do Electron, carregado dentro da função que abre o banco; migrations em `database/local/NNNN_*.sql`, só para frente, cada uma numa transação, em `schema_migrations`; só `history/store.ts` e `history/migrations.ts` tocam o driver; nenhuma dependência nova. A proposta original (`better-sqlite3` 13.0.3) foi substituída pelo spike T1, com a troca autorizada pelo Victor (BR-017, BR-018; RISK-032) | aceita — 18/out/2026, Victor (spec `historico`, spike T1; spec de migração `historico-dados-v1`) |
 | [ADR-12 — Fonte Inter embutida no app](../DECISIONS.md#adr-12--fonte-inter-embutida-no-app) | arquivo variável da Inter 4.1, sem modificação, em `renderer/fonts/` com o `OFL.txt`; `@font-face` local; sem pacote npm; exceção explícita ao guardrail de binários de terceiros, só para fonte pública com licença de redistribuição | aceita — 18/out/2026 (spec `design-system`) |
-| [ADR-13 — Ícones Lucide embutidos](../DECISIONS.md#adr-13--ícones-lucide-embutidos) | ícones da Lucide 1.52.0 (ISC) vendorizados como SVG inline em `renderer/main-window/index.html`, com os `path` sem modificação; `LICENSE-lucide.txt` da mesma tag ao lado da página e em `dist/`; sem pacote npm nem rede | **proposta** — 18/out/2026, aguardando aval do Victor (os ícones já estão no código, com a spec `janela-principal`) |
+| [ADR-13 — Ícones Lucide embutidos](../DECISIONS.md#adr-13--ícones-lucide-embutidos) | ícones da Lucide 1.52.0 (ISC) vendorizados como SVG inline em `renderer/main-window/index.html`, com os `path` sem modificação; `LICENSE-lucide.txt` da mesma tag ao lado da página e em `dist/`; sem pacote npm nem rede | aceita — 10/dez/2026, Victor (proposta em 18/out/2026, com os ícones já no código pela spec `janela-principal`; aceita com as decisões da spec `aparencia-personalizavel`, cujo chevron também é Lucide) |
 
-ADR-10 e ADR-11 seguem com número reservado pela spec `distribuicao-windows-macos` da M2 e entram em `docs/DECISIONS.md` com a implementação dela; a ADR-12 veio com a `design-system`, a ADR-08 com a `janela-principal`, a ADR-09 com a `historico` e a ADR-13 (proposta) com a revisão de código de 18/out/2026, que fechou o `[PRECISA ESCLARECER]` do `DESIGN.md` §11.
+A ADR-10 e a ADR-11 vieram com a spec `distribuicao-windows-macos` (aceitas em 18/out/2026, em `docs/DECISIONS.md`; ainda sem linha nesta tabela); a ADR-12 veio com a `design-system`, a ADR-08 com a `janela-principal`, a ADR-09 com a `historico` e a ADR-13 com a revisão de código de 18/out/2026 (proposta; aceita em 10/dez/2026), que fechou o `[PRECISA ESCLARECER]` do `DESIGN.md` §11.
 
 ### Propostas desta SDD
 
-Uma em aberto: a ADR-13 (acima), à espera do aval do Victor. Mudar uma decisão = ADR nova em `docs/DECISIONS.md` que substitui a anterior; dependência ou serviço novo também exige ADR.
+Nenhuma em aberto: a ADR-13 foi aceita pelo Victor em 10/dez/2026. Mudar uma decisão = ADR nova em `docs/DECISIONS.md` que substitui a anterior; dependência ou serviço novo também exige ADR.
 
 ---
 

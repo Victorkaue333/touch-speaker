@@ -50,13 +50,14 @@ Todos rodam de dentro de `frontend/`.
 | Comando | O que garante | Roda no CI |
 | --- | --- | :---: |
 | `npm run typecheck` | `tsc --noEmit` nos três programas (`tsconfig.main.json`, `tsconfig.renderer.json` e `tsconfig.main-window.json`, `package.json:15`): o código compila no modo estrito | ❌ — não há CI |
-| `npm test` | `npm run build` (os três `tsc` + `scripts/copy-static.mjs`, `package.json:12`) e depois `node --test "dist/test/**/*.test.js"`: os 182 testes de `src/test/` (18/out/2026). Erro de tipo também reprova aqui, porque o build vem antes | ❌ — não há CI |
+| `npm test` | `npm run build` (os três `tsc` + `scripts/copy-static.mjs`, `package.json:12`) e depois `node --test "dist/test/**/*.test.js" "scripts/**/*.test.mjs"` (`package.json:16`): 410 testes, os de `src/test/` e o `scripts/package-rules.test.mjs` (10/dez/2026). Erro de tipo também reprova aqui, porque o build vem antes | ❌ — não há CI |
 | `npm run build` | Gera `dist/` sem rodar nada | ❌ — não há CI |
 | lint / format | **não existem** (§10) | — |
 
 - **Não há CI:** a pasta `.github/` não existe. Os portões são rodados à mão.
-- **Estado em 18/out/2026:** `npm test` passa 182/182 (30 até 17/out/2026; 113 com a spec `design-system`;
-  +69 com a spec `janela-principal`) e `npm run typecheck` não acusa erro nos três programas.
+- **Estado em 10/dez/2026:** `npm test` passa 410/410 e `npm run typecheck` não acusa erro nos três programas.
+  Em 18/out/2026 eram 182 (30 até 17/out/2026; 113 com a spec `design-system`; +69 com a spec `janela-principal`);
+  a evolução até os 410 está no [`CHANGELOG.md`](CHANGELOG.md).
 - **Antes do PR:** `npm run typecheck`, `npm test`, o fluxo afetado testado à mão com o app aberto por
   `npm run dev` (roteiro V da spec da feature) e nenhum segredo no diff. App aberto por agente de IA se
   encerra com `Stop-Process` nos `electron.exe` cujo caminho contém `touch-speaker`
@@ -501,8 +502,8 @@ Como cada falha aparece:
 | IPC da janela principal | idem, com remetentes e `app` simulados | `src/test/main-window-ipc.test.ts` | 22 casos: `asGroqKeyInput`, `asSettingsInput`, `asLoginItemInput` e payload vazio; remetente (janela aberta, quadro principal, só a página do app, caminho sem diferenciar maiúsculas só no Windows); `LoginItem` (não empacotado → `unavailable` sem tocar no sistema; desativação no Gerenciador de Tarefas conta como desligado; falha devolve o estado real); canais do preload da janela = os de `shared/ipc.ts` e o da pílula sem nada da janela; textos da janela e `data-text` do HTML; rótulo do item de login por plataforma; `no_api_key` aponta para a janela (TEST-009) | ❌ |
 | Roteiro manual | pessoa + app aberto por `npm run dev` | §12.2 da [spec `ditado-por-voz`](spec/features/ditado-por-voz.md); §14 da [spec `design-system`](spec/features/design-system.md); §14 da [spec `janela-principal`](spec/features/janela-principal.md) | V1–V13, só o V2 feito (PEND-001); V-DS-1…6 (PEND-006); VJ1–VJ24 (PEND-007) | — |
 
-Total: **182 testes**, todos passando no `npm test` de 18/out/2026 (30 até 17/out/2026; 113 com a spec
-`design-system`). Os testes são compilados com o resto para `dist/test/` e rodados por `node --test`. Não há
+Total: **410 testes**, todos passando no `npm test` de 10/dez/2026 (182 em 18/out/2026: 30 até 17/out/2026; 113 com a spec
+`design-system`); a tabela acima foi escrita com os 182 e não lista todas as suítes de depois. Os testes são compilados com o resto para `dist/test/` e rodados por `node --test`. Não há
 teste de interface, de ponta a ponta nem piso de cobertura; `session.ts`, `inserter.ts`, `win32.ts`,
 `main-window.ts`, o `safeStorage` real, a bandeja, a pílula e a janela principal na tela só têm o roteiro
 manual (cor e contraste, os pixels do ícone, a lógica da chave, das preferências e do IPC da janela têm teste).

@@ -54,7 +54,7 @@ implementado no código), o Início com os dados do histórico e o tema claro/es
 **Erro**
 
 1. Algo falha (sem rede, limite, chave inválida).
-2. Pílula mostra o glifo de alerta e a mensagem na cor de erro por ~4 s.
+2. Pílula mostra o glifo de alerta e a mensagem na cor de erro por 4 s mais 40 ms por caractere, no máximo 10 s (`messageVisibleMs`, desde 10/dez/2026; antes, ~4 s fixos).
 3. Nada é inserido. Se a transcrição já existia e só a colagem falhou, o texto fica no clipboard (FR-DICT-10).
 
 ## Personas
