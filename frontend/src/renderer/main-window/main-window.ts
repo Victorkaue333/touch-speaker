@@ -51,7 +51,8 @@ const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.nav
 const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-panel]'));
 const subnavButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.subnav-item[data-subpage]'));
 const subpagePanels = Array.from(document.querySelectorAll<HTMLElement>('[data-subpage-panel]'));
-const content = document.querySelector<HTMLElement>('.content') ?? document.body;
+/** The scroll areas: the body of each section and each sub-page of Configurações (their headers never scroll). */
+const scrollAreas = Array.from(document.querySelectorAll<HTMLElement>('.section-body, .subpage'));
 const keyInput = byId<HTMLInputElement>('key-input');
 const keySave = byId<HTMLButtonElement>('key-save');
 const keyRemove = byId<HTMLButtonElement>('key-remove');
@@ -185,8 +186,8 @@ function showSection(name: SectionName, focusTitle = true): void {
     else button.removeAttribute('aria-current');
   }
   for (const panel of panels) panel.hidden = panel.dataset.panel !== name;
-  // One scroll container for every section: a new section starts at its top, under the sticky header.
-  content.scrollTop = 0;
+  // A new section starts at its top; the header sits above the scroll area, never over it.
+  for (const area of scrollAreas) area.scrollTop = 0;
   if (focusTitle) panels.find((panel) => panel.dataset.panel === name)?.querySelector<HTMLElement>('.section-title')?.focus();
   cancelRemove();
   cancelClear();
@@ -217,7 +218,10 @@ function showSubpage(name: SubpageName): void {
     if (button.dataset.subpage === name) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  for (const panel of subpagePanels) panel.hidden = panel.dataset.subpagePanel !== name;
+  for (const panel of subpagePanels) {
+    panel.hidden = panel.dataset.subpagePanel !== name;
+    panel.scrollTop = 0;
+  }
   cancelRemove();
   cancelRetentionShorten();
 }
@@ -1336,6 +1340,47 @@ async function persistAppearance(next: Appearance, previous: Appearance): Promis
   }
 }
 
+// ---- Sidebar: expanded or an icon rail (docs/DESIGN.md §6.5) -----------------------------------------
+// Kept in memory only: nothing is stored in the browser (no localStorage — SDD §3.2, Security-Guide), and the
+// window is destroyed on close, so each opening starts again: expanded, or collapsed when the window is narrow.
+
+const appRoot = byId('app');
+const sidebarToggle = byId<HTMLButtonElement>('sidebar-toggle');
+const sidebarIconClose = svgById('sidebar-icon-close');
+const sidebarIconOpen = svgById('sidebar-icon-open');
+let sidebarCollapsed = window.matchMedia('(max-width: 860px)').matches;
+
+/** The toggle says what a click does; in the rail each nav item carries its name, the labels being hidden. */
+function renderSidebar(): void {
+  const s = texts;
+  if (!s) return;
+  appRoot.classList.toggle('sidebar-collapsed', sidebarCollapsed);
+  sidebarToggle.setAttribute('aria-expanded', String(!sidebarCollapsed));
+  const label = sidebarCollapsed ? s.sidebarExpand : s.sidebarCollapse;
+  sidebarToggle.setAttribute('aria-label', label);
+  sidebarToggle.title = label;
+  sidebarIconClose.toggleAttribute('hidden', sidebarCollapsed);
+  sidebarIconOpen.toggleAttribute('hidden', !sidebarCollapsed);
+  for (const button of navButtons) {
+    const name = button.querySelector('.nav-label')?.textContent ?? '';
+    const soon = button.querySelector('.nav-soon')?.textContent;
+    if (sidebarCollapsed) {
+      const full = soon ? `${name} (${soon})` : name;
+      button.setAttribute('aria-label', full);
+      button.title = full;
+    } else {
+      button.removeAttribute('aria-label');
+      button.removeAttribute('title');
+    }
+  }
+}
+
+// The focus stays on the toggle: the same button, only its icon and label change.
+sidebarToggle.addEventListener('click', () => {
+  sidebarCollapsed = !sidebarCollapsed;
+  renderSidebar();
+});
+
 // ---- Start ----------------------------------------------------------------------------------------
 
 async function init(): Promise<void> {
@@ -1355,6 +1400,7 @@ async function init(): Promise<void> {
   setDocumentTheme(currentStatus.theme);
   setDocumentAppearance(currentStatus.appearance);
   renderStatus();
+  renderSidebar();
   byId('app').hidden = false;
   // First run opens straight in Configurações, with the focus on the key field (FR-UI-35).
   const first: SectionName = location.hash === '#settings' ? 'settings' : 'home';

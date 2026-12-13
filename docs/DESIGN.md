@@ -11,7 +11,7 @@ principal** (`main-window/index.html`, `main-window.css` e `main-window.ts`, sob
 **ícone da bandeja** com o seu menu, desenhados e montados em código. Este arquivo descreve o que esse
 conjunto faz, extraído do código.
 
-> Última atualização: 10/dez/2026 · Mantenedor: Victor Alves
+> Última atualização: 12/dez/2026 · Mantenedor: Victor Alves
 > Ordem de precedência: [`DECISIONS.md`](DECISIONS.md) → [SDD](spec/spec-driven-development.md) →
 > [`CLAUDE.md`](../CLAUDE.md) → este arquivo. Em qualquer divergência com o código, **o código é a fonte de
 > fato** sobre o que existe (`frontend/src/renderer/`, `frontend/src/main/`). O
@@ -457,12 +457,15 @@ lateral e cards são brancos (a barra lateral se separa pela borda direita) e o 
 e barra lateral são `#28292B`, cards `#424345` e hover `#464749`. Texto, texto secundário e acento passam de 4,5:1
 sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
 
-- Duas colunas: **barra lateral de 232 px** e conteúdo flexível (`main-window.css:42-46`). Eram 216 px; os
-  16 px a mais fazem caber ícone, "Dicionário" e o selo "em breve" numa linha.
+- Duas colunas: **barra lateral de 256 px** — ou, recolhida, um **trilho** da largura de um botão de 36 px com o
+  padding (abaixo) — e conteúdo flexível (`main-window.css:83-92`). Eram 216 px até 18/out/2026 e 232 px até
+  12/dez/2026; os 24 px a mais fazem caber logo, nome e os dois botões do topo numa linha.
 - **Barra lateral** (`nav`, rotulada pelo nome do app): fundo `--ts-surface`, borda direita `--ts-border`
   (`main-window.css:49-57`).
-  - **Topo — logo:** a marca do logo (§14) em 28 px ao lado de "Touch Speaker" em 15 px / 600
-    (`src/renderer/main-window/index.html:18-35`, `main-window.css:92-104`). A marca é o quadrado do
+  - **Topo — logo e botões** (botões desde 12/dez/2026, pedido do Victor): a marca do logo (§14) em 28 px ao lado
+    de "Touch Speaker" em 15 px / 600 e, no fim da linha, o **botão de tema** e o **botão da barra lateral**
+    (`src/renderer/main-window/index.html:18-51`, `main-window.css:110-145`). Se o nome não couber (escala de texto
+    grande), termina em reticências; os botões não encolhem. A marca é o quadrado do
     `docs/assets/logo.svg`, sem os textos, em SVG inline com `aria-hidden="true"` e **nas cores do README**
     (Victor, 18/out/2026): quadrado `#13A89E`, microfone e barras brancos (as barras a 55%), iguais nos dois
     temas. As cores ficam como atributos `fill`/`stroke` do SVG, sem mexer na CSP nem no `main-window.css`. O
@@ -471,11 +474,27 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     abaixo dos 3:1 de gráfico. Aceito: a marca é decorativa (`aria-hidden`), o nome ao lado é o rótulo, e as cores
     são as do README por decisão do Victor. Antes (até 18/out/2026) a marca era repintada pelos tokens, em Slate
     Green/Moss Green. O nome vem de `strings.ts`, por `data-text`.
-  - **Botão de tema** (18/out/2026, FR-UI-39…41): ao lado de Configurações, no rodapé da barra lateral, um botão
+  - **Botão de tema** (18/out/2026, FR-UI-39…41): no topo da barra lateral, na linha do logo (até 12/dez/2026 ficava
+    no rodapé, ao lado de Configurações; continua um só), um botão
     quadrado de 36 px, fantasma (sem fundo nem borda; hover igual ao dos itens, abaixo), com o **sol** da Lucide no tema claro e a
     **lua** no escuro, em `--ts-text-muted` (`--ts-text` no hover); o nome acessível e a dica dizem o que o clique
     faz: "Mudar para tema escuro" / "Mudar para tema claro". Foco: o anel `--ts-focus-ring`. O clique revela o
     outro tema num círculo que cresce a partir do botão (§12).
+  - **Botão da barra lateral** (12/dez/2026): à direita do botão de tema, o mesmo botão quadrado de 36 px,
+    fantasma. Aberta, mostra o `panel-left-close` da Lucide e se chama "Recolher barra lateral"; recolhida, o `menu`
+    (três barras) e "Abrir barra lateral". Nome acessível e dica (`title`) vêm de `strings.ts`, e `aria-expanded`
+    diz o estado (`main-window.ts:1343-1383`). É o mesmo botão nos dois estados, então o foco fica nele ao alternar.
+  - **Estados da barra lateral** (12/dez/2026): **aberta** (256 px, como descrito aqui) ou **recolhida**, um trilho
+    só de ícones (`.app.sidebar-collapsed`). No trilho, o botão da barra lateral (agora "menu") fica no topo e o
+    de tema embaixo dele; o logo e o nome somem; os itens mostram só o ícone, centrado, com o nome em `aria-label`
+    e na dica (`title`) — "Dicionário (em breve)" —, e o selo "em breve" some; o item atual continua preenchido e
+    com o ícone no acento; Configurações continua embaixo, depois da divisória. Quem esconde rótulos e logo é a
+    largura da própria barra (`@container (max-width: 160px)`, `main-window.css:252-278`), então nada quebra de
+    linha enquanto ela desliza. A largura muda com transição de `--ts-duration-exit` e sem animação com "reduzir
+    movimento" (a regra única de `transition: none`). **Onde fica o estado:** só na memória da janela — o
+    contrato proíbe guardar no navegador (sem `localStorage`, SDD §3.2 e §9.3) e um campo no `config.json`
+    pediria spec. Como a janela é destruída ao fechar, cada abertura começa **aberta**, ou **recolhida** quando a
+    janela abre com menos de 860 px de largura (o breakpoint do §8); redimensionar depois não muda o estado.
   - **Itens:** Início, Histórico e Dicionário; embaixo, depois de uma divisória, Configurações
     (`main-window.css:94-162`). Cada item tem à esquerda um **ícone Lucide** de 16 px em `currentColor` (§11),
     com o rótulo ao lado. O Dicionário leva o selo "em breve": contorno de 1 px `--ts-border`, raio
@@ -491,10 +510,14 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     teclado: o anel `--ts-focus-ring`.
 - **Conteúdo:** padding `--ts-space-6`, seção com até 880 px de largura e título da seção em 24 px / 600, com
   `letter-spacing: -0.01em`. As descrições (`.muted`) ficam em 13 px, em `--ts-text-muted`.
-  - **Cabeçalho fixo** (10/dez/2026): o título da seção fica **grudado no topo** (`position: sticky`) com o fundo
-    da página (`--ts-bg`) enquanto o conteúdo rola por baixo; no Histórico, o cabeçalho leva também a busca,
-    "Apagar tudo" e a faixa de confirmação dele, que antes sumiam ao rolar. `scroll-padding-top` no conteúdo deixa
-    o controle em foco fora de baixo do cabeçalho.
+  - **Cabeçalho fixo, fora da rolagem** (10/dez/2026; refeito em 12/dez/2026): o título da seção — no Histórico
+    também a busca, "Apagar tudo" e a faixa de confirmação dele — fica **acima** da área que rola, nunca por cima
+    dela. O conteúdo não rola como um todo (`.content`, `main-window.css:283-332`): cada seção tem o cabeçalho e,
+    embaixo, a `.section-body`, que rola sozinha; em Configurações só a sub-página rola (abaixo). Até 12/dez/2026
+    o título era `position: sticky` no mesmo contêiner que rolava, e a sub-navegação e os cards passavam por baixo
+    dele ("Geral" ficava cortado ao meio) — o Victor não quis. Assim, o controle em foco nunca fica escondido atrás
+    do cabeçalho, sem `scroll-padding`. As áreas que rolam vão até a borda da janela (a barra de rolagem fica lá),
+    com o padding por dentro, para não cortar o anel de foco; o que elas mostram continua com até 880 px.
   - **Troca de seção:** o conteúdo volta ao topo e o **foco vai para o título** (`<h1 tabindex="-1">`), para o
     leitor de tela anunciar onde chegou; na abertura da janela o foco não é movido (na primeira execução ele vai
     para o campo da chave, como antes). Com o mouse o título não mostra anel (só `:focus-visible`).
@@ -553,14 +576,15 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     deslizavam.
 - **Configurações em sub-páginas** (spec `aparencia-personalizavel`, 10/dez/2026, FR-UI-57…64): à esquerda, a
   sub-navegação Geral · Ditado · Histórico · Aparência (item atual com `aria-current="page"` e o fundo de hover);
-  à direita, uma sub-página por vez (`main-window.css:1210-1262`). Cada sub-página agrupa os controles em cards,
+  à direita, uma sub-página por vez (`main-window.css:1277-1341`). A sub-navegação nunca rola e só a sub-página
+  rola (desde 12/dez/2026), então nenhuma das duas passa por baixo do título. Cada sub-página agrupa os controles em cards,
   com o rótulo do grupo acima do card ("Chave da Groq", "Sistema", "Janela", "Pílula"…) e cada controle numa linha
   "rótulo … valor" (`.field`, `main-window.css:826-866`; `.card-rows`, `:1275-1318`), separada da seguinte por
   uma divisória. Nas linhas, a lista suspensa usa o mesmo chevron Lucide, girado para a direita, que aponta para
   baixo com a lista aberta. Configurações sempre abre em Geral; "Configurar chave" abre Geral no campo da chave, e
   "Abrir Configurações" do Histórico e de "Ditados recentes" abre Histórico. Com a janela abaixo de 860 px, a
-  sub-navegação vira uma linha acima da sub-página e o rótulo vai para cima do campo, sem rolagem horizontal
-  (`main-window.css:1378`).
+  sub-navegação vira uma linha acima da sub-página — fixa, com só a sub-página rolando embaixo dela — e o rótulo
+  vai para cima do campo, sem rolagem horizontal (`main-window.css:1458`).
 - **Faixa de reinício:** borda `--ts-notice`, raio `--ts-radius-md`, o texto e o botão "Reiniciar agora"
   (`main-window.css:460-473`).
 - **"Estado" e "Chave da Groq"** (10/dez/2026): o **valor** é a linha principal (18 px / 600) e o título do card
@@ -750,8 +774,10 @@ Acima de duas linhas, o rótulo termina em reticências. Com duas
 telas, aparece na tela da janela em foco no Windows, e na do mouse no macOS (§6.1). A pílula não tem breakpoint.
 
 A janela principal abre com 960 × 640 px lógicos e não fica menor que 760 × 520 (`src/main/main-window.ts:18-21`).
-A barra lateral tem largura fixa de 232 px (§6.5); o conteúdo rola na vertical, sob o cabeçalho fixo da seção (`main-window.css:105-109`). Um único
-breakpoint, em 860 px de largura, põe a sub-navegação de Configurações numa linha, os rótulos acima dos campos e reduz o padding
+A barra lateral tem 256 px, ou o trilho de ícones quando recolhida (§6.5); o conteúdo rola na vertical, abaixo do
+cabeçalho fixo da seção, que fica fora da rolagem (`main-window.css:283-332`). Um único
+breakpoint, em 860 px de largura, põe a sub-navegação de Configurações numa linha, os rótulos acima dos campos, reduz o padding
+e faz a janela que abre estreita começar com a barra lateral recolhida
 (`main-window.css:358-380`). Com duas telas, abre na tela onde está o mouse; o layout é o mesmo. Escala de 100%
 a 200% no tamanho mínimo, sem rolagem horizontal nem texto cortado na barra lateral, é a meta da spec,
 conferida no roteiro (VJ18).
@@ -765,7 +791,7 @@ mesma página** — a URL não muda — e marca o item atual com `aria-current="
 execução. Histórico mostra a lista da spec [`historico`](spec/features/historico.md) (desde 18/out/2026);
 Dicionário mostra "O dicionário pessoal chega numa próxima versão.", sem ação. No Início, "Configurar chave" leva
 a Configurações, "Ver todos" leva ao Histórico e o aviso de histórico desligado tem "Abrir Configurações"; no
-Histórico, o estado desligado também. O botão de tema, ao lado de Configurações, não navega: troca o tema. Não há rotas: navegar para outro endereço e abrir janela nova
+Histórico, o estado desligado também. O botão de tema e o da barra lateral, no topo dela, não navegam: um troca o tema, o outro recolhe ou abre a barra. Não há rotas: navegar para outro endereço e abrir janela nova
 são negados em todo `webContents` (`src/main/index.ts:131-134`).
 
 A pílula não recebe clique nem teclado; fora da janela principal, a única interação com a interface é o menu
@@ -805,7 +831,7 @@ Touch Speaker", "Abrir pasta de configuração", "Sair". A janela principal não
 | SVG inline próprio | Dois glifos de 16 px escritos em `src/renderer/pill.html:22-23` (triângulo de alerta; prancheta) | Pílula, estados `error` e `notice` |
 | SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html` (cards `#home-state-card` e `#home-key-card`) | Janela principal, cards "Estado" e "Chave da Groq" em aviso ou erro (no estado pronto, o `check` da Lucide, abaixo) |
 | SVG inline próprio | A marca do logo (quadrado com microfone), de `docs/assets/logo.svg`, nas cores do README (`src/renderer/main-window/index.html:21-33`) | Topo da barra lateral da janela principal (§6.5, §14) |
-| **Lucide 1.52.0** (licença ISC), SVG inline | Dezesseis ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
+| **Lucide 1.52.0** (licença ISC), SVG inline | Dezoito ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, desde 12/dez/2026 os do botão da barra lateral, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
 | Desenho em código | Glifo de microfone calculado pixel a pixel (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) e da janela principal (32 px) |
 
 **Lucide.** É a biblioteca de ícones que o shadcn/ui usa, com licença ISC. Entrou em 18/out/2026, a pedido do
@@ -831,6 +857,8 @@ repositório oficial na tag [`1.52.0`](https://github.com/lucide-icons/lucide/tr
 | "Seu uso": Tempo falando | `clock` (F) | `icons/clock.svg` (`e9d3e3acf4d1c280fcf8092293439dc0a4756a908ceb859de144b12451cd1cb9`) |
 | "Seu uso": Palavras/min (era "Média de palavras por minuto" até 10/dez/2026) | `gauge` | `icons/gauge.svg` (`d7710543a5085c5a61d0bbac1da8b89ef28e541b38ed739357991dff33d475b5`) |
 | Gatilho das listas suspensas e, desde 10/dez/2026, a linha "Chave da Groq" do Início (girado para a direita por CSS, `path` intacto) | `chevron-down` (F) | `icons/chevron-down.svg` (`66ea878e72ed3488bb3b464c39dfdccee8d1f78e560dccea40e5e12da0e87e87`) |
+| Botão da barra lateral, aberta: "Recolher barra lateral" (12/dez/2026) | `panel-left-close` | `icons/panel-left-close.svg` (`8f5b1fc9255e60f212379e8e315087a2f0a595a639ad2fb25c255dc3295c4e7d`) |
+| Botão da barra lateral, recolhida: "Abrir barra lateral" (12/dez/2026) | `menu` | `icons/menu.svg` (`af6491988ac1ba30dc5414f485bc48713e957e1edb0fbef4a0dd8691c3c21598`) |
 
 (F) = na lista dos ícones derivados do Feather, cobertos pela parte MIT do mesmo `LICENSE` (abaixo).
 

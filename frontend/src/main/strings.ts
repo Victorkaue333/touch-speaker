@@ -90,6 +90,9 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
     navDictionary: 'Dicionário',
     navSettings: 'Configurações',
     navSoon: 'em breve',
+    // Barra lateral recolhível (12/dez/2026): o botão do topo diz o que o clique faz.
+    sidebarCollapse: 'Recolher barra lateral',
+    sidebarExpand: 'Abrir barra lateral',
     homeHowTo: 'Como ditar',
     homeHotkey: 'Tecla de ditado',
     homeState: 'Estado',

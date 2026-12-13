@@ -930,7 +930,7 @@ Não há rota nem endereço: o app tem duas páginas locais, `renderer/pill.html
 | Início | "Configurar chave" (só com a chave ausente ou ilegível) | Configurações, com foco no campo da chave (`renderer/main-window/main-window.ts:170-173`) |
 | Início (desde 18/out/2026) | "Ver todos" no card "Ditados recentes" (só com entradas) | Histórico (`renderer/main-window/index.html:158`; `main-window.ts:709`; FR-HIST-25) |
 | Início ou Histórico, com o histórico desligado | "Abrir Configurações" | Configurações, onde fica "Guardar histórico" (`renderer/main-window/index.html:164`, `:197`; `main-window.ts:623`, `:710`; FR-HIST-26) |
-| Barra lateral (desde 18/out/2026) | botão de tema, ao lado de Configurações | não navega: troca o tema da página, com a revelação circular (`renderer/main-window/index.html:66-68`; FR-UI-40, 41) |
+| Barra lateral (desde 18/out/2026) | botão de tema — desde 12/dez/2026 no topo, na linha do logo, ao lado do botão que recolhe a barra (aprovado pelo Victor) | não navega: troca o tema da página, com a revelação circular (`renderer/main-window/index.html:40-43`; FR-UI-40, 41) |
 | Janela principal | fechar (X ou Alt+F4) | janela destruída; o app, o hook e uma gravação em andamento seguem na bandeja; minimizar vai para a barra de tarefas |
 
 Nenhum erro, aviso ou sessão de ditado abre a janela (FR-UI-06). "Sair" continua só na bandeja.

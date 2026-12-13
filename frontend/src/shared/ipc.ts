@@ -217,6 +217,8 @@ export interface MainWindowStrings {
   navDictionary: string;
   navSettings: string;
   navSoon: string;
+  sidebarCollapse: string;
+  sidebarExpand: string;
   homeHowTo: string;
   homeHotkey: string;
   homeState: string;

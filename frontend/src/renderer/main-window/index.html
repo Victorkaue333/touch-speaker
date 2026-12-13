@@ -32,6 +32,22 @@
             </g>
           </svg>
           <p class="brand-name" id="brand" data-text="appName"></p>
+          <!-- Brand row controls (12/dez/2026; docs/DESIGN.md §6.5): the theme toggle and the sidebar toggle. In the
+               icon rail the logo and the name hide and the two buttons stack, the sidebar toggle on top. -->
+          <div class="brand-actions">
+            <!-- Theme toggle (FR-UI-39…41), in this row since 12/dez/2026: Lucide 1.52.0 sun (light on screen) and moon
+                 (dark on screen), unmodified paths; the script shows one and sets the aria-label from strings.ts. -->
+            <button type="button" class="icon-button" id="theme-toggle">
+              <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+              <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg>
+            </button>
+            <!-- Sidebar toggle: Lucide 1.52.0 panel-left-close (expanded) and menu (collapsed), unmodified paths; the
+                 script shows one and sets aria-expanded, aria-label and title from strings.ts. -->
+            <button type="button" class="icon-button" id="sidebar-toggle" aria-expanded="true">
+              <svg id="sidebar-icon-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m16 15-3-3 3-3" /></svg>
+              <svg id="sidebar-icon-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg>
+            </button>
+          </div>
         </div>
         <!-- Nav icons: Lucide 1.52.0 (house, rotate-ccw-clock — the old "history" —, book-open, settings), paths
              unmodified, ISC licence in LICENSE-lucide.txt next to this file (docs/DESIGN.md §6.5, §11). -->
@@ -56,16 +72,10 @@
           </li>
         </ul>
         <ul class="nav-list nav-footer">
-          <li class="nav-footer-row">
+          <li>
             <button type="button" class="nav-item" data-section="settings">
               <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>
               <span class="nav-label" data-text="navSettings"></span>
-            </button>
-            <!-- Theme toggle (FR-UI-39…41): Lucide 1.52.0 sun (light on screen) and moon (dark on screen),
-                 unmodified paths; the script shows one and sets the aria-label from strings.ts. -->
-            <button type="button" class="icon-button" id="theme-toggle">
-              <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
-              <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg>
             </button>
           </li>
         </ul>
@@ -75,107 +85,110 @@
         <!-- Início -->
         <section class="section" data-panel="home" aria-labelledby="home-title" hidden>
           <h1 class="section-title" id="home-title" data-text="navHome" tabindex="-1"></h1>
-          <div class="cards">
-            <!-- "Como ditar", compact, with the hotkey highlighted (Victor, 18/out/2026; FR-UI-11). -->
-            <article class="card card-wide card-compact" aria-labelledby="howto-title">
-              <div class="howto-compact">
-                <div class="howto-key">
-                  <h2 class="card-title" id="howto-title" data-text="homeHowTo"></h2>
-                  <p class="muted" id="home-hotkey-label" data-text="homeHotkey"></p>
-                  <kbd class="kbd" id="home-hotkey" aria-describedby="home-hotkey-label"></kbd>
+          <div class="section-body">
+            <div class="cards">
+              <!-- "Como ditar", compact, with the hotkey highlighted (Victor, 18/out/2026; FR-UI-11). -->
+              <article class="card card-wide card-compact" aria-labelledby="howto-title">
+                <div class="howto-compact">
+                  <div class="howto-key">
+                    <h2 class="card-title" id="howto-title" data-text="homeHowTo"></h2>
+                    <p class="muted" id="home-hotkey-label" data-text="homeHotkey"></p>
+                    <kbd class="kbd" id="home-hotkey" aria-describedby="home-hotkey-label"></kbd>
+                  </div>
+                  <ul class="howto" id="home-howto"></ul>
                 </div>
-                <ul class="howto" id="home-howto"></ul>
-              </div>
-            </article>
-            <!-- Estado and Chave da Groq: the value first, the title as a muted label; the alert triangle in warning or
-                 error, the Lucide check (the icon-check path) when ready (data-tone="ok"). -->
-            <article class="card" id="home-state-card" aria-labelledby="state-title">
-              <h2 class="card-title card-label" id="state-title" data-text="homeState"></h2>
-              <p class="state">
-                <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
-                <svg class="glyph glyph-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
-                <span id="home-state"></span>
-              </p>
-              <p class="muted" id="home-mic"></p>
-            </article>
-            <article class="card" id="home-key-card" aria-labelledby="home-key-title">
-              <h2 class="card-title card-label" id="home-key-title" data-text="homeKey"></h2>
-              <!-- The row opens Configurações: the Lucide 1.52.0 chevron-down of the selects, unmodified, turned to point right by CSS. -->
-              <button type="button" class="state state-link" id="home-key-link" aria-labelledby="home-key-title home-key">
-                <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
-                <svg class="glyph glyph-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
-                <span id="home-key"></span>
-                <svg class="state-link-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
-              </button>
-              <button type="button" class="button button-primary" id="home-configure" data-text="keyConfigure" hidden></button>
-            </article>
-
-            <!-- Seu uso: history:stats, numbers only, never a text (spec historico FR-HIST-22…24, FR-HIST-26). -->
-            <article class="card card-wide card-usage" aria-labelledby="usage-title">
-              <h2 class="card-title" id="usage-title" data-text="home.usageTitle"></h2>
-              <p class="muted" id="usage-off" hidden></p>
-              <div class="stats" id="usage-stats">
-                <div class="stat">
-                  <p class="stat-label">
-                    <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7" cy="12" r="3" /><path d="M10 9v6" /><circle cx="17" cy="12" r="3" /><path d="M14 7v8" /><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1" /></svg>
-                    <span data-text="home.words"></span>
-                  </p>
-                  <dl class="stat-values">
-                    <div><dt data-text="home.today"></dt><dd id="stat-words-today"></dd></div>
-                    <div><dt data-text="home.allTime"></dt><dd id="stat-words-all"></dd></div>
-                  </dl>
-                </div>
-                <div class="stat">
-                  <p class="stat-label">
-                    <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></svg>
-                    <span data-text="home.dictations"></span>
-                  </p>
-                  <dl class="stat-values">
-                    <div><dt data-text="home.today"></dt><dd id="stat-dictations-today"></dd></div>
-                    <div><dt data-text="home.allTime"></dt><dd id="stat-dictations-all"></dd></div>
-                  </dl>
-                </div>
-                <div class="stat">
-                  <p class="stat-label">
-                    <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                    <span data-text="home.spoken"></span>
-                  </p>
-                  <dl class="stat-values">
-                    <div><dt data-text="home.today"></dt><dd id="stat-spoken-today"></dd></div>
-                    <div><dt data-text="home.allTime"></dt><dd id="stat-spoken-all"></dd></div>
-                  </dl>
-                </div>
-                <div class="stat">
-                  <p class="stat-label">
-                    <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg>
-                    <span data-text="home.wordsPerMinute"></span>
-                  </p>
-                  <p class="stat-big" id="stat-wpm"></p>
-                </div>
-              </div>
-              <p class="muted" id="usage-retention"></p>
-            </article>
-
-            <!-- Ditados recentes: the 3 newest entries, each with "Copiar" (FR-HIST-25). The only place outside
-                 Histórico that shows dictated text — Victor's request of 18/out/2026 (docs/DESIGN.md §18). -->
-            <article class="card card-wide" aria-labelledby="recent-title">
-              <div class="card-head">
-                <h2 class="card-title" id="recent-title" data-text="home.recentTitle"></h2>
-                <button type="button" class="button button-ghost button-sm" id="recent-see-all">
-                  <span data-text="home.seeAll"></span>
-                  <svg class="button-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+              </article>
+              <!-- Estado and Chave da Groq: the value first, the title as a muted label; the alert triangle in warning or
+                   error, the Lucide check (the icon-check path) when ready (data-tone="ok"). -->
+              <article class="card" id="home-state-card" aria-labelledby="state-title">
+                <h2 class="card-title card-label" id="state-title" data-text="homeState"></h2>
+                <p class="state">
+                  <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
+                  <svg class="glyph glyph-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
+                  <span id="home-state"></span>
+                </p>
+                <p class="muted" id="home-mic"></p>
+              </article>
+              <article class="card" id="home-key-card" aria-labelledby="home-key-title">
+                <h2 class="card-title card-label" id="home-key-title" data-text="homeKey"></h2>
+                <!-- The row opens Configurações: the Lucide 1.52.0 chevron-down of the selects, unmodified, turned to point right by CSS. -->
+                <button type="button" class="state state-link" id="home-key-link" aria-labelledby="home-key-title home-key">
+                  <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
+                  <svg class="glyph glyph-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
+                  <span id="home-key"></span>
+                  <svg class="state-link-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
-              </div>
-              <p class="muted" id="recent-state" hidden></p>
-              <button type="button" class="button button-outline" id="recent-open-settings" data-text="history.openSettings" hidden></button>
-              <ul class="entries entries-compact" id="recent-list"></ul>
-            </article>
+                <button type="button" class="button button-primary" id="home-configure" data-text="keyConfigure" hidden></button>
+              </article>
+
+              <!-- Seu uso: history:stats, numbers only, never a text (spec historico FR-HIST-22…24, FR-HIST-26). -->
+              <article class="card card-wide card-usage" aria-labelledby="usage-title">
+                <h2 class="card-title" id="usage-title" data-text="home.usageTitle"></h2>
+                <p class="muted" id="usage-off" hidden></p>
+                <div class="stats" id="usage-stats">
+                  <div class="stat">
+                    <p class="stat-label">
+                      <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7" cy="12" r="3" /><path d="M10 9v6" /><circle cx="17" cy="12" r="3" /><path d="M14 7v8" /><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1" /></svg>
+                      <span data-text="home.words"></span>
+                    </p>
+                    <dl class="stat-values">
+                      <div><dt data-text="home.today"></dt><dd id="stat-words-today"></dd></div>
+                      <div><dt data-text="home.allTime"></dt><dd id="stat-words-all"></dd></div>
+                    </dl>
+                  </div>
+                  <div class="stat">
+                    <p class="stat-label">
+                      <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></svg>
+                      <span data-text="home.dictations"></span>
+                    </p>
+                    <dl class="stat-values">
+                      <div><dt data-text="home.today"></dt><dd id="stat-dictations-today"></dd></div>
+                      <div><dt data-text="home.allTime"></dt><dd id="stat-dictations-all"></dd></div>
+                    </dl>
+                  </div>
+                  <div class="stat">
+                    <p class="stat-label">
+                      <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+                      <span data-text="home.spoken"></span>
+                    </p>
+                    <dl class="stat-values">
+                      <div><dt data-text="home.today"></dt><dd id="stat-spoken-today"></dd></div>
+                      <div><dt data-text="home.allTime"></dt><dd id="stat-spoken-all"></dd></div>
+                    </dl>
+                  </div>
+                  <div class="stat">
+                    <p class="stat-label">
+                      <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg>
+                      <span data-text="home.wordsPerMinute"></span>
+                    </p>
+                    <p class="stat-big" id="stat-wpm"></p>
+                  </div>
+                </div>
+                <p class="muted" id="usage-retention"></p>
+              </article>
+
+              <!-- Ditados recentes: the 3 newest entries, each with "Copiar" (FR-HIST-25). The only place outside
+                   Histórico that shows dictated text — Victor's request of 18/out/2026 (docs/DESIGN.md §18). -->
+              <article class="card card-wide" aria-labelledby="recent-title">
+                <div class="card-head">
+                  <h2 class="card-title" id="recent-title" data-text="home.recentTitle"></h2>
+                  <button type="button" class="button button-ghost button-sm" id="recent-see-all">
+                    <span data-text="home.seeAll"></span>
+                    <svg class="button-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                  </button>
+                </div>
+                <p class="muted" id="recent-state" hidden></p>
+                <button type="button" class="button button-outline" id="recent-open-settings" data-text="history.openSettings" hidden></button>
+                <ul class="entries entries-compact" id="recent-list"></ul>
+              </article>
+            </div>
           </div>
         </section>
 
         <!-- Histórico (spec historico §7, §7.1; FR-UI-16) -->
         <section class="section" data-panel="history" aria-labelledby="history-title" hidden>
-          <!-- Sticky header: title, search, "Apagar tudo" and its confirmation stay in view while the list scrolls. -->
+          <!-- Fixed header, outside the scroll area: title, search, "Apagar tudo" and its confirmation stay in view while
+               the list scrolls below them. -->
           <div class="section-head">
             <h1 class="section-title" id="history-title" data-text="navHistory" tabindex="-1"></h1>
             <div class="toolbar" id="history-toolbar" hidden>
@@ -198,17 +211,19 @@
               </div>
             </div>
           </div>
-          <div class="banner banner-notice" id="history-unsaved" hidden>
-            <svg class="glyph-inline" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
-            <p id="history-unsaved-text"></p>
+          <div class="section-body">
+            <div class="banner banner-notice" id="history-unsaved" hidden>
+              <svg class="glyph-inline" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
+              <p id="history-unsaved-text"></p>
+            </div>
+            <!-- Loading, empty, no result, off, unavailable or failed to load (with "Tentar de novo"). -->
+            <p class="state-text" id="history-state" hidden></p>
+            <button type="button" class="button button-outline button-center" id="history-retry" data-text="history.retry" hidden></button>
+            <button type="button" class="button button-outline" id="history-open-settings" data-text="history.openSettings" hidden></button>
+            <div class="history-days" id="history-list"></div>
+            <button type="button" class="button button-outline button-center" id="history-more" data-text="history.loadMore" hidden></button>
+            <p class="muted" id="history-retention"></p>
           </div>
-          <!-- Loading, empty, no result, off, unavailable or failed to load (with "Tentar de novo"). -->
-          <p class="state-text" id="history-state" hidden></p>
-          <button type="button" class="button button-outline button-center" id="history-retry" data-text="history.retry" hidden></button>
-          <button type="button" class="button button-outline" id="history-open-settings" data-text="history.openSettings" hidden></button>
-          <div class="history-days" id="history-list"></div>
-          <button type="button" class="button button-outline button-center" id="history-more" data-text="history.loadMore" hidden></button>
-          <p class="muted" id="history-retention"></p>
         </section>
 
         <!-- Icons the script clones into each entry: Lucide 1.52.0 copy, trash and check, unmodified paths. -->
@@ -221,13 +236,16 @@
         <!-- Dicionário: "em breve", no action (FR-UI-17) -->
         <section class="section" data-panel="dictionary" aria-labelledby="dictionary-title" hidden>
           <h1 class="section-title" id="dictionary-title" data-text="navDictionary" tabindex="-1"></h1>
-          <p class="muted" data-text="dictionarySoon"></p>
+          <div class="section-body">
+            <p class="muted" data-text="dictionarySoon"></p>
+          </div>
         </section>
 
         <!-- Configurações (spec aparencia-personalizavel FR-UI-57…64): four sub-pages, one at a time, the address never
              changes; controls in cards under a group label, one "label … value" row each, saved on every change but the
              Groq key (D6). A row that opens a choice shows the Lucide 1.52.0 chevron-down of the selects, unmodified,
-             turned to point right by CSS (D9); the choice opens in place, in the customizable select. -->
+             turned to point right by CSS (D9); the choice opens in place, in the customizable select. The title stays
+             fixed and the sub-navigation in its own column (a row above, when narrow); only the sub-page scrolls. -->
         <section class="section" data-panel="settings" aria-labelledby="settings-title" hidden>
           <h1 class="section-title" id="settings-title" data-text="navSettings" tabindex="-1"></h1>
           <div class="settings">

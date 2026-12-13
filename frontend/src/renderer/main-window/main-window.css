@@ -77,10 +77,18 @@ body {
   line-height: 1.45;
 }
 
+/* Sidebar and content. The sidebar is 256px (232 until 12/dez/2026: the brand row now also holds the theme and
+   sidebar toggles) or, collapsed, a rail as wide as one icon button and its padding (docs/DESIGN.md §6.5); the
+   width slides, unless reduced motion stops every transition (below). */
 .app {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 256px minmax(0, 1fr);
   height: 100%;
+  transition: grid-template-columns var(--ts-duration-exit) ease-out;
+}
+
+.app.sidebar-collapsed {
+  grid-template-columns: calc(var(--ts-control-lg) + 2 * var(--ts-space-3) + 1px) minmax(0, 1fr);
 }
 
 /* ---- Sidebar ---- */
@@ -91,15 +99,29 @@ body {
   padding: var(--ts-space-4) var(--ts-space-3);
   background: var(--ts-surface);
   border-right: 1px solid var(--ts-border);
+  overflow-x: hidden;
   overflow-y: auto;
+  /* The rail look follows the sidebar's own width (the @container rule below), so the labels hide while it slides
+     and never wrap in a half-open sidebar. */
+  container-type: inline-size;
 }
 
+/* Logo and name, then the theme and sidebar toggles at the end of the row. */
 .brand {
   display: flex;
   align-items: center;
   gap: var(--ts-space-2);
   margin-bottom: var(--ts-space-4);
-  padding: var(--ts-space-1) var(--ts-space-2);
+  padding-left: var(--ts-space-1);
+}
+
+.brand-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  /* In the rail the sidebar toggle shows on top (column-reverse): Tab follows what is seen. */
+  reading-flow: flex-visual;
 }
 
 .brand-logo {
@@ -109,7 +131,11 @@ body {
 }
 
 .brand-name {
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--ts-font-size-md);
   font-weight: var(--ts-font-weight-semibold);
   line-height: 1.2;
@@ -128,18 +154,6 @@ body {
   margin-top: auto;
   padding-top: var(--ts-space-3);
   border-top: 1px solid var(--ts-border);
-}
-
-/* Configurações and, beside it, the theme toggle (FR-UI-39). */
-.nav-footer-row {
-  display: flex;
-  align-items: center;
-  gap: var(--ts-space-1);
-}
-
-.nav-footer-row .nav-item {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 /* Square icon button, 36px (--ts-control-lg), ghost: the icon is the boundary; the focus ring is the global :focus-visible. */
@@ -232,50 +246,103 @@ body {
   line-height: 1.4;
 }
 
+/* Collapsed rail (docs/DESIGN.md §6.5): the sidebar toggle (now "menu") on top and the theme toggle under it, then
+   the nav icons, Configurações still at the bottom. Labels and "em breve" hide; the script gives each item its
+   name in aria-label and title. The current item keeps its fill and accent icon. */
+@container (max-width: 160px) {
+  .brand {
+    flex-direction: column;
+    padding-left: 0;
+  }
+
+  .brand-logo,
+  .brand-name,
+  .nav-label,
+  .nav-soon {
+    display: none;
+  }
+
+  .brand-actions {
+    flex-direction: column-reverse;
+    gap: var(--ts-space-1);
+    margin-left: 0;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+
 /* ---- Content ---- */
+/* The content never scrolls as a whole (12/dez/2026): each section is a fixed header — the title, and in Histórico
+   also the search, "Apagar tudo" and its confirmation — above its own scroll area, so nothing ever slides under the
+   header and a focused control can never hide behind it (WCAG 2.4.11). Configurações scrolls only the sub-page,
+   beside (or, when narrow, under) its sub-navigation. The scroll areas span to the window edge, with the padding
+   inside them, so the scrollbar sits at the edge and no focus ring is clipped; what they hold keeps 880px at most. */
 .content {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: var(--ts-space-6);
-  overflow-y: auto;
-  /* Room for the sticky section header, so a focused control is never hidden under it (WCAG 2.4.11). */
-  scroll-padding-top: 136px;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .section {
   display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* A bare title takes its room as margin, not padding: it takes the focus (tabindex="-1"), and its ring must hug
+   the text, inside .content. */
+.section > .section-title {
+  flex: none;
+  max-width: 880px;
+  margin: var(--ts-space-6) var(--ts-space-6) var(--ts-space-4);
+}
+
+.section-head {
+  flex: none;
+  max-width: calc(880px + 2 * var(--ts-space-6));
+  padding: var(--ts-space-6) var(--ts-space-6) var(--ts-space-4);
+}
+
+/* The right padding grows past 880px of content, so the column keeps its width and a centred button stays centred
+   on it, while the scrollbar stays at the window edge. */
+.section-body {
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--ts-space-4);
+  min-height: 0;
+  padding: var(--ts-space-1) max(var(--ts-space-6), calc(100% - 880px - var(--ts-space-6))) var(--ts-space-6)
+    var(--ts-space-6);
+  overflow-y: auto;
+}
+
+.section-body > *,
+.subpage > * {
+  flex-shrink: 0;
+}
+
+.subpage > * {
   max-width: 880px;
 }
 
 .section-title {
-  margin: 0 0 var(--ts-space-2);
+  margin: 0;
   font-size: var(--ts-font-size-xl);
   font-weight: var(--ts-font-weight-semibold);
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
 
-/* The section header stays on top while the section scrolls: the title, and in Histórico also the search, "Apagar
-   tudo" and its confirmation. Painted with the page fill, so what scrolls under it is hidden. */
-.section > .section-title,
-.section-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  margin-top: calc(-1 * var(--ts-space-3));
-  padding-block: var(--ts-space-3);
-  background: var(--ts-bg);
-}
-
 .section-head {
   display: flex;
   flex-direction: column;
   gap: var(--ts-space-3);
-}
-
-.section-head .section-title {
-  margin-bottom: 0;
 }
 
 .cards {
@@ -1209,9 +1276,19 @@ select[aria-invalid='true'] {
    card are split by the subtle border. Only the layout pattern was taken as reference (C7). */
 .settings {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: max-content minmax(0, 1fr);
-  align-items: start;
-  gap: var(--ts-space-5);
+  grid-template-rows: minmax(0, 1fr);
+  /* With the sub-page's 4px padding (room for focus rings), 24px between the two columns. */
+  gap: var(--ts-space-2) calc(var(--ts-space-5) - var(--ts-space-1));
+  min-height: 0;
+  padding-left: var(--ts-space-6);
+}
+
+/* The sub-navigation never scrolls; the sub-page is the scroll area (see .content). */
+.subnav {
+  align-self: start;
+  padding-top: var(--ts-space-1);
 }
 
 .subnav-list {
@@ -1258,6 +1335,9 @@ select[aria-invalid='true'] {
   flex-direction: column;
   gap: var(--ts-space-2);
   min-width: 0;
+  min-height: 0;
+  padding: var(--ts-space-1) var(--ts-space-6) var(--ts-space-6) var(--ts-space-1);
+  overflow-y: auto;
 }
 
 /* The group label above its card. */
@@ -1376,8 +1456,16 @@ select[aria-invalid='true'] {
 
 /* Narrow window or large text scale: labels above their fields, no horizontal scroll (spec §6). */
 @media (max-width: 860px) {
-  .content {
-    padding: var(--ts-space-5);
+  .section > .section-title {
+    margin: var(--ts-space-5) var(--ts-space-5) var(--ts-space-4);
+  }
+
+  .section-head {
+    padding: var(--ts-space-5) var(--ts-space-5) var(--ts-space-4);
+  }
+
+  .section-body {
+    padding-inline: var(--ts-space-5);
   }
 
   .field {
@@ -1401,6 +1489,16 @@ select[aria-invalid='true'] {
   /* The sub-navigation goes up, in a row above the sub-page (aparencia-personalizavel §7.1). */
   .settings {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-left: var(--ts-space-5);
+  }
+
+  .subnav {
+    padding-right: var(--ts-space-5);
+  }
+
+  .subpage {
+    padding-right: var(--ts-space-5);
   }
 
   .subnav-list {

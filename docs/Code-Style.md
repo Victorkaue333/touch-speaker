@@ -55,7 +55,7 @@ Todos rodam de dentro de `frontend/`.
 | lint / format | **não existem** (§10) | — |
 
 - **Não há CI:** a pasta `.github/` não existe. Os portões são rodados à mão.
-- **Estado em 12/dez/2026:** `npm test` passa 485/485 e `npm run typecheck` não acusa erro nos três programas.
+- **Estado em 12/dez/2026:** `npm test` passa 493/493 e `npm run typecheck` não acusa erro nos três programas.
   Em 18/out/2026 eram 182 (30 até 17/out/2026; 113 com a spec `design-system`; +69 com a spec `janela-principal`);
   a evolução até os 410 está no [`CHANGELOG.md`](CHANGELOG.md).
 - **Antes do PR:** `npm run typecheck`, `npm test`, o fluxo afetado testado à mão com o app aberto por
@@ -502,7 +502,7 @@ Como cada falha aparece:
 | IPC da janela principal | idem, com remetentes e `app` simulados | `src/test/main-window-ipc.test.ts` | 22 casos: `asGroqKeyInput`, `asSettingsInput`, `asLoginItemInput` e payload vazio; remetente (janela aberta, quadro principal, só a página do app, caminho sem diferenciar maiúsculas só no Windows); `LoginItem` (não empacotado → `unavailable` sem tocar no sistema; desativação no Gerenciador de Tarefas conta como desligado; falha devolve o estado real); canais do preload da janela = os de `shared/ipc.ts` e o da pílula sem nada da janela; textos da janela e `data-text` do HTML; rótulo do item de login por plataforma; `no_api_key` aponta para a janela (TEST-009) | ❌ |
 | Roteiro manual | pessoa + app aberto por `npm run dev` | §12.2 da [spec `ditado-por-voz`](spec/features/ditado-por-voz.md); §14 da [spec `design-system`](spec/features/design-system.md); §14 da [spec `janela-principal`](spec/features/janela-principal.md) | V1–V13, só o V2 feito (PEND-001); V-DS-1…6 (PEND-006); VJ1–VJ24 (PEND-007) | — |
 
-Total: **485 testes**, todos passando no `npm test` de 12/dez/2026 (410 em 10/dez/2026, depois a correção da pílula `4e2ceef` e a spec `aparencia-personalizavel`, TEST-022…028; 182 em 18/out/2026: 30 até 17/out/2026; 113 com a spec
+Total: **493 testes**, todos passando no `npm test` de 12/dez/2026 (485 antes do cabeçalho fora da rolagem e da barra lateral recolhível, +8 no `controls.test.ts`; 410 em 10/dez/2026, depois a correção da pílula `4e2ceef` e a spec `aparencia-personalizavel`, TEST-022…028; 182 em 18/out/2026: 30 até 17/out/2026; 113 com a spec
 `design-system`); a tabela acima foi escrita com os 182 e não lista todas as suítes de depois. Os testes são compilados com o resto para `dist/test/` e rodados por `node --test`. Não há
 teste de interface, de ponta a ponta nem piso de cobertura; `session.ts`, `inserter.ts`, `win32.ts`,
 `main-window.ts`, o `safeStorage` real, a bandeja, a pílula e a janela principal na tela só têm o roteiro

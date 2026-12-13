@@ -74,10 +74,34 @@ describe('main window UX fixes (docs/DESIGN.md §6.5)', () => {
     assert.match(html, /class="card card-wide card-usage"/);
   });
 
-  it('the section header is sticky on the page fill; Histórico keeps search, "Apagar tudo" and its confirmation in it', () => {
-    assert.match(css, /\.section > \.section-title,\s*\.section-head\s*\{[^}]*position: sticky;[^}]*background: var\(--ts-bg\);/);
-    const head = html.slice(html.indexOf('<div class="section-head">'), html.indexOf('id="history-unsaved"'));
+  // 12/dez/2026: the sticky header let the settings sub-navigation and the content slide under it.
+  it('each section header sits outside its scroll area; Histórico keeps search, "Apagar tudo" and its confirmation in it', () => {
+    assert.doesNotMatch(css, /position:\s*sticky|scroll-padding/);
+    assert.match(css, /\.content\s*\{[^}]*overflow: hidden;/);
+    assert.match(css, /\.section-body\s*\{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
+    assert.match(css, /\.subpage\s*\{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
+    // The bare title takes the focus: margin, not padding, so its ring hugs the text inside .content.
+    const bareTitle = /\.section > \.section-title\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+    assert.match(bareTitle, /margin: var\(--ts-space-6\)/);
+    assert.doesNotMatch(bareTitle, /padding/);
+    for (const panel of ['home', 'history', 'dictionary', 'settings']) {
+      const start = html.indexOf(`data-panel="${panel}"`);
+      const section = html.slice(start, html.indexOf('</section>', start));
+      const title = section.indexOf('class="section-title"');
+      const scroller = panel === 'settings' ? section.indexOf('<div class="settings">') : section.indexOf('<div class="section-body">');
+      assert.ok(title > 0 && scroller > title, `${panel}: the title comes before the scroll area`);
+      assert.ok(!section.slice(0, title).includes('section-body'), `${panel}: the title is not inside the scroll area`);
+    }
+    const head = html.slice(html.indexOf('<div class="section-head">'), html.indexOf('<div class="section-body">', html.indexOf('data-panel="history"')));
     for (const id of ['history-title', 'history-toolbar', 'history-search', 'history-clear', 'history-confirm']) assert.ok(head.includes(`id="${id}"`), id);
+    assert.ok(!head.includes('id="history-list"'), 'the list scrolls below the header');
+  });
+
+  it('Configurações: the sub-navigation never scrolls, only the sub-page does', () => {
+    const settings = html.slice(html.indexOf('<div class="settings">'));
+    assert.ok(settings.indexOf('<nav class="subnav"') < settings.indexOf('class="subpage"'));
+    assert.match(css, /\.subnav\s*\{[^}]*align-self: start;/);
+    assert.doesNotMatch(/\.subnav\s*\{[^}]*\}/.exec(css)?.[0] ?? '', /overflow/);
   });
 
   it('Estado and Chave da Groq: the check when ready, and the key row is a button to Configurações', () => {
@@ -253,5 +277,100 @@ describe('Configurações in sub-pages, saved on change (aparencia-personalizave
     cancel(true);
     assert.equal(confirm.hidden, true);
     assert.equal(filled, 90);
+  });
+});
+
+// Sidebar header (Victor, 12/dez/2026; docs/DESIGN.md §6.5): the theme and sidebar toggles in the brand row; the
+// sidebar collapses to an icon rail, kept in memory only (nothing in the browser, SDD §3.2).
+describe('collapsible sidebar and the theme toggle in the brand row (docs/DESIGN.md §6.5)', () => {
+  const brand = html.slice(html.indexOf('<div class="brand">'), html.indexOf('<ul class="nav-list">'));
+
+  it('one theme toggle, in the brand row, before the sidebar toggle; Configurações stays at the bottom', () => {
+    assert.equal([...html.matchAll(/id="theme-toggle"/g)].length, 1);
+    assert.ok(brand.includes('id="theme-toggle"') && brand.indexOf('id="theme-toggle"') < brand.indexOf('id="sidebar-toggle"'));
+    const footer = html.slice(html.indexOf('<ul class="nav-list nav-footer">'), html.indexOf('</nav>'));
+    assert.match(footer, /data-section="settings"/);
+    assert.ok(!footer.includes('theme-toggle'));
+    assert.doesNotMatch(css, /nav-footer-row/);
+  });
+
+  it('the sidebar toggle starts expanded and carries the Lucide panel-left-close and menu, unmodified', () => {
+    assert.match(brand, /<button type="button" class="icon-button" id="sidebar-toggle" aria-expanded="true">/);
+    assert.ok(brand.includes('<svg id="sidebar-icon-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m16 15-3-3 3-3" /></svg>'));
+    assert.ok(brand.includes('<svg id="sidebar-icon-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg>'));
+  });
+
+  it('collapsed: a rail as wide as one icon button; labels and "em breve" hide by the sidebar width; the width slides', () => {
+    assert.match(css, /\.app\s*\{[^}]*grid-template-columns: 256px minmax\(0, 1fr\);[^}]*transition: grid-template-columns /);
+    assert.match(css, /\.app\.sidebar-collapsed\s*\{\s*grid-template-columns: calc\(var\(--ts-control-lg\) \+ 2 \* var\(--ts-space-3\) \+ 1px\) minmax\(0, 1fr\);/);
+    assert.match(css, /\.sidebar\s*\{[^}]*container-type: inline-size;/);
+    const rail = /@container \(max-width: 160px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    assert.match(rail, /\.brand-logo,\s*\.brand-name,\s*\.nav-label,\s*\.nav-soon\s*\{\s*display: none;/);
+    assert.match(rail, /\.brand-actions\s*\{[^}]*flex-direction: column-reverse;/, 'the menu button on top, the theme under it');
+    assert.doesNotMatch(rail, /aria-current|\.nav-icon/, 'the current item keeps its fill and accent icon');
+  });
+
+  it('nothing is kept in the browser: the state lives in memory and starts collapsed in a narrow window', () => {
+    assert.doesNotMatch(script, /\b(?:localStorage|sessionStorage|indexedDB)\./);
+    assert.match(script, /let sidebarCollapsed = window\.matchMedia\('\(max-width: 860px\)'\)\.matches;/);
+    const init = script.slice(script.indexOf('async function init'));
+    assert.ok(init.indexOf('renderSidebar();') >= 0 && init.indexOf('renderSidebar();') < init.indexOf("byId('app').hidden = false"));
+  });
+
+  function fakeElement(text = '') {
+    const attrs = new Map<string, string>();
+    const classes = new Set<string>();
+    return {
+      attrs,
+      classes,
+      textContent: text,
+      set title(value: string) { attrs.set('title', value); },
+      setAttribute: (name: string, value: string) => void attrs.set(name, value),
+      removeAttribute: (name: string) => void attrs.delete(name),
+      toggleAttribute: (name: string, on: boolean) => void (on ? attrs.set(name, '') : attrs.delete(name)),
+      classList: { toggle: (name: string, on: boolean) => void (on ? classes.add(name) : classes.delete(name)) },
+    };
+  }
+
+  function sidebarRig(collapsed: boolean) {
+    const nav = (label: string, soon?: string) => {
+      const parts: Record<string, unknown> = { '.nav-label': { textContent: label }, '.nav-soon': soon ? { textContent: soon } : null };
+      return Object.assign(fakeElement(), { querySelector: (selector: string) => parts[selector] ?? null });
+    };
+    const rig = {
+      appRoot: fakeElement(),
+      sidebarToggle: fakeElement(),
+      sidebarIconClose: fakeElement(),
+      sidebarIconOpen: fakeElement(),
+      navButtons: [nav('Início'), nav('Dicionário', 'em breve')],
+    };
+    const texts = { sidebarCollapse: 'Recolher barra lateral', sidebarExpand: 'Abrir barra lateral' };
+    rendererFunction<() => void>('renderSidebar', { ...rig, texts, sidebarCollapsed: collapsed })();
+    return rig;
+  }
+
+  it('collapsed: aria-expanded false, "Abrir barra lateral", the menu icon, and each nav item named in aria-label and title', () => {
+    const rig = sidebarRig(true);
+    assert.ok(rig.appRoot.classes.has('sidebar-collapsed'));
+    assert.equal(rig.sidebarToggle.attrs.get('aria-expanded'), 'false');
+    assert.equal(rig.sidebarToggle.attrs.get('aria-label'), 'Abrir barra lateral');
+    assert.equal(rig.sidebarToggle.attrs.get('title'), 'Abrir barra lateral');
+    assert.ok(rig.sidebarIconClose.attrs.has('hidden') && !rig.sidebarIconOpen.attrs.has('hidden'));
+    assert.equal(rig.navButtons[0]?.attrs.get('aria-label'), 'Início');
+    assert.equal(rig.navButtons[1]?.attrs.get('aria-label'), 'Dicionário (em breve)');
+    assert.equal(rig.navButtons[1]?.attrs.get('title'), 'Dicionário (em breve)');
+  });
+
+  it('expanded: aria-expanded true, "Recolher barra lateral", the panel icon, and the visible labels name the items', () => {
+    const rig = sidebarRig(false);
+    assert.ok(!rig.appRoot.classes.has('sidebar-collapsed'));
+    assert.equal(rig.sidebarToggle.attrs.get('aria-expanded'), 'true');
+    assert.equal(rig.sidebarToggle.attrs.get('aria-label'), 'Recolher barra lateral');
+    assert.ok(!rig.sidebarIconClose.attrs.has('hidden') && rig.sidebarIconOpen.attrs.has('hidden'));
+    for (const button of rig.navButtons) assert.ok(!button.attrs.has('aria-label') && !button.attrs.has('title'));
+  });
+
+  it('the click flips the state and renders again, on the same button (the focus stays on it)', () => {
+    assert.match(script, /sidebarToggle\.addEventListener\('click', \(\) => \{\s*sidebarCollapsed = !sidebarCollapsed;\s*renderSidebar\(\);\s*\}\);/);
   });
 });

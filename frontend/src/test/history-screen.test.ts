@@ -232,7 +232,7 @@ describe('section change moves the focus to the section title (WCAG 2.4.3), neve
     }
     const showSection = /function showSection\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
     assert.match(showSection, /if \(focusTitle\) panels\.find\(/);
-    assert.match(showSection, /content\.scrollTop = 0;/);
+    assert.match(showSection, /for \(const area of scrollAreas\) area\.scrollTop = 0;/);
     assert.match(script, /showSection\(first, false\);/);
   });
 });
