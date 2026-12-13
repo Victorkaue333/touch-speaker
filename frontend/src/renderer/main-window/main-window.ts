@@ -21,6 +21,7 @@ const FIELD_IDS: Readonly<Record<keyof EditableSettings, string>> = {
   pillPosition: 'f-pill',
   sounds: 'f-sounds',
   voiceCommands: 'f-voice-commands',
+  liveCaption: 'f-live-caption',
 };
 
 const bridge = window.touchSpeakerApp;
@@ -73,6 +74,7 @@ const modelSelect = byId<HTMLSelectElement>(FIELD_IDS.model);
 const pillSelect = byId<HTMLSelectElement>(FIELD_IDS.pillPosition);
 const soundsInput = byId<HTMLInputElement>(FIELD_IDS.sounds);
 const voiceCommandsInput = byId<HTMLInputElement>(FIELD_IDS.voiceCommands);
+const liveCaptionInput = byId<HTMLInputElement>(FIELD_IDS.liveCaption);
 // Histórico, Início and the retention control (spec historico §7).
 const live = byId<HTMLParagraphElement>('live');
 const historySearch = byId<HTMLInputElement>('history-search');
@@ -408,6 +410,7 @@ function fillPreferences(values: EditableSettings): void {
   pillSelect.value = values.pillPosition;
   soundsInput.checked = values.sounds;
   voiceCommandsInput.checked = values.voiceCommands;
+  liveCaptionInput.checked = values.liveCaption;
   prefsSaved = prefsKey(values);
 }
 
@@ -468,6 +471,7 @@ async function savePreferences(): Promise<void> {
     pillPosition: pillSelect.value as PillPosition,
     sounds: soundsInput.checked,
     voiceCommands: voiceCommandsInput.checked,
+    liveCaption: liveCaptionInput.checked,
   };
   clearFieldErrors();
   if (prefsKey(input) === prefsSaved) {

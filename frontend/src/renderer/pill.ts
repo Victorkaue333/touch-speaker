@@ -14,6 +14,14 @@ interface Recording {
   handsFree: boolean;
   voice: VoiceActivity;
   autoStop: RecorderAutoStop | null;
+  /**
+   * Live caption (spec legenda-ao-vivo FR-DICT-35): each recorder piece also goes to main, in order. Turned off
+   * once stop or cancel is asked, so the piece the recorder flushes on stop never reaches main.
+   */
+  liveCaption: boolean;
+  nextSeq: number;
+  /** arrayBuffer() is async: the sends are chained so `seq` leaves in order (main refuses gaps — FR-DICT-53). */
+  sendChain: Promise<void>;
 }
 
 /** Voice detection of one recording (spec ditado-por-voz §4.7). Times in ms from the start of the recorder. */
@@ -40,6 +48,7 @@ const pillEl = document.getElementById('pill') as HTMLDivElement;
 const labelEl = document.getElementById('label') as HTMLSpanElement;
 const hintEl = document.getElementById('hint') as HTMLSpanElement;
 const timerEl = document.getElementById('timer') as HTMLSpanElement;
+const captionEl = document.getElementById('caption') as HTMLSpanElement;
 const barEls = Array.from(pillEl.querySelectorAll<HTMLSpanElement>('.bars span'));
 
 const BAR_SHAPE = [0.55, 0.8, 1, 0.9, 1, 0.75, 0.5];
@@ -195,6 +204,7 @@ function finishRecording(rec: Recording): void {
   const recorder = rec.recorder;
   if (!recorder || recorder.state === 'inactive') return;
   const durationMs = performance.now() - rec.startedAt;
+  rec.liveCaption = false;
   recorder.onstop = async () => {
     releaseRecording(rec);
     if (rec.cancelled) return;
@@ -235,6 +245,9 @@ async function beginRecording(payload: RecorderStartPayload): Promise<void> {
     handsFree: false,
     voice: newVoiceActivity(),
     autoStop: null,
+    liveCaption: payload.liveCaption === true,
+    nextSeq: 0,
+    sendChain: Promise.resolve(),
   };
   current = rec;
   if (payload.sounds) sound.start();
@@ -265,7 +278,20 @@ async function beginRecording(payload: RecorderStartPayload): Promise<void> {
   try {
     const recorder = new MediaRecorder(stream, { mimeType: pickMimeType(), audioBitsPerSecond: 32_000 });
     recorder.ondataavailable = (event) => {
-      if (event.data.size > 0) rec.chunks.push(event.data);
+      if (event.data.size === 0) return;
+      rec.chunks.push(event.data);
+      if (!rec.liveCaption) return;
+      const piece = event.data;
+      const seq = rec.nextSeq++;
+      rec.sendChain = rec.sendChain
+        .then(async () => {
+          const data = await piece.arrayBuffer();
+          if (rec.liveCaption) api.chunk({ sessionId: rec.sessionId, seq, mimeType: recorder.mimeType, data });
+        })
+        .catch(() => {
+          // A piece that could not be read leaves a gap: stop forwarding; the final recording is not affected.
+          rec.liveCaption = false;
+        });
     };
     rec.recorder = recorder;
     recorder.start(1000);
@@ -295,6 +321,7 @@ api.onCancel(({ sessionId }) => {
   const rec = current;
   if (!rec || rec.sessionId !== sessionId) return;
   rec.cancelled = true;
+  rec.liveCaption = false;
   if (rec.recorder && rec.recorder.state !== 'inactive') rec.recorder.stop();
   releaseRecording(rec);
   current = null;
@@ -365,6 +392,13 @@ api.onState((state) => {
       pillEl.dataset.cancel = String(state.state === 'notice' && previousState === 'listening');
       labelEl.textContent = state.message ?? '';
       hintEl.textContent = state.hint ?? '';
+      // Live caption (legenda-ao-vivo FR-DICT-41, 54, 56): replaced whole, never animated; main sends it only in
+      // listening and transcribing. The anchor is fixed for the app run (the window height is read at startup).
+      const caption = state.caption ?? '';
+      captionEl.textContent = caption;
+      pillEl.dataset.caption = String(caption !== '');
+      pillEl.dataset.captionFrozen = String(caption !== '' && Boolean(state.captionFrozen));
+      document.body.dataset.anchor = state.anchor ?? '';
     }, previousState !== 'hidden');
   }
 

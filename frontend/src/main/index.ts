@@ -33,6 +33,7 @@ import { DEFAULT_HOTKEY_TIMING, HotkeyController } from './hotkey';
 import { TextInserter } from './insert/inserter';
 import type { PasteDriver } from './insert/paste-driver';
 import { startKeyboardHook } from './keyboard';
+import { asRecorderChunk, LiveCaptionController } from './live-caption';
 import { HOTKEY_CODES, hotkeysFor } from './keys';
 import { Logger } from './logger';
 import { LoginItem } from './login-item';
@@ -169,7 +170,14 @@ async function main(): Promise<void> {
     profile.platform === 'win32'
       ? () => (require('./insert/win32') as typeof import('./insert/win32')).foregroundWindowRect()
       : null;
-  const pill = new PillWindow(distDir, config.pill.position, !app.isPackaged, profile.pillOverFullScreen, foregroundWindowRect);
+  const pill = new PillWindow(
+    distDir,
+    config.pill.position,
+    !app.isPackaged,
+    profile.pillOverFullScreen,
+    foregroundWindowRect,
+    config.liveCaption, // spec legenda-ao-vivo: a taller window, room for two caption lines
+  );
   // Renderer diagnostics. The pill never logs user content, so its console is safe to keep.
   pill.webContents.on('console-message', (details) => {
     if (details.level === 'error' || details.level === 'warning') {
@@ -235,6 +243,8 @@ async function main(): Promise<void> {
   if (keyLoad.state === 'unreadable') log.warn('groq_key_unreadable', { reason: keyLoad.unreadableReason ?? 'unknown' });
 
   const transcriber = new GroqTranscriber({ getApiKey: () => credentials.current(), model: config.transcription.model });
+  // Spec legenda-ao-vivo (ADR-14): only with the option on, read at startup (D15).
+  const liveCaption = config.liveCaption ? new LiveCaptionController({ transcriber, language: config.language, log }) : undefined;
 
   const mainWindow = new MainWindow({ distDir, allowDevTools: !app.isPackaged, log });
   const settings = new SettingsStore({ dir: userData, inUse: config, writer: configWriter });
@@ -306,6 +316,7 @@ async function main(): Promise<void> {
     pillAppearance: () => appearance.pill(),
     // Spec pontuacao-por-voz: only with voiceCommands on and language pt, read at startup (D9).
     textCommands: voiceCommandsFor(config),
+    ...(liveCaption ? { liveCaption } : {}),
     // The window only observes the session; SessionController stays the single owner of its state.
     onRecordingChange: (value) => {
       recording = value;
@@ -333,6 +344,11 @@ async function main(): Promise<void> {
   ipcMain.on(Channel.RecorderError, (event, payload: unknown) => {
     const p = fromPill(event) ? asError(payload) : null;
     if (p) session.onRecorderError(p);
+  });
+  // Spec legenda-ao-vivo FR-DICT-53: sender, shape and size here; session and order in the session.
+  ipcMain.on(Channel.RecorderChunk, (event, payload: unknown) => {
+    const p = fromPill(event) ? asRecorderChunk(payload) : null;
+    if ((p ? session.onRecorderChunk(p) : 'rejected') === 'rejected') log.warn('ipc_rejected', { channel: Channel.RecorderChunk });
   });
 
   // ---- The keyboard hook (FR-PKG-15, FR-MAC-02, FR-MAC-03) -----------------------------------------

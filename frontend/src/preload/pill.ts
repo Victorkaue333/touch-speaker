@@ -11,6 +11,7 @@ const CH = {
   started: 'recorder:started',
   result: 'recorder:result',
   error: 'recorder:error',
+  chunk: 'recorder:chunk',
 } as const;
 
 type Listener = (payload: unknown) => void;
@@ -27,4 +28,5 @@ contextBridge.exposeInMainWorld('touchSpeaker', {
   started: (payload: unknown) => ipcRenderer.send(CH.started, payload),
   result: (payload: unknown) => ipcRenderer.send(CH.result, payload),
   error: (payload: unknown) => ipcRenderer.send(CH.error, payload),
+  chunk: (payload: unknown) => ipcRenderer.send(CH.chunk, payload),
 });

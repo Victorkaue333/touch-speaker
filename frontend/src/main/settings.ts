@@ -1,7 +1,7 @@
-// The preferences of the Configurações screen (spec janela-principal FR-UI-26…31): eight config.json fields
-// (the seven of janela-principal plus voiceCommands, spec pontuacao-por-voz FR-DICT-30), read from disk each
-// time the screen shows, validated with the same rules as normalizeConfig, written through the single
-// config.json queue (ConfigWriter) changing only those eight fields. What the app uses does not change until a restart (FR-DICT-13, FR-UI-31).
+// The preferences of the Configurações screen (spec janela-principal FR-UI-26…31): nine config.json fields
+// (the seven of janela-principal plus voiceCommands, spec pontuacao-por-voz FR-DICT-30, and liveCaption, spec
+// legenda-ao-vivo FR-DICT-57), read from disk each time the screen shows, validated with the same rules as
+// normalizeConfig, written through the single config.json queue (ConfigWriter) changing only those nine fields. What the app uses does not change until a restart (FR-DICT-13, FR-UI-31).
 // No `electron` import (TEST-008).
 import {
   EDITABLE_SETTINGS_KEYS,
@@ -24,6 +24,7 @@ export function toEditable(config: AppConfig): EditableSettings {
     pillPosition: config.pill.position,
     sounds: config.sounds,
     voiceCommands: config.voiceCommands,
+    liveCaption: config.liveCaption,
   };
 }
 
@@ -37,6 +38,7 @@ const FIELD_FOR_WARNING: Readonly<Record<string, keyof EditableSettings>> = {
   pill: 'pillPosition',
   sounds: 'sounds',
   voiceCommands: 'voiceCommands',
+  liveCaption: 'liveCaption',
 };
 
 /** settings:save as it arrives from the screen: the right shape and types, values not yet checked. */
@@ -61,6 +63,7 @@ export function validateSettings(input: SettingsInput, platform: NodeJS.Platform
       pill: { position: input.pillPosition },
       sounds: input.sounds,
       voiceCommands: input.voiceCommands,
+      liveCaption: input.liveCaption,
     },
     (field) => warned.push(field),
     platform,
@@ -83,7 +86,7 @@ function asRecord(value: unknown): RawConfig {
 }
 
 /**
- * Puts the eight fields into the raw config.json, keeping everything else as it was: version,
+ * Puts the nine fields into the raw config.json, keeping everything else as it was: version,
  * transcription.provider, microphoneDeviceId, history.retentionDays (written only by spec historico), fields
  * of sister specs and unknown fields (FR-UI-29).
  */
@@ -100,6 +103,7 @@ export function mergeSettings(raw: RawConfig, values: EditableSettings): RawConf
     pill: { ...pill, position: values.pillPosition },
     sounds: values.sounds,
     voiceCommands: values.voiceCommands,
+    liveCaption: values.liveCaption,
   };
 }
 

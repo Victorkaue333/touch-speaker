@@ -101,7 +101,7 @@ describe('GroqTranscriber (FR-DICT-04)', () => {
   ] as const) {
     it(`maps HTTP ${status} to ${code} without retrying`, async () => {
       const { t, requests } = transcriber([json(status, { error: {} }), json(200, { text: 'x' })]);
-      assert.deepEqual(await t.transcribe(audio, 'audio/webm', opts), { kind: 'error', code });
+      assert.deepEqual(await t.transcribe(audio, 'audio/webm', opts), { kind: 'error', code, status });
       assert.equal(requests.length, 1);
     });
   }
@@ -114,11 +114,71 @@ describe('GroqTranscriber (FR-DICT-04)', () => {
 
   it('gives up after a second 5xx', async () => {
     const { t } = transcriber([json(500, {}), json(502, {})]);
-    assert.deepEqual(await t.transcribe(audio, 'audio/webm', opts), { kind: 'error', code: 'provider_error' });
+    assert.deepEqual(await t.transcribe(audio, 'audio/webm', opts), { kind: 'error', code: 'provider_error', status: 502 });
   });
 
   it('network failure or timeout becomes network_error', async () => {
     const { t } = transcriber([new TypeError('fetch failed')]);
     assert.deepEqual(await t.transcribe(audio, 'audio/webm', opts), { kind: 'error', code: 'network_error' });
+  });
+});
+
+describe('GroqTranscriber — options of the live caption previews (TEST-034, FR-DICT-40, FR-DICT-46)', () => {
+  it('model overrides the one of config.json; without it, the configured model', async () => {
+    const { t, requests } = transcriber([json(200, { text: 'a' }), json(200, { text: 'b' })]);
+    await t.transcribe(audio, 'audio/webm', { ...opts, model: 'whisper-large-v3' });
+    await t.transcribe(audio, 'audio/webm', opts);
+    assert.deepEqual(
+      requests.map((r) => (r.init?.body as FormData).get('model')),
+      ['whisper-large-v3', 'whisper-large-v3-turbo'],
+    );
+  });
+
+  it('retry: false never tries a second time on 5xx', async () => {
+    const { t, requests } = transcriber([json(503, {}), json(200, { text: 'x' })]);
+    assert.deepEqual(await t.transcribe(audio, 'audio/webm', { ...opts, retry: false }), {
+      kind: 'error',
+      code: 'provider_error',
+      status: 503,
+    });
+    assert.equal(requests.length, 1);
+  });
+
+  it('reads retry-after (seconds) on 429 only', async () => {
+    const limited = new Response('{}', { status: 429, headers: { 'retry-after': '20' } });
+    const { t } = transcriber([limited]);
+    assert.deepEqual(await t.transcribe(audio, 'audio/webm', opts), {
+      kind: 'error',
+      code: 'rate_limited',
+      status: 429,
+      retryAfterMs: 20_000,
+    });
+    const odd = new Response('{}', { status: 429, headers: { 'retry-after': 'soon' } });
+    const second = transcriber([odd]);
+    assert.deepEqual(await second.t.transcribe(audio, 'audio/webm', opts), { kind: 'error', code: 'rate_limited', status: 429 });
+  });
+
+  it('a 400 keeps its status (a preview Groq refuses turns the previews off)', async () => {
+    const { t } = transcriber([json(400, { error: {} })]);
+    assert.deepEqual(await t.transcribe(audio, 'audio/webm', opts), { kind: 'error', code: 'provider_error', status: 400 });
+  });
+
+  it('passes an abort signal that follows the caller and the timeout', async () => {
+    const seen: (AbortSignal | null | undefined)[] = [];
+    const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
+      seen.push(init?.signal);
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      });
+    }) as typeof fetch;
+    const t = new GroqTranscriber({ getApiKey: () => 'gsk_test', model: 'whisper-large-v3-turbo', fetchImpl });
+    const caller = new AbortController();
+    const pending = t.transcribe(audio, 'audio/webm', { ...opts, signal: caller.signal, timeoutMs: 60_000 });
+    caller.abort();
+    assert.deepEqual(await pending, { kind: 'error', code: 'network_error' });
+    assert.equal(seen[0]?.aborted, true);
+
+    const slow = t.transcribe(audio, 'audio/webm', { ...opts, signal: new AbortController().signal, timeoutMs: 20 });
+    assert.deepEqual(await slow, { kind: 'error', code: 'network_error' });
   });
 });

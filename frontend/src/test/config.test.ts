@@ -75,9 +75,31 @@ describe('hotkey per system (FR-MAC-11)', () => {
   });
 
   it('the screen validation follows the same rule (FR-UI-28)', () => {
-    const input = { hotkey: 'RightMeta', holdThresholdMs: 500, maxRecordingMs: 300_000, language: 'pt', model: 'whisper-large-v3-turbo', pillPosition: 'bottom-center', sounds: true, voiceCommands: false };
+    const input = { hotkey: 'RightMeta', holdThresholdMs: 500, maxRecordingMs: 300_000, language: 'pt', model: 'whisper-large-v3-turbo', pillPosition: 'bottom-center', sounds: true, voiceCommands: false, liveCaption: false };
     assert.equal(validateSettings(input, 'darwin').ok, true);
     assert.deepEqual(validateSettings(input, 'win32'), { ok: false, field: 'hotkey' });
+  });
+});
+
+// TEST-036 (TEST-004 extended) — spec legenda-ao-vivo FR-DICT-57 (D4: off by default).
+describe('config.json liveCaption (legenda-ao-vivo)', () => {
+  const read = (raw: unknown) => {
+    const warnings: string[] = [];
+    return { value: normalizeConfig(raw, (f) => warnings.push(f)).liveCaption, warnings };
+  };
+
+  it('off by default, and a config.json without the field stays off without a warning', () => {
+    assert.equal(DEFAULT_CONFIG.liveCaption, false);
+    assert.deepEqual(read({ version: 1, hotkey: 'RightAlt' }), { value: false, warnings: [] });
+  });
+
+  it('true and false are kept', () => {
+    assert.deepEqual(read({ liveCaption: true }), { value: true, warnings: [] });
+    assert.deepEqual(read({ liveCaption: false }), { value: false, warnings: [] });
+  });
+
+  it('anything but a boolean falls back to off with config_invalid_field liveCaption', () => {
+    for (const value of ['sim', 1, null, {}]) assert.deepEqual(read({ liveCaption: value }), { value: false, warnings: ['liveCaption'] });
   });
 });
 

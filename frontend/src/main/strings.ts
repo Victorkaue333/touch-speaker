@@ -128,8 +128,11 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       pillPosition: 'Posição da pílula',
       sounds: 'Sons',
       voiceCommands: 'Comandos de pontuação',
+      liveCaption: 'Legenda ao vivo',
     },
     voiceCommandsHint: 'Diga "vírgula", "ponto final", "nova linha"… e o sinal entra no lugar da palavra. Só em português.',
+    liveCaptionHint:
+      'Mostra na pílula o que você está falando, nos primeiros 30 segundos. Envia trechos extras do áudio à Groq, com a sua chave.',
     holdThresholdRange: '200 a 1500',
     maxRecordingRange: '10 a 300',
     hotkeyNames: { ...hotkeyNamesFor(platform) },

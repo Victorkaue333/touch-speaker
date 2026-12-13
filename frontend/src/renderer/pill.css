@@ -16,12 +16,27 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+}
+
+/* Live caption on (spec legenda-ao-vivo FR-DICT-54): the window is taller (pill-placement.ts, PILL_HEIGHT_CAPTION) and
+   the pill sticks to its outer edge, 40 px in, so a one-line pill sits where it sits today and the caption grows
+   towards the centre of the screen. */
+body[data-anchor='bottom'] {
+  align-items: flex-end;
+  padding-bottom: 40px;
+}
+
+body[data-anchor='top'] {
+  align-items: flex-start;
+  padding-top: 40px;
 }
 
 .pill {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
   /* One line is 40 px; a long message wraps to two (the window in pill-window.ts has room for it). */
   min-height: 40px;
   min-width: 120px;
@@ -42,6 +57,44 @@ body {
   transition:
     opacity var(--ts-duration-enter) ease-out,
     transform var(--ts-duration-enter) ease-out;
+}
+
+/* The state row: icon, label, hint, timer. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* ---- Live caption (spec legenda-ao-vivo FR-DICT-54, 55): Whisper's text under the row, two lines at most. The box
+   keeps the bottom of the text, so an overflow drops the oldest words, never the newest; main already cut it to
+   ~110 characters with "…" at the start. No animation of height or text. Out of the live region (pill.html). ---- */
+.caption {
+  display: none;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: 2lh;
+  overflow: hidden;
+  color: var(--ts-text);
+  font-size: var(--ts-font-size-sm);
+  font-weight: var(--ts-font-weight-regular);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pill[data-caption='true'] .caption {
+  display: flex;
+}
+
+/* With a caption the timer goes to the right edge, over the wider pill. */
+.pill[data-caption='true'] .label {
+  flex-grow: 1;
+}
+
+/* The previews stopped at 30 s: the last caption stays, dimmed (FR-DICT-39). */
+.pill[data-caption-frozen='true'] .caption {
+  color: var(--ts-text-muted);
 }
 
 /* Leaving keeps the last content on screen while it fades and shrinks, the mirror of the entry. */
@@ -91,7 +144,7 @@ body {
 
 /* ---- Icon area: one visual per state ---- */
 /* "Cancelado" is a notice without the clipboard glyph (pill.ts sets data-cancel), centred in the pill. */
-.pill[data-cancel='true'] {
+.pill[data-cancel='true'] .row {
   justify-content: center;
 }
 

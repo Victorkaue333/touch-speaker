@@ -39,6 +39,11 @@ export interface AppConfig {
    * marks. Off by default, so nobody sees their text change without asking. Additive: version stays 1.
    */
   voiceCommands: boolean;
+  /**
+   * Spec legenda-ao-vivo FR-DICT-57 (Victor, 13/dez/2026, D4): while recording, previews of the transcription on
+   * the pill. Off by default: it sends ~4× the requests and audio to Groq (ADR-14). Additive: version stays 1.
+   */
+  liveCaption: boolean;
 }
 
 export const MAX_RECORDING_MS = 5 * 60 * 1000;
@@ -62,6 +67,7 @@ export function defaultConfig(platform: NodeJS.Platform): AppConfig {
     theme: 'system',
     appearance: { ...DEFAULT_APPEARANCE },
     voiceCommands: false,
+    liveCaption: false,
   };
 }
 
@@ -113,6 +119,7 @@ export function normalizeConfig(raw: unknown, warn: Warn, platform: NodeJS.Platf
   );
   pick('sounds', typeof raw.sounds === 'boolean' ? raw.sounds : undefined, (v) => (config.sounds = v));
   pick('voiceCommands', typeof raw.voiceCommands === 'boolean' ? raw.voiceCommands : undefined, (v) => (config.voiceCommands = v));
+  pick('liveCaption', typeof raw.liveCaption === 'boolean' ? raw.liveCaption : undefined, (v) => (config.liveCaption = v));
   pick('theme', isThemePreference(raw.theme) ? raw.theme : undefined, (v) => (config.theme = v));
 
   if (raw.transcription !== undefined) {

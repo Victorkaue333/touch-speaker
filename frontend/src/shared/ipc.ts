@@ -26,6 +26,8 @@ export const Channel = {
   RecorderStarted: 'recorder:started',
   RecorderResult: 'recorder:result',
   RecorderError: 'recorder:error',
+  /** Spec legenda-ao-vivo FR-DICT-35: each piece of the recorder, while recording with the live caption on. */
+  RecorderChunk: 'recorder:chunk',
   // ---- main ⇄ main window (spec janela-principal §10) ----
   AppGetStrings: 'app:get-strings',
   AppGetStatus: 'app:get-status',
@@ -68,6 +70,18 @@ export interface PillState {
    * aparencia-personalizavel FR-UI-65, FR-UI-67): the pill puts them on its element with the state.
    */
   pillAppearance: PillAppearance;
+  /**
+   * Spec legenda-ao-vivo FR-DICT-41, 54, 56: the live caption, already cut by main (≤ ~110 characters, "…" at the
+   * start). Only in `listening` and `transcribing`; absent → no caption.
+   */
+  caption?: string;
+  /** The previews stopped at 30 s (FR-DICT-39): the caption stays, dimmed. */
+  captionFrozen?: boolean;
+  /**
+   * With the live caption on, the pill window is taller and the pill sticks to its bottom (`bottom-center`) or top
+   * (`top-center`) edge, growing towards the centre of the screen (FR-DICT-54). Absent → centred, as before.
+   */
+  anchor?: 'bottom' | 'top';
 }
 
 export interface RecorderStartPayload {
@@ -75,6 +89,16 @@ export interface RecorderStartPayload {
   deviceId: string | null;
   maxMs: number;
   sounds: boolean;
+  /** Spec legenda-ao-vivo FR-DICT-34: forward each recorder piece through recorder:chunk. */
+  liveCaption: boolean;
+}
+
+/** recorder:chunk — one piece of the MediaRecorder, in order from 0 (FR-DICT-35, FR-DICT-53). */
+export interface RecorderChunkPayload {
+  sessionId: string;
+  seq: number;
+  mimeType: string;
+  data: ArrayBuffer;
 }
 
 export interface SessionRef {
@@ -145,7 +169,10 @@ export type AppearanceResult =
 /** theme:set — main writes config.json `theme` and applies it with nativeTheme.themeSource (FR-UI-40). */
 export type ThemeResult = { ok: true; theme: ThemePreference } | { ok: false; code: 'write_failed'; theme: ThemePreference };
 
-/** The eight config.json fields the Configurações screen edits (FR-UI-26; the eighth, voiceCommands, FR-DICT-30). */
+/**
+ * The nine config.json fields the Configurações screen edits (FR-UI-26; the eighth, voiceCommands, FR-DICT-30; the
+ * ninth, liveCaption, FR-DICT-57).
+ */
 export interface EditableSettings {
   hotkey: HotkeyName;
   /** Integer, 200 to 1500. */
@@ -159,6 +186,8 @@ export interface EditableSettings {
   sounds: boolean;
   /** Spoken punctuation commands (spec pontuacao-por-voz FR-DICT-29). */
   voiceCommands: boolean;
+  /** Live caption on the pill (spec legenda-ao-vivo FR-DICT-57). */
+  liveCaption: boolean;
 }
 
 export const EDITABLE_SETTINGS_KEYS = [
@@ -170,6 +199,7 @@ export const EDITABLE_SETTINGS_KEYS = [
   'pillPosition',
   'sounds',
   'voiceCommands',
+  'liveCaption',
 ] as const satisfies readonly (keyof EditableSettings)[];
 
 export interface LoginItemView {
@@ -257,6 +287,8 @@ export interface MainWindowStrings {
   fieldLabels: Record<keyof EditableSettings, string>;
   /** The line under "Comandos de pontuação" (FR-DICT-30). */
   voiceCommandsHint: string;
+  /** The line under "Legenda ao vivo" (FR-DICT-57). */
+  liveCaptionHint: string;
   holdThresholdRange: string;
   maxRecordingRange: string;
   hotkeyNames: Record<HotkeyName, string>;

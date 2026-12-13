@@ -7,6 +7,7 @@ import {
   type HistoryEntryStatus,
   type PillState,
   type RecorderAutoStop,
+  type RecorderChunkPayload,
   type RecorderErrorPayload,
   type RecorderResultPayload,
   type RecorderStartedPayload,
@@ -17,6 +18,7 @@ import type { ErrorCode } from './errors';
 import type { HistoryPort } from './history/service';
 import type { HotkeyHost, SessionPhase } from './hotkey';
 import type { InsertOutcome } from './insert/inserter';
+import type { ChunkVerdict, LiveCaptionController } from './live-caption';
 import type { LogPort } from './logger';
 import type { Refiner } from './refine';
 import { errorMessage, strings } from './strings';
@@ -58,6 +60,12 @@ export interface SessionDeps {
    * → the text goes to the Refiner as it came and `commands` is 0. If it throws, the original text goes on.
    */
   textCommands?: (text: string) => { text: string; commands: number };
+  /**
+   * Spec legenda-ao-vivo (ADR-14): previews of the transcription on the pill while recording. One instance for the
+   * app (budget and cooldown outlive a dictation). Absent (option off, read at startup — D15) → today's behaviour:
+   * no recorder:chunk, one request per dictation (FR-DICT-36).
+   */
+  liveCaption?: LiveCaptionController;
 }
 
 type State = 'idle' | 'recording' | 'transcribing' | 'inserting';
@@ -81,6 +89,9 @@ export class SessionController implements HotkeyHost {
   private mode: SessionMode = 'hold';
   private inserting = false;
   private nearLimit = false;
+  /** The live caption shown now (FR-DICT-41); kept into "Transcrevendo…" (D8), dropped on any message. */
+  private caption = '';
+  private captionFrozen = false;
   private startedAt = 0;
   private releasedAt = 0;
   private sessionTimers: NodeJS.Timeout[] = [];
@@ -121,14 +132,25 @@ export class SessionController implements HotkeyHost {
     this.state = 'recording';
     this.mode = 'hold';
     this.nearLimit = false;
+    this.caption = '';
+    this.captionFrozen = false;
     this.startedAt = this.now();
     this.deps.onRecordingChange?.(true);
+    const live = this.deps.liveCaption;
+    live?.begin(this.sessionId, (view) => {
+      // Only while recording: an answer that arrives later never changes the pill (FR-DICT-43).
+      if (this.state !== 'recording') return;
+      this.caption = view.caption;
+      this.captionFrozen = view.frozen;
+      this.showListening();
+    });
     this.showListening();
     this.deps.pill.send(Channel.RecorderStart, {
       sessionId: this.sessionId,
       deviceId: config.microphoneDeviceId,
       maxMs: config.maxRecordingMs,
       sounds: config.sounds,
+      liveCaption: live?.enabled() ?? false,
     });
 
     const max = config.maxRecordingMs;
@@ -154,6 +176,7 @@ export class SessionController implements HotkeyHost {
   stop(): void {
     if (this.state !== 'recording') return;
     this.clearSessionTimers();
+    this.deps.liveCaption?.end();
     this.state = 'transcribing';
     this.releasedAt = this.now();
     this.deps.onRecordingChange?.(false);
@@ -174,6 +197,18 @@ export class SessionController implements HotkeyHost {
   }
 
   // ---- Recorder events (from the pill renderer, already validated by main) -----------------------
+
+  /**
+   * A piece of the recording, for the live caption (FR-DICT-35, FR-DICT-53). Another session, or no live caption
+   * → rejected (main logs ipc_rejected). The current session no longer recording (the piece the recorder flushes
+   * on stop) → ignored quietly.
+   */
+  onRecorderChunk(payload: RecorderChunkPayload): ChunkVerdict {
+    const live = this.deps.liveCaption;
+    if (!live || payload.sessionId !== this.sessionId) return 'rejected';
+    if (this.state !== 'recording') return 'ignored';
+    return live.chunk(payload);
+  }
 
   onRecorderStarted(payload: RecorderStartedPayload): void {
     if (payload.sessionId !== this.sessionId) return;
@@ -215,6 +250,8 @@ export class SessionController implements HotkeyHost {
 
       if (result.kind === 'error') {
         this.deps.log.warn('transcribe_failed', { session, code: result.code, transcribe_ms: transcribeMs });
+        // FR-DICT-46: a limit hit by the final suspends the previews too.
+        if (result.code === 'rate_limited') this.deps.liveCaption?.rateLimited(session, result.retryAfterMs);
         this.fail(result.code);
         return;
       }
@@ -287,6 +324,7 @@ export class SessionController implements HotkeyHost {
       this.deps.onRecordingChange?.(false);
     }
     this.clearResultTimer();
+    this.deps.liveCaption?.end();
     this.state = 'idle';
     this.showMessage('notice', strings.nothingHeard, CANCEL_VISIBLE_MS);
   }
@@ -312,12 +350,14 @@ export class SessionController implements HotkeyHost {
     this.clearSessionTimers();
     this.clearResultTimer();
     this.clearMessageTimer();
+    this.deps.liveCaption?.end();
   }
 
   // ---- Helpers ----------------------------------------------------------------------------------
 
   private abortRecording(reason: 'escape' | 'shortcut'): void {
     this.clearSessionTimers();
+    this.deps.liveCaption?.end();
     this.deps.pill.send(Channel.RecorderCancel, { sessionId: this.sessionId });
     this.state = 'idle';
     this.deps.onRecordingChange?.(false);
@@ -332,6 +372,7 @@ export class SessionController implements HotkeyHost {
 
   private fail(code: ErrorCode): void {
     this.clearResultTimer();
+    this.deps.liveCaption?.end();
     this.state = 'idle';
     this.deps.log.warn('session_error', { session: shortId(this.sessionId), code });
     this.showMessage('error', errorMessage(code));
@@ -361,7 +402,17 @@ export class SessionController implements HotkeyHost {
 
   private setPill(partial: Omit<PillState, 'mode' | 'sounds' | 'pillAppearance'>): void {
     const pillAppearance = this.deps.pillAppearance?.() ?? pillAppearanceOf(DEFAULT_APPEARANCE);
-    this.deps.pill.setState({ ...partial, mode: this.mode, sounds: this.deps.config.sounds, pillAppearance });
+    const state: PillState = { ...partial, mode: this.mode, sounds: this.deps.config.sounds, pillAppearance };
+    if (this.deps.liveCaption) {
+      // The window is taller with the option on: the pill sticks to the edge of the screen (FR-DICT-54).
+      state.anchor = this.deps.config.pill.position === 'top-center' ? 'top' : 'bottom';
+      // Only listening and transcribing carry the caption; errors, notices and hidden drop it (FR-DICT-56).
+      if (this.caption && (partial.state === 'listening' || partial.state === 'transcribing')) {
+        state.caption = this.caption;
+        if (this.captionFrozen) state.captionFrozen = true;
+      }
+    }
+    this.deps.pill.setState(state);
   }
 
   private clearSessionTimers(): void {

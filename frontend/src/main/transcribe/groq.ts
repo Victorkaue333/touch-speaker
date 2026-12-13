@@ -1,4 +1,5 @@
-// Groq Whisper adapter (docs/API.md, "Transcrição (Groq)"). Whole recording in one multipart POST (ADR-04).
+// Groq Whisper adapter (docs/API.md, "Transcrição (Groq)"). Whole recording in one multipart POST (ADR-04); the
+// previews of the live caption use the same call with a shorter timeout, no retry and an abort signal (ADR-14).
 import type { ErrorCode } from '../errors';
 import { cleanTranscript, isNoSpeech, type VerboseTranscription } from './filters';
 import type { TranscribeOptions, Transcriber, TranscriptionResult } from './transcriber';
@@ -22,6 +23,12 @@ function fileNameFor(mimeType: string): string {
   if (mimeType.includes('ogg')) return 'audio.ogg';
   if (mimeType.includes('wav')) return 'audio.wav';
   return 'audio.webm';
+}
+
+/** `retry-after` in seconds (the form Groq sends), as ms; anything else → undefined. */
+export function retryAfterMs(header: string | null): number | undefined {
+  if (header === null || !/^\d+(\.\d+)?$/.test(header.trim())) return undefined;
+  return Math.round(Number(header.trim()) * 1000);
 }
 
 function errorForStatus(status: number): ErrorCode {
@@ -49,7 +56,7 @@ export class GroqTranscriber implements Transcriber {
   async transcribe(
     audio: ArrayBuffer,
     mimeType: string,
-    { language, speechEndMs }: TranscribeOptions,
+    { language, speechEndMs, signal, timeoutMs, retry = true, model }: TranscribeOptions,
   ): Promise<TranscriptionResult> {
     const apiKey = this.opts.getApiKey();
     if (!apiKey) return { kind: 'error', code: 'no_api_key' };
@@ -58,7 +65,7 @@ export class GroqTranscriber implements Transcriber {
     for (let attempt = 0; attempt < 2; attempt++) {
       const form = new FormData();
       form.append('file', new Blob([audio], { type: mimeType }), fileNameFor(mimeType));
-      form.append('model', this.opts.model);
+      form.append('model', model ?? this.opts.model);
       form.append('language', language);
       form.append('temperature', '0');
       form.append('response_format', 'verbose_json');
@@ -69,7 +76,9 @@ export class GroqTranscriber implements Transcriber {
           method: 'POST',
           headers: { Authorization: `Bearer ${apiKey}` },
           body: form,
-          signal: AbortSignal.timeout(this.timeoutMs),
+          signal: signal
+            ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs ?? this.timeoutMs)])
+            : AbortSignal.timeout(timeoutMs ?? this.timeoutMs),
         });
       } catch {
         return { kind: 'error', code: 'network_error' };
@@ -88,11 +97,13 @@ export class GroqTranscriber implements Transcriber {
         return { kind: 'text', text, audioSeconds: body.duration ?? 0 };
       }
 
-      if (response.status >= 500 && attempt === 0) {
+      if (response.status >= 500 && attempt === 0 && retry) {
         await new Promise((resolve) => setTimeout(resolve, this.retryDelayMs));
         continue;
       }
-      return { kind: 'error', code: errorForStatus(response.status) };
+      const code = errorForStatus(response.status);
+      const wait = code === 'rate_limited' ? retryAfterMs(response.headers.get('retry-after')) : undefined;
+      return { kind: 'error', code, status: response.status, ...(wait === undefined ? {} : { retryAfterMs: wait }) };
     }
     return { kind: 'error', code: 'provider_error' };
   }

@@ -29,6 +29,7 @@ const SETTINGS = {
   pillPosition: 'bottom-center',
   sounds: true,
   voiceCommands: false,
+  liveCaption: false,
 };
 
 describe('asGroqKeyInput (FR-UI-19, FR-UI-33)', () => {
@@ -63,7 +64,7 @@ describe('asGroqKeyInput (FR-UI-19, FR-UI-33)', () => {
 });
 
 describe('asSettingsInput (FR-UI-33, §10)', () => {
-  it('accepts exactly the eight fields with their types; ranges are checked later', () => {
+  it('accepts exactly the nine fields with their types; ranges are checked later', () => {
     assert.deepEqual(asSettingsInput([SETTINGS]), SETTINGS);
     assert.deepEqual(asSettingsInput([{ ...SETTINGS, holdThresholdMs: 100 }]), { ...SETTINGS, holdThresholdMs: 100 });
   });
@@ -72,11 +73,16 @@ describe('asSettingsInput (FR-UI-33, §10)', () => {
     const { sounds: _sounds, ...missing } = SETTINGS;
     // pontuacao-por-voz crit. 16: the seven keys of an older screen (no voiceCommands) are dropped too.
     const { voiceCommands: _voiceCommands, ...seven } = SETTINGS;
+    // legenda-ao-vivo (TEST-035): the eight keys of the screen before it (no liveCaption) are dropped too.
+    const { liveCaption: _liveCaption, ...eight } = SETTINGS;
     for (const payload of [
       missing,
       seven,
       { ...SETTINGS, voiceCommands: 'true' },
       { ...SETTINGS, voiceCommands: 1 },
+      eight,
+      { ...SETTINGS, liveCaption: 'true' },
+      { ...SETTINGS, liveCaption: null },
       { ...SETTINGS, extra: 1 },
       { ...SETTINGS, retentionDays: 30 },
       { ...SETTINGS, history: { retentionDays: 30 } },
@@ -93,7 +99,7 @@ describe('asSettingsInput (FR-UI-33, §10)', () => {
     assert.equal(asSettingsInput([SETTINGS, SETTINGS]), null);
   });
 
-  it('the eight keys are the ones of the contract', () => {
+  it('the nine keys are the ones of the contract', () => {
     assert.deepEqual([...EDITABLE_SETTINGS_KEYS].sort(), Object.keys(SETTINGS).sort());
   });
 });

@@ -27,6 +27,7 @@ const VALID: EditableSettings = {
   pillPosition: 'top-center',
   sounds: false,
   voiceCommands: true,
+  liveCaption: true,
 };
 
 describe('validateSettings — the rules of normalizeConfig (FR-UI-28)', () => {
@@ -62,7 +63,7 @@ describe('validateSettings — the rules of normalizeConfig (FR-UI-28)', () => {
 });
 
 describe('mergeSettings (FR-UI-29)', () => {
-  it('changes only the eight fields and keeps everything else', () => {
+  it('changes only the nine fields and keeps everything else', () => {
     const raw = {
       version: 1,
       hotkey: 'RightCtrl',
@@ -83,6 +84,7 @@ describe('mergeSettings (FR-UI-29)', () => {
       pill: { position: 'top-center', other: 1 },
       sounds: false,
       voiceCommands: true,
+      liveCaption: true,
       history: { retentionDays: 7 },
       x: 1,
     });
@@ -165,6 +167,19 @@ describe('SettingsStore and the config.json queue (FR-UI-26…31)', () => {
   });
 
   // pontuacao-por-voz FR-DICT-30, crit. 16: the switch is stored, read back, and asks for a restart (D9).
+  // legenda-ao-vivo FR-DICT-57, crit. 19 (D15): the switch is stored, read back, and asks for a restart.
+  it('liveCaption is saved alone, read back, and leaves a restart pending', async () => {
+    write({ ...DEFAULT_CONFIG, x: 1 });
+    const s = store();
+    const outcome = await s.save({ ...toEditable(inUse()), liveCaption: true });
+    assert.deepEqual(outcome.kind === 'saved' ? outcome.fields : null, ['liveCaption']);
+    assert.deepEqual(outcome.result, { ok: true, restartPending: true });
+    assert.equal(readJson().liveCaption, true);
+    assert.equal(readJson().x, 1);
+    assert.equal(s.read().values.liveCaption, true);
+    assert.equal(s.read().restartPending, true);
+  });
+
   it('voiceCommands is saved alone, read back, and leaves a restart pending', async () => {
     write({ ...DEFAULT_CONFIG, x: 1 });
     const s = store();

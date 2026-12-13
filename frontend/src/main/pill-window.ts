@@ -4,19 +4,21 @@
 import { BrowserWindow, screen } from 'electron';
 import * as path from 'node:path';
 import { Channel, type PillState } from '../shared/ipc';
-import { PILL_HEIGHT, PILL_WIDTH, pillBounds, type Rect } from './pill-placement';
+import { PILL_HEIGHT, PILL_HEIGHT_CAPTION, PILL_WIDTH, pillBounds, type Rect } from './pill-placement';
 
 const HIDE_AFTER_FADE_MS = 200;
 
 export class PillWindow {
   readonly win: BrowserWindow;
   private hideTimer: NodeJS.Timeout | null = null;
+  private readonly height: number;
 
   /**
    * `overFullScreen` (macOS — spec distribuicao-windows-macos FR-MAC-13): the pill is an NSPanel that also shows
    * on every Space and over full-screen apps, still without focus. To be confirmed on a real Mac (T4).
    * `foregroundWindowRect` (Windows only): the rect, in physical screen pixels, of the window in
    * focus, or null. Absent (macOS) or null → the pill goes to the display under the mouse.
+   * `liveCaption` (spec legenda-ao-vivo FR-DICT-54): a taller window, with room for two caption lines.
    */
   constructor(
     distDir: string,
@@ -24,11 +26,13 @@ export class PillWindow {
     allowDevTools: boolean,
     overFullScreen = false,
     private readonly foregroundWindowRect: (() => Rect | null) | null = null,
+    liveCaption = false,
   ) {
+    this.height = liveCaption ? PILL_HEIGHT_CAPTION : PILL_HEIGHT;
     this.win = new BrowserWindow({
       ...(overFullScreen ? { type: 'panel' } : {}),
       width: PILL_WIDTH,
-      height: PILL_HEIGHT,
+      height: this.height,
       show: false,
       frame: false,
       transparent: true,
@@ -106,6 +110,7 @@ export class PillWindow {
         cursorArea: () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea,
       },
       this.position,
+      this.height,
     );
     this.win.setBounds(bounds);
   }

@@ -14,6 +14,11 @@ interface PillState {
   sounds: boolean;
   /** Background in use and effective meter colour (aparencia-personalizavel FR-UI-65); tokens.css paints them. */
   pillAppearance: { background: string; meter: string };
+  /** Live caption, already cut by main (legenda-ao-vivo FR-DICT-54); only in listening and transcribing. */
+  caption?: string;
+  captionFrozen?: boolean;
+  /** With the live caption on, the edge of the (taller) window the pill sticks to. */
+  anchor?: 'bottom' | 'top';
 }
 
 interface RecorderStartPayload {
@@ -21,6 +26,7 @@ interface RecorderStartPayload {
   deviceId: string | null;
   maxMs: number;
   sounds: boolean;
+  liveCaption: boolean;
 }
 
 interface TouchSpeakerPillApi {
@@ -38,6 +44,7 @@ interface TouchSpeakerPillApi {
     autoStop?: RecorderAutoStop;
   }): void;
   error(payload: { sessionId: string; code: RecorderErrorCode; detail?: string }): void;
+  chunk(payload: { sessionId: string; seq: number; mimeType: string; data: ArrayBuffer }): void;
 }
 
 interface Window {

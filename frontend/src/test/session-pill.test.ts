@@ -143,10 +143,19 @@ describe('the colours of the pill in pill:state (FR-UI-65)', () => {
     session.shutdown();
   });
 
-  it('the preload of the pill gets no new channel: the colours ride on pill:state', () => {
+  it('the colours ride on pill:state: the only channel added to the pill since is recorder:chunk (legenda-ao-vivo)', () => {
     const preload = readFileSync(path.join(__dirname, '..', '..', 'src', 'preload', 'pill.ts'), 'utf8');
     const channels = [...preload.matchAll(/'([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]).sort();
-    assert.deepEqual(channels, ['pill:state', 'recorder:cancel', 'recorder:error', 'recorder:result', 'recorder:start', 'recorder:started', 'recorder:stop']);
+    assert.deepEqual(channels, [
+      'pill:state',
+      'recorder:cancel',
+      'recorder:chunk',
+      'recorder:error',
+      'recorder:result',
+      'recorder:start',
+      'recorder:started',
+      'recorder:stop',
+    ]);
     const pill = readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', 'pill.ts'), 'utf8');
     assert.match(pill, /pillEl\.dataset\.pillBg = state\.pillAppearance\.background;\s+pillEl\.dataset\.pillMeter = state\.pillAppearance\.meter;\s+pillEl\.dataset\.state = state\.state;/);
   });
@@ -164,3 +173,38 @@ describe('the colours of the pill in pill:state (FR-UI-65)', () => {
     assert.match(src('pill.css').match(/\.dot \{([^}]*)\}/)?.[1] ?? '', /background: var\(--ts-recording\)/);
   });
 });
+
+// TEST-037 — spec legenda-ao-vivo FR-DICT-55 (criterion 17): the caption is out of the live region, painted only with
+// the two text tokens that tokens.test.ts already checks at ≥ 4.5:1 on the four pill backgrounds, and never animated.
+describe('the live caption on the pill (TEST-037)', () => {
+  const src = (name: string) => readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', name), 'utf8');
+
+  it('the live region is the state row only; the caption sits outside it', () => {
+    const html = src('pill.html');
+    assert.match(html, /<div id="pill" class="pill" data-state="hidden">/);
+    const live = html.match(/<div class="row" role="status" aria-live="polite">([\s\S]*?)\n {6}<\/div>/)?.[1] ?? '';
+    assert.ok(live.includes('id="label"') && live.includes('id="timer"'), 'the row keeps label, hint and timer');
+    assert.ok(!live.includes('caption'), 'the caption is not inside the live region');
+    assert.equal((html.match(/aria-live/g) ?? []).length, 1);
+    assert.match(html, /<div class="caption"><span id="caption"><\/span><\/div>/);
+  });
+
+  it('the caption uses --ts-text, dimmed --ts-text-muted, and no motion', () => {
+    const css = src('pill.css');
+    const rules = [...css.matchAll(/([^{}]*\.caption[^{}]*)\{([^}]*)\}/g)];
+    assert.ok(rules.length >= 3);
+    for (const [, , body] of rules) {
+      for (const color of body?.match(/(?<!-)color:\s*([^;]+);/g) ?? []) assert.match(color, /var\(--ts-text(-muted)?\)/);
+      assert.doesNotMatch(body ?? '', /transition|animation/);
+    }
+    assert.match(css, /\.pill\[data-caption-frozen='true'\] \.caption \{\s*color: var\(--ts-text-muted\);/);
+    assert.match(css, /\.caption \{[^}]*justify-content: flex-end;[^}]*max-height: 2lh;[^}]*overflow: hidden;/);
+  });
+
+  it('pill.ts replaces the caption whole, from pill:state, and stops forwarding pieces on stop and cancel', () => {
+    const pill = src('pill.ts');
+    assert.match(pill, /captionEl\.textContent = caption;/);
+    assert.equal((pill.match(/rec\.liveCaption = false;/g) ?? []).length, 3, 'finishRecording, cancel and a failed read');
+  });
+});
+
