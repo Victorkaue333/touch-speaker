@@ -1,6 +1,6 @@
 # ARCHITECTURE — Touch Speaker
 
-> Última atualização: 10/dez/2026 · Mantenedor: Victor Alves
+> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
 
 ## Visão geral
 
@@ -20,6 +20,7 @@ flowchart TD
       ses["SessionController<br/>dono único do estado"]
       tr["Transcriber<br/>GroqTranscriber + filtros anti-lixo"]
       vc["applyVoiceCommands<br/>comandos de pontuação, se ligado e pt"]
+      lc["LiveCaptionController<br/>prévias da legenda ao vivo, se ligada"]
       ref["Refiner<br/>IdentityRefiner na Fase 1"]
       ins["TextInserter"]
       mw["MainWindow + handlers do IPC da janela<br/>main-window.ts, main-window-ipc.ts, index.ts"]
@@ -51,13 +52,15 @@ flowchart TD
 
   kbd --> hook --> hot --> ses
   ses -->|"IPC: recorder:start, recorder:stop, recorder:cancel, pill:state"| rec
-  rec -->|"IPC: recorder:started, recorder:result, recorder:error"| ses
+  rec -->|"IPC: recorder:started, recorder:result, recorder:error, recorder:chunk"| ses
   rec --- ui
   mic --> rec
   ses --> tr
   tr -->|"lê a chave a cada chamada"| cred
   tr -->|"HTTPS: POST multipart"| groq
   ses -->|"se ligado e pt"| vc
+  ses -->|"pedaços, se ligada"| lc
+  lc -->|"prévia: timeout 4 s, sem retry"| tr
   ses --> ref
   ses --> ins
   ins -->|"clipboard + Ctrl+V via SendInput, koffi para user32.dll"| target
@@ -117,14 +120,15 @@ O fluxo principal, de ponta a ponta: a pessoa está num campo de texto em qualqu
 | `SessionController` | main | `main/session.ts` | Máquina de estados da sessão de ditado (`idle → recording → transcribing → inserting → idle`; erro e aviso como mensagem na pílula). Um único dono do estado. Depois do `dictation_done` (ou do `session_exception` com texto), entrega a entrada à `HistoryPort` opcional (TEST-014) |
 | `Recorder` | renderer (pílula) | `renderer/pill.ts` | Abre o microfone no `start`, grava `audio/webm;codecs=opus`, mede nível, fecha o microfone no `stop` e devolve o áudio por IPC |
 | `Transcriber` | main | `main/transcribe/` | Interface com um adapter por provedor. Fase 1: `GroqTranscriber`, que lê a chave a cada chamada (`getApiKey`). Aplica os filtros anti-lixo (FR-DICT-08) |
+| `LiveCaptionController` | main | `main/live-caption.ts` | Desde 13/dez/2026 (spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), ADR-14): lógica pura, sem `electron`, com relógio e `Transcriber` injetados. Uma instância no app, criada só com `liveCaption` ligado: guarda em memória os pedaços do `recorder:chunk` do ditado em curso, pede uma prévia a cada 3 s de áudio (uma em voo, até 30 s, dentro do teto local de 10/min, 3.600 s/h e 14.400 s/dia) pelo mesmo `Transcriber` com `signal`, `timeoutMs` 4 s, `retry: false` e `model` turbo, filtra e devolve a legenda ao `SessionController`. Resfriamento no `429`, desliga no `400` e em duas falhas seguidas. O `SessionController` continua o dono do estado: chama `begin`/`end`, repassa os pedaços e põe a legenda no `pill:state` (TEST-032, TEST-033) |
 | `applyVoiceCommands` | main | `main/voice-commands.ts` | Desde 13/dez/2026 (spec [`pontuacao-por-voz`](spec/features/pontuacao-por-voz.md), BR-020): função pura, sem estado e sem `electron`, que troca os comandos falados em pt-BR ("vírgula", "ponto final", "nova linha"…) pelos sinais, por regras fixas. O `SessionController` a chama entre a transcrição e o `Refiner`, pela dependência opcional `textCommands`, ligada pelo `index.ts` só com `voiceCommands` e `language` `pt` (`voiceCommandsFor`); se ela lançar, o ditado segue com o texto do Whisper (FR-DICT-27). O `Refiner` continua identidade (ADR-05 intocada) |
 | `Refiner` | main | `main/refine.ts` | Interface com implementação "identidade" na Fase 1 (`refine(text) => text`). Ponto de entrada da limpeza por IA na Fase 2 |
 | `TextInserter` | main | `main/insert/` | Backup do clipboard → escreve texto → Ctrl+V via `SendInput` → restaura clipboard. Detecta falha e aciona o fallback (FR-DICT-10) |
-| `PillWindow` | main | `main/pill-window.ts` | Cria a janela da pílula (460 × 120 px desde 10/dez/2026 — folga para a sombra e para a mensagem em duas linhas; antes 420 × 72 —, nunca focável, ignora o mouse), posiciona na tela da janela em foco (Windows, `foregroundWindowRect` de `main/insert/win32.ts`; sem ela, e no macOS, na tela do cursor) com o centro da pílula a 60 px da borda e dentro da área de trabalho (`main/pill-placement.ts`, lógica pura) e repassa o `pill:state` |
+| `PillWindow` | main | `main/pill-window.ts` | Cria a janela da pílula (460 × 120 px desde 10/dez/2026, 460 × 160 com a legenda ao vivo ligada desde 13/dez/2026 — folga para a sombra e para a mensagem em duas linhas; antes 420 × 72 —, nunca focável, ignora o mouse), posiciona na tela da janela em foco (Windows, `foregroundWindowRect` de `main/insert/win32.ts`; sem ela, e no macOS, na tela do cursor) com o centro da pílula a 60 px da borda e dentro da área de trabalho (`main/pill-placement.ts`, lógica pura) e repassa o `pill:state` |
 | `MainWindow` | main | `main/main-window.ts` | Cria a janela principal sob demanda (960 × 640, mínimo 760 × 520), mostra/restaura/foca, destrói ao fechar, segue o `nativeTheme.themeSource` (o sistema por padrão), encaminha o console ao log **sem** a mensagem, confere o remetente do IPC (`isSender`) e repassa `app:status` e `history:changed` (`send`) |
 | Validadores do IPC da janela | main | `main/main-window-ipc.ts` | `asGroqKeyInput`, `asSettingsInput`, `asLoginItemInput`, `asThemeInput`, `isEmptyPayload`, `isPlainRecord` e a checagem de remetente `isMainWindowSender` / `isPageUrl`; lógica pura, sem `electron` (TEST-009, TEST-018) |
 | `CredentialStore` | main | `main/credentials.ts` | Carrega, salva, remove e guarda em memória a chave da Groq; estado `stored` / `env` / `none` / `unreadable`; arquivo `groq-key.bin` cifrado, gravado de forma atômica. Cifra e disco entram por porta (`CipherPort`, `FilePort`), sem `electron` (TEST-007) |
-| `SettingsStore` | main | `main/settings.ts` | Lê o `config.json` do disco para Configurações sem aviso, valida a entrada com as regras do `normalizeConfig`, mescla só os oito campos editáveis (sete até 12/dez/2026; mais `voiceCommands`), calcula o reinício pendente e decide a abertura da primeira execução (`shouldOpenOnFirstRun`); sem `electron` (TEST-008) |
+| `SettingsStore` | main | `main/settings.ts` | Lê o `config.json` do disco para Configurações sem aviso, valida a entrada com as regras do `normalizeConfig`, mescla só os nove campos editáveis (sete até 12/dez/2026; mais `voiceCommands` e, desde 13/dez/2026, `liveCaption`), calcula o reinício pendente e decide a abertura da primeira execução (`shouldOpenOnFirstRun`); sem `electron` (TEST-008) |
 | `ConfigWriter` | main | `main/config.ts` | Fila única de gravação do `config.json`: cada gravação relê o arquivo, troca só os seus campos e grava de forma atômica, uma de cada vez; JSON inválido nunca é sobrescrito. Três gravadores: as preferências (`mergeSettings`), a retenção (`withRetention`, só `history.retentionDays`) e o tema (`withTheme`, só `theme`) |
 | `HistoryService` · `openHistory` | main | `main/history/service.ts` | `openHistory` abre o banco, aplica as migrations, purga com a retenção em uso e registra `history_ready` ou `history_unavailable`. O `HistoryService` é a `HistoryPort` da sessão (`save` nunca lança) e responde os `history:*`: lista com rótulos prontos, copiar (o main escreve o clipboard), apagar, apagar tudo, ler e gravar a retenção (pela fila do `config.json`, com purga na hora) e o resumo do Início. Retenção em uso e `unsavedCount` em memória. Clipboard, aviso à janela e fila entram por injeção, sem `electron` (TEST-017) |
 | `HistoryStore` | main | `main/history/store.ts` | A implementação SQLite (`openSqliteHistory`): uma conexão, WAL, `secure_delete`, gravação com purga na mesma transação, lista paginada por cursor, busca com `ts_normalize`, apagar com checkpoint, "Apagar tudo" com `VACUUM`. Carrega o `node:sqlite` só ao abrir. Com `migrations.ts`, o único que toca o driver (TEST-015, SQLite real em pasta temporária) |
@@ -170,6 +174,16 @@ Usuário        uiohook     Hotkey      Session      Pílula/Recorder     Groq  
   │             │           │            │ idle            │ esconde     │ restaura    │
 ```
 
+Com a legenda ao vivo ligada (desde 13/dez/2026, spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md) §8), o mesmo caminho ganha um ramo lateral enquanto grava; o caminho do final não muda:
+
+```text
+recorder:start { liveCaption: true } → pílula grava em pedaços de 1 s
+  → recorder:chunk (seq 0, 1, 2…) → index.ts (remetente + asRecorderChunk) → SessionController → LiveCaptionController
+  → a cada 3 s de áudio, se cabe no teto e nada em voo: Transcriber (pedaços 0…n, turbo, 4 s, sem retry) → filtros
+  → pill:state listening { caption } → pílula mostra a legenda (até 30 s; depois congela)
+solta a tecla → LiveCaptionController.end (aborta a prévia, descarta os pedaços) → recorder:stop → final como acima
+```
+
 Depois da inserção, a gravação no histórico (FLOW-008; spec [`historico`](spec/features/historico.md) §8, §11). Ela vem sempre **depois** da linha do log que fecha o ditado, e nenhuma falha dela muda o ditado:
 
 ```text
@@ -187,7 +201,7 @@ E na abertura (FLOW-009; spec [`historico-dados-v1`](spec/features/historico-dad
 
 ### Fronteiras e direção de dependência
 
-- **Lógica pura, sem `electron`:** `main/hotkey.ts`, `main/transcribe/filters.ts`, `main/config.ts`, `main/transcribe/groq.ts` (com `fetch` injetável), `main/icon-bitmap.ts`, `main/credentials.ts`, `main/settings.ts`, `main/main-window-ipc.ts`, `main/atomic-file.ts`, `main/login-item.ts`, `main/theme-setting.ts`, `main/appearance-setting.ts`, `shared/theme.ts`, `shared/appearance.ts` e todo o `main/history/` — `paths.ts`, `retention.ts`, `format.ts`, `search.ts`, `ipc.ts` e `service.ts` sem driver; `store.ts` e `migrations.ts` só com o `node:sqlite`, que é do Node, não do Electron. Cifra, disco, `app`, clipboard, relógio, fuso e o `nativeTheme` entram por porta ou injeção (`CipherPort`, `FilePort`, `LoginItemApp`, `HistoryServiceDeps`, `ThemeSettingDeps`). Por isso os testes rodam em `node:test` sem abrir o Electron (TEST-001 a TEST-019; o banco com SQLite real em pasta temporária ou `:memory:`). No main, só `main-window.ts`, `tray.ts`, `icon.ts`, `pill-window.ts`, `insert/inserter.ts` e `index.ts` importam o `electron`.
+- **Lógica pura, sem `electron`:** `main/hotkey.ts`, `main/transcribe/filters.ts`, `main/config.ts`, `main/transcribe/groq.ts` (com `fetch` injetável), `main/icon-bitmap.ts`, `main/credentials.ts`, `main/settings.ts`, `main/main-window-ipc.ts`, `main/atomic-file.ts`, `main/login-item.ts`, `main/theme-setting.ts`, `main/appearance-setting.ts`, `main/live-caption.ts`, `shared/theme.ts`, `shared/appearance.ts` e todo o `main/history/` — `paths.ts`, `retention.ts`, `format.ts`, `search.ts`, `ipc.ts` e `service.ts` sem driver; `store.ts` e `migrations.ts` só com o `node:sqlite`, que é do Node, não do Electron. Cifra, disco, `app`, clipboard, relógio, fuso e o `nativeTheme` entram por porta ou injeção (`CipherPort`, `FilePort`, `LoginItemApp`, `HistoryServiceDeps`, `ThemeSettingDeps`). Por isso os testes rodam em `node:test` sem abrir o Electron (TEST-001 a TEST-019; o banco com SQLite real em pasta temporária ou `:memory:`). No main, só `main-window.ts`, `tray.ts`, `icon.ts`, `pill-window.ts`, `insert/inserter.ts` e `index.ts` importam o `electron`.
 - **`main/index.ts` monta tudo:** cria os componentes e os liga por portas. O `HotkeyController` só conhece a interface `HotkeyHost`; o `SessionController` fala com a pílula, o inserter, o transcriber, o refiner e o histórico por `PillPort`, `InserterPort`, `Transcriber`, `Refiner` e `HistoryPort` (`main/session.ts:24-48`). O `ConfigWriter`, o `ThemeSetting`, o `CredentialStore`, a `MainWindow`, o `SettingsStore`, o `LoginItem` e o `HistoryService` são montados no mesmo lugar (`main/index.ts:120-199`).
 - **Um dono de estado:** só o `SessionController` muda o estado da sessão; os outros componentes recebem ordens ou devolvem resultado. A janela principal não comanda a sessão: o `AppStatus` que ela recebe é montado no main a partir do `CredentialStore`, do resultado do hook, do `onRecordingChange` e do tema em uso (`main/index.ts:206-220`), e os canais dela não levam `sessionId` — o remetente é conferido pela identidade do `webContents`. O histórico não é estado da sessão: a sessão só entrega a entrada pronta, e o `HistoryService` cuida do resto.
 - **Provedores atrás de interface:** transcrição (`Transcriber`) e limpeza (`Refiner`) trocam de implementação sem mexer no fluxo (C5). O banco fica atrás de `HistoryStore`: trocar o driver é reescrever `store.ts` e `migrations.ts` (ADR-09).
@@ -210,6 +224,7 @@ Texto completo, com contexto, consequências e implementação, em [`DECISIONS.m
 | ADR-08 | Chave da Groq no `safeStorage` do Electron (`groq-key.bin`), com o `.env` só como reserva de desenvolvimento | [DECISIONS.md](DECISIONS.md#adr-08--chave-da-groq-no-safestorage-do-electron-com-o-env-só-como-reserva-de-desenvolvimento) |
 | ADR-09 | Histórico num SQLite local (`%LOCALAPPDATA%`) pelo `node:sqlite` embutido no Electron, sem dependência nova; migrations em `database/local/` | [DECISIONS.md](DECISIONS.md#adr-09--sqlite-local-pelo-nodesqlite-embutido-para-o-histórico-de-ditados) |
 | ADR-12 | Fonte Inter embutida no app | [DECISIONS.md](DECISIONS.md#adr-12--fonte-inter-embutida-no-app) |
+| ADR-14 | Legenda ao vivo por prévias HTTP na Groq (só com a opção ligada), complementando a ADR-04; o texto inserido continua o do final | [DECISIONS.md](DECISIONS.md#adr-14--prévia-da-transcrição-durante-a-fala-legenda-ao-vivo) |
 
 ### Evolução por fase
 
@@ -286,6 +301,7 @@ frontend/
       icon-bitmap.ts        pixels do ícone desenhados em código, sem electron (testado)
       refine.ts             Refiner (identidade na Fase 1)
       voice-commands.ts     comandos de pontuação falados, antes do Refiner (puro, testado)
+      live-caption.ts       LiveCaptionController: prévias da legenda ao vivo (puro, testado)
       transcribe/           transcriber.ts (interface) · groq.ts · filters.ts (anti-lixo)
       insert/               inserter.ts (clipboard + Ctrl+V + restauração) · win32.ts (koffi)
     preload/pill.ts         contextBridge com a API mínima da pílula (window.touchSpeaker)
@@ -320,7 +336,7 @@ A milestone aberta é a M2 — doc-pai em [`milestones/M2-app-com-interface.md`]
 
 ## Integração
 
-Na Fase 1 a única integração externa é a **Groq Cloud**, para a transcrição (`whisper-large-v3-turbo`): o processo main faz um `POST` multipart por ditado, com a chave do próprio usuário — hoje vinda do `CredentialStore` (`groq-key.bin` ou, em desenvolvimento, `.env`). A integração — papéis, fluxos, garantias, limites e riscos — está em [`INTEGRATION.md`](INTEGRATION.md), e o contrato campo a campo em [`API.md`](API.md#transcrição-groq). O IPC main ⇄ pílula e o IPC main ⇄ janela principal são contratos internos do app, também em [`API.md`](API.md#contratos).
+Na Fase 1 a única integração externa é a **Groq Cloud**, para a transcrição (`whisper-large-v3-turbo`): o processo main faz um `POST` multipart por ditado (com a legenda ao vivo ligada, mais até 9 prévias nos primeiros 30 s — ADR-14), com a chave do próprio usuário — hoje vinda do `CredentialStore` (`groq-key.bin` ou, em desenvolvimento, `.env`). A integração — papéis, fluxos, garantias, limites e riscos — está em [`INTEGRATION.md`](INTEGRATION.md), e o contrato campo a campo em [`API.md`](API.md#transcrição-groq). O IPC main ⇄ pílula e o IPC main ⇄ janela principal são contratos internos do app, também em [`API.md`](API.md#contratos).
 
 | Serviço | Uso | Fase | Contrato |
 | --- | --- | --- | --- |

@@ -63,14 +63,14 @@ Não se aplica na Fase 1: é um app local de um único usuário, sem contas nem 
 
 `[PRECISA ESCLARECER: confirmar no console da Groq os limites atuais do plano gratuito (PEND-004)]`
 
-Ao bater no limite, a Groq responde `429` e o app mostra `rate_limited` **sem nova tentativa** (`groq.ts:30`, `:85-89`); o cabeçalho `retry-after` não é lido.
+Ao bater no limite, a Groq responde `429` e o app mostra `rate_limited` **sem nova tentativa** (`groq.ts:30`, `:85-89`). Desde 13/dez/2026 (spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), FR-DICT-46, ADR-14) o cabeçalho `retry-after` é lido **só no `429`** (`retryAfterMs`, `groq.ts:29`) e vai no resultado de erro (`retryAfterMs`, junto do `status`): a legenda ao vivo o usa para suspender as prévias; o ditado final continua sem nova tentativa.
 
 **Limites locais (FATO):**
 
 - áudio de até **25 MB** por gravação, conferido duas vezes: na entrada do IPC (`MAX_AUDIO_BYTES`, `src/main/index.ts:48`, `:99`) e antes do upload (`MAX_UPLOAD_BYTES`, `groq.ts:7`, `:52`);
 - gravação de até **5 min** (`maxRecordingMs`, padrão 300 000 ms), com aviso 30 s antes do fim (BR-011, `src/main/session.ts:115-125`);
 - **uma sessão por vez**: com uma sessão em andamento, o `start` não abre outra (BR-014, `session.ts:92`);
-- **uma requisição por ditado**, mais no máximo uma nova tentativa em `5xx`.
+- **uma requisição final por ditado**, mais no máximo uma nova tentativa em `5xx`; com a legenda ao vivo ligada (`liveCaption`, desligada por padrão), mais **até 9 prévias** nos primeiros 30 s, sem nova tentativa, com teto local de 10 por minuto e de 3.600 s de áudio por hora e 14.400 s por dia — metade dos limites publicados (`LIVE_CAPTION`, `src/main/live-caption.ts:14`; ADR-14).
 
 ## Endpoints
 
@@ -80,7 +80,7 @@ Legenda de acesso: **main** = só o processo main · **pílula** = só a janela 
 
 | Método | Rota | Acesso | Descrição |
 | --- | --- | --- | --- |
-| `POST` | `https://api.groq.com/openai/v1/audio/transcriptions` | main, `Authorization: Bearer` | Transcreve a gravação inteira de um ditado; API compatível com a da OpenAI — [contrato](#transcrição-groq) |
+| `POST` | `https://api.groq.com/openai/v1/audio/transcriptions` | main, `Authorization: Bearer` | Transcreve a gravação inteira de um ditado; API compatível com a da OpenAI — [contrato](#transcrição-groq). Com a legenda ao vivo ligada, a mesma rota recebe também as prévias (o áudio gravado até ali) — [Prévias da legenda ao vivo](#prévias-da-legenda-ao-vivo) |
 
 ### IPC main → pílula
 
@@ -102,6 +102,7 @@ Enviados pela pílula com `ipcRenderer.send`, pelas funções do preload (`src/p
 | `recorder:started` | pílula | microfone aberto e `MediaRecorder` gravando | [`recorder:started`](#recorderstarted) |
 | `recorder:result` | pílula | depois do `stop`, com o áudio completo | [`recorder:result`](#recorderresult) |
 | `recorder:error` | pílula | falha ao abrir o microfone ou ao gravar | [`recorder:error`](#recordererror) |
+| `recorder:chunk` | pílula | só com a legenda ao vivo ligada: cada pedaço de 1 s do `MediaRecorder`, em ordem, enquanto grava (desde 13/dez/2026) | [`recorder:chunk`](#recorderchunk) |
 
 ### IPC main ⇄ janela principal
 
@@ -113,7 +114,7 @@ Canais da [spec `janela-principal`](spec/features/janela-principal.md#10-contrat
 | `app:get-status` | janela → main (`invoke`) | nenhum → `AppStatus` | janela; nenhum argumento |
 | `app:status` | main → janela (`send`) | `AppStatus` | só o main envia: quando a chave muda (salvar ou remover) e quando a gravação começa ou termina; só se a janela existir (`src/main/index.ts:221`, `:236-240`, `:297-300`; `src/main/main-window.ts:73-75`). Trocar o tema não reenvia o `app:status`: a janela que pediu já está no tema novo |
 | `settings:get` | janela → main (`invoke`) | nenhum → `SettingsView` | janela; nenhum argumento |
-| `settings:save` | janela → main (`invoke`) | `EditableSettings` → `SettingsResult` | janela; objeto simples com **exatamente** as 8 chaves (`voiceCommands` booleano desde 13/dez/2026, spec `pontuacao-por-voz` FR-DICT-30; um payload com as 7 de antes é recusado), nos tipos certos, strings de até 64 caracteres (senão `ipc_rejected`); valor fora da faixa → `invalid_field` |
+| `settings:save` | janela → main (`invoke`) | `EditableSettings` → `SettingsResult` | janela; objeto simples com **exatamente** as 9 chaves (`voiceCommands` booleano desde 13/dez/2026, spec `pontuacao-por-voz` FR-DICT-30; `liveCaption` booleano desde 13/dez/2026, spec `legenda-ao-vivo` FR-DICT-57; um payload com as 8 de antes é recusado), nos tipos certos, strings de até 64 caracteres (senão `ipc_rejected`); valor fora da faixa → `invalid_field` |
 | `groq-key:set` | janela → main (`invoke`) | `{ key: string }` → `GroqKeyResult` | janela; só `key`, string (senão `ipc_rejected`); depois de aparar as pontas, 1 a 512 caracteres, sem espaço (`\s`) nem caractere de controle (`\p{Cc}`) no meio (senão `invalid_format`) |
 | `groq-key:remove` | janela → main (`invoke`) | nenhum → `GroqKeyResult` | janela; nenhum argumento |
 | `login-item:set` | janela → main (`invoke`) | `{ enabled: boolean }` → `LoginItemResult` | janela; só `enabled`, booleano (senão `ipc_rejected`); app não empacotado → `unavailable` sem tocar no sistema |
@@ -147,10 +148,10 @@ Os canais `history:*` passam pela mesma checagem de remetente dos outros (`handl
 
 Três tipos de contrato: o HTTP com a Groq (primeira subseção), o IPC entre o main e a pílula (de [`recorder:start`](#recorderstart) à [API do preload da pílula](#api-do-preload-windowtouchspeaker)) e o IPC entre o main e a janela principal (de [Janela principal — remetente, tipos e efeitos](#janela-principal--remetente-tipos-e-efeitos) à [API do preload da janela](#api-do-preload-windowtouchspeakerapp), com o [histórico](#histórico-history) e o [tema](#tema-themeset) no meio). Há dois renderers: a pílula e, desde a spec `janela-principal`, a janela principal. A pílula continua a **única que grava**, porque `getUserMedia` só existe no renderer e a permissão de mídia é só dela (`src/main/pill-window.ts:1-3`). Regras do IPC da pílula, válidas para os canais `recorder:*` e `pill:state`:
 
-- O preload expõe **só** as sete funções de `window.touchSpeaker` por `contextBridge` (`src/preload/pill.ts:22-30`). Nada de `ipcRenderer` genérico exposto, nem os canais da janela principal.
+- O preload expõe **só** as oito funções de `window.touchSpeaker` (`chunk` desde 13/dez/2026) por `contextBridge` (`src/preload/pill.ts:22-30`). Nada de `ipcRenderer` genérico exposto, nem os canais da janela principal.
 - Os nomes de canal vivem em `Channel` (`src/shared/ipc.ts:10-40`; os da pílula em `:11-18`). O preload roda em sandbox, não pode importar arquivo local e mantém uma cópia própria (`src/preload/pill.ts:6-14`); os tipos que o renderer enxerga espelham `ipc.ts` em `src/renderer/global.d.ts`. Os três arquivos mudam juntos.
-- Todo payload dos canais `recorder:*` carrega o `sessionId`. O main ignora mensagem de outra sessão (`src/main/session.ts:164`, `:169`, `:177`) e a pílula ignora `stop`/`cancel` de outra sessão (`src/renderer/pill.ts:177`, `:184`). `pill:state` não traz `sessionId`: vale sempre a última mensagem recebida.
-- O renderer é tratado como **não confiável**: o main confere o remetente e valida tipo e tamanho de tudo o que chega (`asStarted`, `asResult`, `asError`, `src/main/index.ts:76-107`). Payload inválido é descartado; só o de `recorder:result` deixa rastro no log (`ipc_rejected`, `index.ts:257`).
+- Todo payload dos canais `recorder:*` carrega o `sessionId` (inclusive o `recorder:chunk`, desde 13/dez/2026). O main ignora mensagem de outra sessão (`src/main/session.ts:164`, `:169`, `:177`) e a pílula ignora `stop`/`cancel` de outra sessão (`src/renderer/pill.ts:177`, `:184`). `pill:state` não traz `sessionId`: vale sempre a última mensagem recebida.
+- O renderer é tratado como **não confiável**: o main confere o remetente e valida tipo e tamanho de tudo o que chega (`asStarted`, `asResult`, `asError`, `src/main/index.ts:76-107`). Payload inválido é descartado; o de `recorder:result` e o de `recorder:chunk` deixam rastro no log (`ipc_rejected`, `index.ts:257`, `:351`).
 
 ### Transcrição (Groq)
 
@@ -182,6 +183,25 @@ Content-Type: multipart/form-data; boundary=…
 | `prompt` | *(não enviado na Fase 1)* | **PLANEJADO (Fase 2):** termos do dicionário pessoal (FR-VOCAB-01) |
 
 Timeout de **20 s** por tentativa (`AbortSignal.timeout`, `groq.ts:40`, `:68`).
+
+Desde 13/dez/2026 (ADR-14) o `transcribe` aceita opções além do `language`: `signal` (cancela a requisição; combinado com o timeout por `AbortSignal.any`, `groq.ts:80`), `timeoutMs`, `retry` (padrão `true`; `false` desliga a nova tentativa em `5xx`, `groq.ts:100`) e `model` (troca o do `config.json` só nesta chamada). O ditado final não usa nenhuma delas e continua igual; quem as usa são as [prévias da legenda ao vivo](#prévias-da-legenda-ao-vivo). O resultado de erro passou a levar o `status` HTTP (quando houve resposta) e, só no `429`, `retryAfterMs` (`groq.ts:104-106`).
+
+#### Prévias da legenda ao vivo
+
+Spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md) (FR-DICT-34…57), ADR-14 — só com `liveCaption: true` no `config.json` (padrão `false`). Mesma rota, mesma chave, mesmo `language` e os mesmos filtros anti-lixo do ditado final; o que muda (`LiveCaptionController`, `src/main/live-caption.ts:124`; constantes em `LIVE_CAPTION`, `:14`):
+
+| O quê | Valor |
+| --- | --- |
+| `file` | os pedaços recebidos por `recorder:chunk`, do 0 ao último, concatenados: um prefixo válido da gravação (o WebM tem o cabeçalho só no pedaço 0) |
+| `model` | sempre `whisper-large-v3-turbo`, qualquer que seja o do `config.json` (D7) |
+| Cadência | a cada 3 s de áudio recebido, só uma prévia por vez; a primeira com 3 s; nenhuma depois de 30 s de áudio (a legenda congela, esmaecida) |
+| Timeout | 4 s, sem nova tentativa (`retry: false`); fim da gravação aborta a prévia em andamento e descarta a resposta |
+| Teto local | 10 prévias por minuto, 3.600 s de áudio por hora e 14.400 s por dia, cada prévia contada como o maior entre 10 s e o áudio enviado; fora do teto a prévia é pulada (D14) |
+| `429` | numa prévia ou no ditado final: prévias desligadas no ditado e suspensas no app por `retry-after` ou 60 s (D6) |
+| `400` | prévias desligadas até reiniciar o app (a Groq recusou o pedaço; o ditado final não é afetado) |
+| Outras falhas | silenciosas (D11); duas seguidas desligam as prévias do ditado |
+
+A resposta passa pelo mesmo `isNoSpeech` e pelo `cleanTranscript`; o texto vira a legenda (últimos ~110 caracteres, com "…" no começo, `captionTail`, `live-caption.ts:68`). Nada vai para o histórico, o clipboard ou o log além de contagens.
 
 **Resposta usada (`200`):**
 
@@ -217,7 +237,7 @@ microfone.
 | --- | --- | --- |
 | `401` ou `403` — chave inválida ou revogada | `invalid_api_key` | não |
 | `413` — arquivo grande demais | `audio_too_large` | não |
-| `429` — limite de requisições ou de segundos de áudio | `rate_limited` | não; o `retry-after` não é lido |
+| `429` — limite de requisições ou de segundos de áudio | `rate_limited` | não; desde 13/dez/2026 o `retry-after` é lido e vai no resultado (`retryAfterMs`), só para suspender as prévias da legenda ao vivo |
 | `5xx` — falha da Groq | `provider_error` | **uma**, 500 ms depois; se falhar de novo, `provider_error` |
 | outro status de erro (ex.: `400`) | `provider_error` | não |
 | `200` com corpo que não é JSON | `provider_error` | não |
@@ -235,6 +255,7 @@ interface RecorderStartPayload {
   deviceId: string | null;  // config.json microphoneDeviceId; null = microfone padrão do Windows
   maxMs: number;            // config.json maxRecordingMs
   sounds: boolean;          // config.json sounds: bipe ao começar
+  liveCaption: boolean;     // desde 13/dez/2026 (spec legenda-ao-vivo): mandar os pedaços por recorder:chunk
 }
 ```
 
@@ -259,8 +280,13 @@ interface PillState {
   hint?: string;      // linha secundária
   warn?: boolean;     // gravação perto do limite
   sounds: boolean;    // tocar os bipes de fim e de erro
+  caption?: string;          // desde 13/dez/2026 (legenda-ao-vivo): a legenda, já cortada no main; só em listening e transcribing
+  captionFrozen?: boolean;   // as prévias pararam nos 30 s: a legenda fica, esmaecida
+  anchor?: 'bottom' | 'top'; // só com a legenda ao vivo ligada: a pílula encosta na borda de fora da janela de 160 px
 }
 ```
+
+**Legenda ao vivo (desde 13/dez/2026, spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md) §10):** sem a opção, nenhum dos três campos vai e a pílula fica como antes. Com ela, `anchor` vai em todo estado (segue `pillPosition`) e `caption`/`captionFrozen` vão em `listening` e `transcribing` quando já há legenda; a legenda fica durante "Transcrevendo…" (D8) e some com a pílula. A pílula põe o texto em `#caption` e não tem strings próprias.
 
 Os textos (`message`, `hint`) vêm prontos do main; o renderer não tem strings próprias. Aparência de cada estado: [`DESIGN.md`](DESIGN.md#72-estados-das-telas).
 
@@ -315,6 +341,21 @@ pílula → main. `{ sessionId: string, code: 'mic_denied' | 'mic_unavailable' |
 
 Validação (`asError`, `src/main/index.ts:103-107`): `sessionId` string e `code` na lista; fora disso a mensagem é ignorada. `detail` faz parte do tipo, mas a pílula não o envia e o main o descarta. Aceito → a sessão falha com o código e a pílula mostra a mensagem dele (`src/main/session.ts:168-174`).
 
+### `recorder:chunk`
+
+pílula → main, desde 13/dez/2026 (spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), FR-DICT-35, FR-DICT-53). Só com `liveCaption: true` no `recorder:start`: cada `dataavailable` do `MediaRecorder` (fatia de 1 s) vai, em ordem, enquanto grava; a pílula para de mandar no `stop`, no `cancel` e se um pedaço não puder ser lido.
+
+```ts
+interface RecorderChunkPayload {
+  sessionId: string;
+  seq: number;        // 0, 1, 2… sem buraco
+  mimeType: string;   // o do MediaRecorder
+  data: ArrayBuffer;  // 1 byte a 256 KB
+}
+```
+
+Validação no main: remetente é a pílula; forma por `asRecorderChunk` (`src/main/live-caption.ts:85`) — `sessionId` string até 64, `seq` inteiro ≥ 0, `mimeType` começando com `audio/` até 64, `data` de 1 byte a 256 KB; depois `LiveCaptionController.chunk` (`:178`): sessão que não é a gravando agora → recusado; `seq` fora de ordem ou mais de 25 MB somados → prévias desligadas no ditado (`chunk_gap`) e recusado; prévias já desligadas → ignorado em silêncio. Recusado → `ipc_rejected` com o canal (`src/main/index.ts:349-352`). Nada é gravado em disco; o áudio vive só até o fim da gravação. O ditado final continua vindo inteiro pelo `recorder:result`.
+
 ### API do preload (`window.touchSpeaker`)
 
 O preload (`src/preload/pill.ts`) expõe só isto, por `contextBridge.exposeInMainWorld('touchSpeaker', …)`. O formato que o renderer enxerga está em `src/renderer/global.d.ts:23-31`:
@@ -328,10 +369,11 @@ interface TouchSpeakerPillApi {
   started(payload: { sessionId: string; startedAt: number }): void;
   result(payload: { sessionId: string; audio: ArrayBuffer; mimeType: string; durationMs: number }): void;
   error(payload: { sessionId: string; code: RecorderErrorCode; detail?: string }): void;
+  chunk(payload: RecorderChunkPayload): void;   // desde 13/dez/2026 (legenda-ao-vivo)
 }
 ```
 
-As funções `on*` assinam um canal main → pílula; `started`, `result` e `error` enviam para o main. O preload repassa o payload sem validar (tipo `unknown`, `src/preload/pill.ts:16-29`): quem valida é o main.
+As funções `on*` assinam um canal main → pílula; `started`, `result`, `error` e `chunk` enviam para o main. O preload repassa o payload sem validar (tipo `unknown`, `src/preload/pill.ts:16-29`): quem valida é o main.
 
 ### Janela principal — remetente, tipos e efeitos
 
@@ -377,6 +419,7 @@ interface EditableSettings {
   pillPosition: 'bottom-center' | 'top-center';
   sounds: boolean;
   voiceCommands: boolean;         // desde 13/dez/2026 (spec pontuacao-por-voz): comandos de pontuação falados
+  liveCaption: boolean;           // desde 13/dez/2026 (spec legenda-ao-vivo): legenda na pílula; vale depois de reiniciar
 }
 
 interface SettingsView {
@@ -405,7 +448,7 @@ type GroqKeyResult =
 
 **`app:get-strings`, `app:get-status` e `app:status`** — os textos (`mainWindowStrings()`) e o estado que o Início mostra, inclusive o `theme` em uso, lido pela janela ao abrir, antes de mostrar o conteúdo. O `app:status` é empurrado pelo main quando a chave é salva ou removida e quando a gravação começa ou termina, só se a janela existir (`src/main/index.ts:221`, `:236-240`, `:297-300`).
 
-**`settings:get` e `settings:save`** — desde a spec `aparencia-personalizavel` (FR-UI-64, 10/dez/2026) a janela chama o `settings:save` a cada `change` de um campo de Configurações › Ditado, sem botão "Salvar"; vale só a resposta do pedido mais recente, e falha ao gravar devolve à tela os valores salvos. `settings:get` relê o `config.json` do disco a cada chamada, normalizado e sem registrar `config_invalid_field` (`src/main/settings.ts:134-138`), e relê o item de login do sistema (`src/main/login-item.ts:32-40`). `settings:save` valida os oito campos (os sete da `janela-principal` e, desde 13/dez/2026, `voiceCommands`) com o mesmo `normalizeConfig` da abertura — campo inválido → `{ ok: false, code: 'invalid_field', field }` e nada gravado —; senão grava pela fila única `ConfigWriter`, de forma atômica, trocando só os oito campos e preservando `version`, `transcription.provider`, `microphoneDeviceId`, `history.retentionDays`, `theme` e campos desconhecidos (`mergeSettings`, `src/main/settings.ts:81-99`; `ConfigWriter`, `src/main/config.ts`). `config.json` ausente → recriado com os padrões mais os valores da tela; `config.json` que não é objeto JSON → `write_failed`, e o arquivo **não** é sobrescrito. Os valores só valem depois de reiniciar: `restartPending: true` quando o disco fica diferente do que está em uso. A retenção do histórico não passa por este canal (é da spec `historico`); mandá-la aqui é chave a mais → `ipc_rejected`.
+**`settings:get` e `settings:save`** — desde a spec `aparencia-personalizavel` (FR-UI-64, 10/dez/2026) a janela chama o `settings:save` a cada `change` de um campo de Configurações › Ditado, sem botão "Salvar"; vale só a resposta do pedido mais recente, e falha ao gravar devolve à tela os valores salvos. `settings:get` relê o `config.json` do disco a cada chamada, normalizado e sem registrar `config_invalid_field` (`src/main/settings.ts:134-138`), e relê o item de login do sistema (`src/main/login-item.ts:32-40`). `settings:save` valida os nove campos (os sete da `janela-principal` e, desde 13/dez/2026, `voiceCommands` e `liveCaption`) com o mesmo `normalizeConfig` da abertura — campo inválido → `{ ok: false, code: 'invalid_field', field }` e nada gravado —; senão grava pela fila única `ConfigWriter`, de forma atômica, trocando só os nove campos e preservando `version`, `transcription.provider`, `microphoneDeviceId`, `history.retentionDays`, `theme` e campos desconhecidos (`mergeSettings`, `src/main/settings.ts:81-99`; `ConfigWriter`, `src/main/config.ts`). `config.json` ausente → recriado com os padrões mais os valores da tela; `config.json` que não é objeto JSON → `write_failed`, e o arquivo **não** é sobrescrito. Os valores só valem depois de reiniciar: `restartPending: true` quando o disco fica diferente do que está em uso. A retenção do histórico não passa por este canal (é da spec `historico`); mandá-la aqui é chave a mais → `ipc_rejected`.
 
 **`groq-key:set` e `groq-key:remove`** — `groq-key:set` confere o formato (`invalid_format`), a cifra (`encryption_unavailable`, nada gravado), cifra com `safeStorage.encryptString` e grava `groq-key.bin` de forma atômica (`write_failed` se a cifra lançar ou a gravação falhar); sucesso → `{ ok: true, state: 'stored' }`, e a bandeja e o `app:status` se atualizam (`src/main/index.ts:328-343`, `src/main/credentials.ts:95-114`). Não chama a Groq. `groq-key:remove` apaga o `groq-key.bin` e responde o estado que passa a valer — `env` (desenvolvimento com `.env`) ou `none`; falha ao apagar → `write_failed` (`src/main/index.ts:345-355`, `src/main/credentials.ts:117-125`). A chave vale a partir do próximo ditado, sem reiniciar.
 
@@ -433,7 +476,7 @@ A pessoa ajusta, em Configurações › Aparência, a cor de destaque, os cantos
 - **Resposta:** `{ ok: true, appearance }`, log `appearance_changed` com os seis valores; falha ao gravar, ou `config.json` que não é objeto JSON → `{ ok: false, code: 'write_failed', appearance }` com a aparência que **continua em uso**, log `appearance_write_failed` (`name`), e a tela volta a ela e mostra "Não foi possível salvar a aparência" (FR-UI-55). Com várias mudanças seguidas, vale só a resposta do pedido mais recente; pedido rejeitado sem resposta volta a tela à aparência de antes dele, com a mesma mensagem (FR-UI-56).
 - **Na abertura**, `AppStatus.appearance` leva a aparência em uso, e a janela põe os quatro atributos antes de mostrar o conteúdo, junto do tema (FR-UI-44).
 - **Na pílula**, o próximo `pill:state` sai com `pillAppearance` (FR-UI-65); o estado que já está na tela não é reenviado só pela cor. Valor fora da lista não casa com nenhum bloco de `tokens.css`, e a pílula fica em Grafite e Teal.
-- **Sem `sessionId`:** como o `theme:set`, o canal não pertence a uma sessão de ditado. O `settings:save` continua com chaves exatas (oito desde 13/dez/2026, com `voiceCommands`): `appearance` nele é chave a mais → `ipc_rejected`.
+- **Sem `sessionId`:** como o `theme:set`, o canal não pertence a uma sessão de ditado. O `settings:save` continua com chaves exatas (nove desde 13/dez/2026, com `voiceCommands` e `liveCaption`): `appearance` nele é chave a mais → `ipc_rejected`.
 
 ```ts
 // shared/appearance.ts
@@ -618,7 +661,7 @@ Os códigos que os canais da janela principal devolvem nunca chegam à pílula e
 | `invalid_format` | `groq-key:set` | chave vazia depois de aparar as pontas, com espaço ou caractere de controle no meio, ou com mais de 512 caracteres | "Chave em formato inválido — confira se colou a chave inteira" |
 | `encryption_unavailable` | `groq-key:set` | `safeStorage.isEncryptionAvailable()` falso; nada é gravado | "Este computador não permite guardar a chave com segurança" |
 | `write_failed` | `groq-key:set`, `groq-key:remove` | a cifra lançou erro, ou gravar ou apagar o `groq-key.bin` falhou | "Não foi possível salvar a chave" |
-| `invalid_field` | `settings:save` | um dos oito campos fora da regra do `normalizeConfig`; a resposta traz o `field` e a tela marca o campo | "Valor fora do permitido" |
+| `invalid_field` | `settings:save` | um dos nove campos fora da regra do `normalizeConfig`; a resposta traz o `field` e a tela marca o campo | "Valor fora do permitido" |
 | `write_failed` | `settings:save` | gravar o `config.json` falhou, ou o arquivo no disco não é objeto JSON (não é sobrescrito) | "Não foi possível salvar as configurações" |
 | `unavailable` | `login-item:set` | app não empacotado (`npm run dev`); o sistema não é tocado | "Disponível no app instalado" |
 | `login_item_failed` | `login-item:set` | `setLoginItemSettings` falhou ou o estado relido não é o pedido; a resposta traz o estado real | "Não foi possível mudar o início automático" |

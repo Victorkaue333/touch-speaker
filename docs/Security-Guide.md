@@ -5,7 +5,7 @@ não furá-los e os riscos que continuam abertos. Um app que ouve o microfone, o
 clipboard tem acesso a muita coisa sensível; este guia diz o que o Touch Speaker pode e não pode fazer com
 cada uma delas. Para **reportar** uma vulnerabilidade, veja [`SECURITY.md`](../SECURITY.md).
 
-> Última atualização: 18/out/2026 · Mantenedor: Victor Alves
+> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
 > Relacionados: [`Code-Style.md`](Code-Style.md) · [`ENVIRONMENT.md`](ENVIRONMENT.md) ·
 > [`API.md`](API.md) · [`DATABASE.md`](DATABASE.md) · [`INTEGRATION.md`](INTEGRATION.md) ·
 > [`DECISIONS.md`](DECISIONS.md) · [`DESIGN.md`](DESIGN.md) ·
@@ -357,7 +357,8 @@ duas conferências (FR-UI-33):
 
 - **Limites da Groq** (plano gratuito): 20 requisições/min, 2.000/dia, 7.200 s de áudio/hora, 28.800 s/dia,
   cobrança mínima de 10 s por requisição, por organização — números de terceiros, a confirmar no console
-  (PEND-004; detalhe em [`API.md`](API.md#rate-limit)).
+  (PEND-004; detalhe em [`API.md`](API.md#rate-limit)). As prévias da legenda ao vivo (desde 13/dez/2026, só com
+  a opção ligada) têm teto local de metade disso — 10/min, 3.600 s/hora, 14.400 s/dia — e param no primeiro `429`.
 - **Limites locais:** áudio de até 25 MB, conferido no main (`src/main/index.ts:48`, `:99`) e de novo antes do
   upload (`src/main/transcribe/groq.ts:7`, `:52`); gravação de até 5 min (`maxRecordingMs`, BR-011); uma
   sessão por vez (BR-014); uma requisição por ditado.
@@ -512,7 +513,10 @@ repara sozinho (RISK-035).
     texto), `history_cleared` (`count`), `history_retention_changed` (`retention_days`, `purged`),
     `config_write_failed` (`name`, nível `error`);
   - **tema** (18/out/2026, `src/main/theme-setting.ts:33-43`): `theme_changed` (`theme`), `theme_write_failed`
-    (`name`).
+    (`name`);
+  - **legenda ao vivo** (13/dez/2026, `src/main/live-caption.ts`): `live_caption_partial` (`session`, `seq`,
+    `audio_ms`, `latency_ms`, `outcome`), `live_caption_off` (`session`, `reason`: `limit_30s`, `rate_limited`,
+    `failures`, `budget`, `chunk_gap` ou `refused`; `cooldown_ms` no `429`). Nunca o texto da legenda.
 - `second_instance_ignored` deixou de existir: abrir o app de novo mostra a janela principal da instância que já
   roda e registra `second_instance_focus` (`src/main/index.ts:424-427`).
 - `pill_console` é o único campo com texto livre: avisos e erros do console da pílula, cortados em 300
@@ -540,7 +544,7 @@ repara sozinho (RISK-035).
 | Dados pessoais tratados | Voz (áudio da gravação), texto ditado e, por instantes, o conteúdo do clipboard. Áudio e clipboard nunca são persistidos. Desde a spec `historico` (18/out/2026), o **texto ditado** é guardado no histórico local — com horário, duração e resultado da inserção —, sem criptografia além da conta do Windows na v1 (§11; RISK-030) |
 | O que o histórico explicitamente **não** guarda | Áudio, o nome do app em foco, o executável, o título da janela, o texto ao redor do cursor, o conteúdo do clipboard da pessoa, a resposta bruta do Whisper, o termo de busca, a chave — decisão do Victor de 18/out/2026 (FR-HIST-05) |
 | Onde o texto guardado aparece | Só na janela principal: na tela Histórico, completo, e — pedido do Victor de 18/out/2026, exceção registrada à regra "texto ditado só na tela Histórico" — no Início, o começo dos **3 ditados mais recentes**, que some com "Nunca guardar" (RISK-039). Entra na tela por `textContent`, nunca como HTML (§14). Nunca na pílula, na bandeja nem no log |
-| Terceiros | A voz é enviada à Groq para transcrição; a política de dados da Groq se aplica a esse áudio. O histórico não é enviado a ninguém |
+| Terceiros | A voz é enviada à Groq para transcrição; a política de dados da Groq se aplica a esse áudio. O histórico não é enviado a ninguém. Desde 13/dez/2026, com a **legenda ao vivo** ligada (`liveCaption`, desligada por padrão — spec `legenda-ao-vivo`, ADR-14), os primeiros 30 s de cada ditado vão à **mesma** Groq, com a mesma chave, mais de uma vez (até 9 prévias, cada uma com o áudio até ali); nenhum destinatário novo, nada gravado em disco, e o texto das prévias só aparece na pílula — nunca no histórico, no clipboard nem no log |
 | Titular | Na Fase 1 o único titular é o próprio usuário, que escolheu o provedor e usa a própria chave |
 | Retenção local | Histórico só na máquina, na pasta Local (`%LOCALAPPDATA%`): `history.retentionDays`, padrão 30 dias, "Nunca guardar" (`0`) ou "Para sempre" (`null`), ajustada em Configurações e válida na hora; apagar um, "Apagar tudo" e o apagamento à mão estão no §11 |
 | Distribuição | PLANEJADO (Fase 4): antes de distribuir, termo de uso e política de privacidade dizendo quais provedores recebem a voz e a retenção de cada um, e opção de provedor local (whisper.cpp) para quem não quer enviar áudio para fora |

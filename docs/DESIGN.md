@@ -11,7 +11,7 @@ principal** (`main-window/index.html`, `main-window.css` e `main-window.ts`, sob
 **ícone da bandeja** com o seu menu, desenhados e montados em código. Este arquivo descreve o que esse
 conjunto faz, extraído do código.
 
-> Última atualização: 12/dez/2026 · Mantenedor: Victor Alves
+> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
 > Ordem de precedência: [`DECISIONS.md`](DECISIONS.md) → [SDD](spec/spec-driven-development.md) →
 > [`CLAUDE.md`](../CLAUDE.md) → este arquivo. Em qualquer divergência com o código, **o código é a fonte de
 > fato** sobre o que existe (`frontend/src/renderer/`, `frontend/src/main/`). O
@@ -323,6 +323,11 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 - Criada escondida quando o app inicia, com o renderer já carregado, para aparecer rápido
   (`src/main/index.ts:136`, `:154`).
 - `pill.html` carrega `tokens.css` antes de `pill.css` (`src/renderer/pill.html:10-11`).
+- **Legenda ao vivo** (desde 13/dez/2026, spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md) FR-DICT-54, só com
+  `liveCaption: true`, desligada por padrão): a janela passa a ter 460 × **160** px (`PILL_HEIGHT_CAPTION`,
+  `src/main/pill-placement.ts:19`) e mantém a borda de fora de hoje; a pílula encosta nela, 40 px para dentro
+  (`pill:state.anchor` → `body[data-anchor]`, `pill.css`), então a pílula de uma linha fica onde fica hoje e a legenda a
+  faz crescer para o centro da tela. Com a opção desligada, nada muda (janela de 120 px, pílula centralizada).
 
 **Anatomia** (`src/renderer/pill.html:15-28`), da esquerda para a direita:
 
@@ -336,12 +341,14 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 | Rótulo | Texto principal (`message`), 13 px / 500, em `--ts-text` (em `--ts-error` no erro); quebra em até 2 linhas, reticências só como último recurso | Todo estado visível |
 | Dica | Texto secundário (`hint`), 12 px / 400, em `--ts-text-muted`, numa linha, some quando vazio | Mãos livres; últimos 30 s |
 | Cronômetro | `m:ss`, 12 px / 400, em `--ts-text-muted` (em `--ts-notice` nos últimos 30 s) | Só em `listening` |
+| Legenda (desde 13/dez/2026) | Embaixo da linha de cima (`.caption`, `#caption`): o texto da prévia, `--ts-font-size-sm` / 400 em `--ts-text`, até **duas linhas** (`max-height: 2lh`), alinhado por baixo — o que passa some por cima, nunca as palavras novas; o main já corta em ~110 caracteres com "…" no começo. Depois de 30 s fica parada em `--ts-text-muted` (`data-caption-frozen`). Sem animação de altura nem de texto (nada a parar com "reduzir movimento"); com legenda, o rótulo cresce e o cronômetro vai para a borda direita | Só com `liveCaption`, em `listening` e `transcribing`, depois da primeira prévia (D8, D9) |
 
 Hierarquia: o rótulo é o texto principal; dica e cronômetro são secundários (menores, mais leves e em
 `--ts-text-muted`).
 
-- O conjunto de ícones fica num `span` com `aria-hidden="true"`; a pílula tem `role="status"` e
-  `aria-live="polite"` (`src/renderer/pill.html:15-16`).
+- O conjunto de ícones fica num `span` com `aria-hidden="true"`. Desde 13/dez/2026 o `role="status"` e o
+  `aria-live="polite"` ficam na linha de cima (`.row`: ícones, rótulo, dica e cronômetro), não mais no `.pill`: a
+  legenda fica **fora** da região anunciada, para o leitor de tela não ler cada prévia (FR-DICT-55, RISK-057).
 - Estados e textos de cada estado: §7.2.
 
 ### 6.2 Ícone da bandeja
@@ -684,7 +691,7 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 | Configurações · chave | `stored` · `env` · `none` · `unreadable` | Card "Chave da Groq": "Estado: …" com o mesmo texto do Início; campo de senha "Chave da Groq", sem preenchimento automático nem corretor; "Salvar chave"; a ajuda "A chave fica cifrada neste computador e só é usada para falar com a Groq."; "Remover chave" só quando o estado é `stored` |
 | Configurações · chave | salvando · salvo · erro | Campo e botão desabilitados enquanto salva; depois, "Chave salva" ou a mensagem do erro — "Chave em formato inválido — confira se colou a chave inteira", "Este computador não permite guardar a chave com segurança" ou "Não foi possível salvar a chave" —, em `role="status"`. O campo é limpo depois de toda resposta, sucesso ou erro (`src/renderer/main-window/main-window.ts:188-206`) |
 | Configurações · chave | confirmar remoção | "Remover chave" vira "Confirmar remoção" + "Cancelar", na própria tela, sem diálogo nativo; o foco vai para "Cancelar"; `Esc` desfaz a confirmação; depois, "Chave removida" (`src/renderer/main-window/main-window.ts:208-251`) |
-| Configurações › Ditado | sem mudanças | Card com os oito campos e os valores do disco: "Tecla de ditado" (lista das 16 teclas pelo nome), "Tempo para segurar (ms)" (dica "200 a 1500"), "Duração máxima da gravação (s)" (dica "10 a 300"), "Idioma (código de duas letras)", "Modelo de transcrição", "Posição da pílula" ("Embaixo, no centro" · "Em cima, no centro"), "Sons" e, desde 13/dez/2026 (spec `pontuacao-por-voz` FR-DICT-30), o interruptor "Comandos de pontuação" (o mesmo desenho de "Iniciar com o Windows", desligado por padrão) com a linha de ajuda "Diga "vírgula", "ponto final", "nova linha"… e o sinal entra no lugar da palavra. Só em português." embaixo; o microfone em uso só para leitura, com o texto da bandeja; sem botão — cada campo grava no `change` |
+| Configurações › Ditado | sem mudanças | Card com os nove campos e os valores do disco: "Tecla de ditado" (lista das 16 teclas pelo nome), "Tempo para segurar (ms)" (dica "200 a 1500"), "Duração máxima da gravação (s)" (dica "10 a 300"), "Idioma (código de duas letras)", "Modelo de transcrição", "Posição da pílula" ("Embaixo, no centro" · "Em cima, no centro"), "Sons" e, desde 13/dez/2026 (spec `pontuacao-por-voz` FR-DICT-30), o interruptor "Comandos de pontuação" (o mesmo desenho de "Iniciar com o Windows", desligado por padrão) com a linha de ajuda "Diga "vírgula", "ponto final", "nova linha"… e o sinal entra no lugar da palavra. Só em português." embaixo; desde 13/dez/2026 (spec `legenda-ao-vivo` FR-DICT-57) o interruptor "Legenda ao vivo" (mesmo desenho, desligado por padrão, vale depois de reiniciar) com a ajuda "Mostra na pílula o que você está falando, nos primeiros 30 segundos. Envia trechos extras do áudio à Groq, com a sua chave."; o microfone em uso só para leitura, com o texto da bandeja; sem botão — cada campo grava no `change` |
 | Configurações › Ditado | campo inválido | O campo apontado pelo main fica marcado (`aria-invalid`), com "Valor fora do permitido" embaixo; o foco fica onde a pessoa está; nada gravado |
 | Configurações › Ditado | salvo · reinício pendente | "Preferências salvas"; enquanto o disco difere do que o app usa, a faixa "As mudanças valem depois de reiniciar o app" com "Reiniciar agora" |
 | Configurações › Ditado | falha ao gravar | "Não foi possível salvar as configurações"; a tela volta aos valores salvos e o arquivo anterior fica intacto |
@@ -705,7 +712,7 @@ As mensagens de salvar ficam em regiões `role="status"` com `aria-live="polite"
 
 Duas janelas — a pílula, **nunca focável**, e a **janela principal**, aberta pela bandeja (§6.5) — mais o ícone
 e o menu da bandeja. Não há onboarding: na primeira execução sem chave salva, a janela principal abre sozinha,
-uma vez, em Configurações. A configuração tem duas portas: Configurações (a chave da Groq, oito campos do
+uma vez, em Configurações. A configuração tem duas portas: Configurações (a chave da Groq, nove campos do
 `config.json` e o início com o Windows) e o próprio `config.json`, aberto pelo menu "Abrir pasta de
 configuração". Desde 18/out/2026 o Histórico tem o conteúdo real (§6.5); o Dicionário aparece como "em breve".
 Quem decide o estado do ditado é o
@@ -722,6 +729,7 @@ Os estados da pílula estão abaixo; os da janela principal, no §6.5.
 | `listening` (segurando) | Ponto `--ts-recording` + barras do microfone + cronômetro | "Ouvindo…" | Ao soltar → `transcribing` |
 | `listening` (mãos livres) | Igual + linha muted | "Ouvindo…" / "toque de novo para terminar" | No próximo toque → `transcribing`; desde 13/dez/2026 também sozinho, 2,5 s depois de a pessoa parar de falar → `transcribing`, ou sem fala nos primeiros 8 s → `notice` "Nada ouvido" (spec `ditado-por-voz` §4.7) |
 | `listening` (últimos 30 s) | Cronômetro em `--ts-notice` | "Ouvindo…" / "Termina em 0:30" (texto fixo, sem contagem regressiva) | Aos 5:00 (ou no `maxRecordingMs` do `config.json`) → `transcribing` |
+| `listening` com legenda (desde 13/dez/2026, só com `liveCaption`) | Igual + a legenda embaixo, até duas linhas; depois de 30 s, parada e esmaecida | "Ouvindo…" + o texto da prévia | Como os outros `listening`; a legenda segue em `transcribing` (D8) e some com a pílula; não aparece em `notice` nem `error`. Prévia que falha não muda nada na tela (D11) |
 | `transcribing` | 3 pontos `--ts-working` | "Transcrevendo…" | Texto inserido → `hidden`; sem fala → `hidden`; falha → `error`; texto só copiado (app elevado ou colagem recusada) → `notice` |
 | `notice` | Glifo de clipboard em `--ts-notice` | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
 | `notice` (cancelado) | Sem ícone | "Cancelado" | Some após 600 ms |
@@ -768,7 +776,7 @@ e sem som) e depois leva a `hidden`. Fechar o app durante a gravação vai diret
 ## 8. Layout e responsividade
 
 A pílula cresce na horizontal entre 120 e 400 px e, com mensagem longa, quebra em até duas linhas, dentro de
-uma janela fixa de 460 × 120 px (`pill.css`, `.pill` e `.label`; `src/main/pill-window.ts:7-12`). Funciona com
+uma janela fixa de 460 × 120 px — 460 × 160 com a legenda ao vivo ligada, §6.1 — (`pill.css`, `.pill` e `.label`; `src/main/pill-window.ts:7-12`). Funciona com
 escala de tela de 100% a 200% (o Electron entrega pixels lógicos); a mensagem mais longa (`mic_denied` no macOS,
 ~100 caracteres) deve caber em duas linhas de ~346 px — estimado, não medido; confere-se no Mac (roteiro VDM).
 Acima de duas linhas, o rótulo termina em reticências. Com duas
@@ -943,7 +951,7 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 | Confirmação não visual | Sons de início, fim e erro (desligáveis) | §6.4 |
 | Contraste da janela principal | O `main-window.css` só usa tokens (o `tokens.test.ts` falha com cor literal ou token próprio). Na barra lateral, o item atual usa `--ts-hover` e o hover metade dele sobre `--ts-surface` (desde 10/dez/2026; o texto sobre a mistura fica entre os dois pares travados); sobre os cards, `--ts-hover`, cujos pares com texto, texto secundário e acento estão travados. O hover dos botões cheios mistura 15% de `--ts-text` no fundo (`color-mix`), o que só aumenta o contraste do texto — calculado (≥ 6,17:1), não travado por teste. A medição na tela, nos dois temas, é do roteiro da spec `janela-principal` (VJ17, VJ21) | `main-window.css`; `src/test/tokens.test.ts` |
 | Movimento | `prefers-reduced-motion` respeitado: sem escala, sem pulso do ponto e sem animação de largura na pílula, com os três pontos de "Transcrevendo…" parados em opacidades decrescentes; na janela, nenhuma transição (regra única com `!important`, desde 10/dez/2026) e sem o deslocamento de 1 px do botão pressionado | `pill.css:178-189`; `main-window.css:514-525` |
-| Anúncio | A pílula é `role="status"` com `aria-live="polite"`; ícones com `aria-hidden="true"`. O anúncio por leitor de tela numa janela que nunca recebe foco não foi verificado. Na janela principal, as mensagens de salvar ficam em `role="status"` com `aria-live="polite"`, a barra lateral é um `nav` rotulado pelo nome do app, cada card é rotulado pelo seu título e todo campo tem `label` associado. O glifo, a marca do logo e os ícones da barra lateral são `aria-hidden` (o rótulo do item é o texto). O Narrador na janela se confere no VJ17 | `src/renderer/pill.html:15-16`; `src/renderer/main-window/index.html:17-64`, `:73-96`, `:143`, `:194`, `:207` |
+| Anúncio | A linha de cima da pílula (`.row`) é `role="status"` com `aria-live="polite"`; a legenda ao vivo fica fora dela (FR-DICT-55); ícones com `aria-hidden="true"`. O anúncio por leitor de tela numa janela que nunca recebe foco não foi verificado. Na janela principal, as mensagens de salvar ficam em `role="status"` com `aria-live="polite"`, a barra lateral é um `nav` rotulado pelo nome do app, cada card é rotulado pelo seu título e todo campo tem `label` associado. O glifo, a marca do logo e os ícones da barra lateral são `aria-hidden` (o rótulo do item é o texto). O Narrador na janela se confere no VJ17 | `src/renderer/pill.html:15-16`; `src/renderer/main-window/index.html:17-64`, `:73-96`, `:143`, `:194`, `:207` |
 | Idioma | `lang="pt-BR"` | `src/renderer/pill.html:2`; `src/renderer/main-window/index.html:2` |
 | Foco e teclado | A pílula nunca recebe foco nem clique, por princípio (C2); o comando é a tecla de ditado, e o menu da bandeja é o menu nativo do Windows. Na janela principal, tudo se opera pelo teclado (Tab, Shift+Tab, Enter, Espaço), com **foco visível** pelo `--ts-focus-ring` em `:focus-visible`; campo inválido recebe o foco; ao trocar de seção, o foco vai para o título dela (`<h1 tabindex="-1">`, desde 10/dez/2026); nas confirmações de remover a chave, "Apagar tudo" e, desde 10/dez/2026, "Apagar" de uma entrada, o foco vai para "Cancelar", e `Esc` desfaz a confirmação — é a única coisa que o `Esc` faz na janela (nunca nada destrutivo), porque ele também cancela um ditado em andamento (RISK-013) | `src/main/pill-window.ts:36`, `:51`; `main-window.css:429-432`; `src/renderer/main-window/main-window.ts:215-251`, `:270` |
 | Escala de tela | 100% a 200%; a janela principal no tamanho mínimo, conferida no VJ18 | §8 |

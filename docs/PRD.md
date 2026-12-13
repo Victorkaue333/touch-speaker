@@ -1,6 +1,6 @@
 # PRD — Touch Speaker
 
-> Última atualização: 18/out/2026 · Mantenedor: Victor Alves
+> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
 > **Versão:** 0.1 · **Data:** 17/out/2026 · **Fase coberta em detalhe:** 1 (MVP — ditado básico)
 > Contexto de negócio em [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md). Spec executável da Fase 1 em
 > [spec/features/ditado-por-voz.md](spec/features/ditado-por-voz.md).
@@ -85,6 +85,7 @@ resumo e viram spec própria quando entrarem.
 | FR-DICT-12 | **Bandeja.** Ícone na bandeja com: status, microfone em uso, "Sair" | Deve | Implementado; verificação manual pendente (PEND-001) | 1 |
 | FR-DICT-13 | **Config em arquivo** (`config.json`): tecla, idioma, microfone | Deve | Implementado (TEST-004); verificação manual pendente (PEND-001) | 1 |
 | FR-DICT-14…33 | **Pontuação por voz.** Com a opção ligada (desligada por padrão) e o idioma `pt`, "vírgula", "ponto final", "ponto de interrogação", "abre aspas", "nova linha", "novo parágrafo" e outros comandos falados viram o sinal, por regras fixas, sem IA e sem rede — spec [`pontuacao-por-voz`](spec/features/pontuacao-por-voz.md) | — | Implementado no código (13/dez/2026, Fase 2 adiantada pela M2); roteiro V-PV pendente (PEND-014) | 2 |
+| FR-DICT-34…57 | **Legenda ao vivo.** Com a opção ligada (desligada por padrão), a pílula mostra, durante a fala, o texto de prévias mandadas à Groq a cada 3 s de áudio, só nos primeiros 30 s; o texto inserido continua o da transcrição final — spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), ADR-14 | — | Implementado no código (13/dez/2026, M2; prévia por HTTP, não o streaming da Fase 4); roteiro V-LV pendente (PEND-015) | M2 |
 | FR-CLEAN-01 | Limpeza por IA (Claude Haiku): remove "é…", "tipo", repetições; aplica autocorreção falada ("não, quer dizer…") | — | Planejado (Fase 2) | 2 |
 | FR-VOCAB-01 | Dicionário pessoal: termos enviados no `prompt` do Whisper e na limpeza | — | Planejado (Fase 2) | 2 |
 | FR-HIST-01 | Histórico local dos ditados (texto, duração), com "copiar de novo" — sem o app em foco, por decisão do Victor de 18/out/2026 | — | Implementado no código (18/out/2026, adiantado pela M2; TEST-010…017); verificação manual pendente (PEND-009) | 2 |
@@ -113,6 +114,7 @@ tabela de fases não muda. O que já está no código (18/out/2026, não commita
 | **Início com os dados do histórico** — os 3 ditados mais recentes, com "Copiar" e "Ver todos", e o card "Seu uso": palavras, ditados e tempo falando, hoje e em todo o histórico, e a média de palavras por minuto | FR-HIST-22…26 (spec `historico`), na tela da [`janela-principal`](spec/features/janela-principal.md) (FR-UI-15) | pedido do Victor de 18/out/2026 | implementado no código; roteiro VH13 pendente (PEND-009) |
 | **Tema claro/escuro escolhido na janela** — botão de sol/lua na barra lateral, card "Aparência" em Configurações com "Seguir o sistema"; campo `theme` no `config.json` (padrão `"system"`) | FR-UI-39…42 (spec `janela-principal`) | pedido do Victor de 18/out/2026 — não consta deste PRD | implementado no código; roteiro VJ25–VJ27 pendente (PEND-010) |
 | **Pontuação por voz** (13/dez/2026) — com "Comandos de pontuação" ligado em Configurações › Ditado (desligado por padrão) e o idioma `pt`, os comandos falados viram sinais e quebras de linha; campo `voiceCommands` no `config.json` | FR-DICT-14…33 (spec [`pontuacao-por-voz`](spec/features/pontuacao-por-voz.md)) | pedido do Victor de 13/dez/2026; Fase 2 adiantada dentro da M2 (D1 da spec) | no código em 13/dez/2026; roteiro V-PV pendente (PEND-014) |
+| **Legenda ao vivo** (13/dez/2026) — com "Legenda ao vivo" ligado em Configurações › Ditado (desligado por padrão), a pílula mostra o que a pessoa está falando nos primeiros 30 s; gasta mais cota da Groq; campo `liveCaption` no `config.json` | FR-DICT-34…57 (spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), ADR-14) | pedido do Victor de 13/dez/2026; M2 (D1 da spec) | no código em 13/dez/2026; roteiro V-LV pendente (PEND-015) |
 
 As regras e os critérios desses itens estão no SDD: BR-017 e BR-018 (histórico) e BR-019 (tema); AC-076…AC-111
 (histórico e migração) e AC-112…AC-115 (tema); BR-020 (pontuação por voz), com os critérios na spec `pontuacao-por-voz` §14.

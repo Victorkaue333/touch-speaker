@@ -1,6 +1,6 @@
 # DECISIONS — Touch Speaker
 
-> Última atualização: 18/out/2026 · Mantenedor: Victor Alves
+> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
 
 Registro das decisões de arquitetura (ADRs) do projeto. As sete foram aceitas pelo Victor em 17/out/2026, junto com a Fase 1 (commit `bae6eba`), e até a reestruturação da documentação viviam na seção "Decisões-chave" do [`ARCHITECTURE.md`](ARCHITECTURE.md), no formato curto Contexto/Decisão/Consequências; aqui o texto é o mesmo, só redistribuído nos blocos de cada entrada. Mudar uma decisão = ADR nova que substitui a anterior, com aval do Victor; a antiga fica no arquivo, marcada como substituída. Em conflito entre documentos, este arquivo vem primeiro (SDD [§0.1](spec/spec-driven-development.md#01-política-de-prevalência-documental)). O código em `frontend/` é a fonte de fato sobre **o que existe**; a spec aprovada e o SDD são o contrato sobre **o que deve existir**. Divergência é defeito: código errado → corrige-se o código; spec errada → **corrige-se a spec primeiro** e só depois o código, com aval do Victor sempre que o comportamento muda.
 
@@ -23,8 +23,11 @@ Os caminhos citados em **Implementação** são relativos a `frontend/`, e as li
 | ADR-11 | 18/out/2026 | [macOS como plataforma suportada e distribuição restrita antes da Fase 4](#adr-11--macos-como-plataforma-suportada-e-distribuição-restrita-antes-da-fase-4) | Aceita — Victor Alves (no código; verificação num Mac pendente) |
 | ADR-12 | 18/out/2026 | [Fonte Inter embutida no app](#adr-12--fonte-inter-embutida-no-app) | Aceita — Victor Alves |
 | ADR-13 | 18/out/2026 | [Ícones Lucide embutidos](#adr-13--ícones-lucide-embutidos) | Aceita — Victor Alves (10/dez/2026) |
+| ADR-14 | 13/dez/2026 | [Prévia da transcrição durante a fala (legenda ao vivo)](#adr-14--prévia-da-transcrição-durante-a-fala-legenda-ao-vivo) | Aceita — Victor Alves (13/dez/2026) |
 
 Nenhuma ADR em proposta: a ADR-13, que registra os ícones Lucide já no código (SDD [§27](spec/spec-driven-development.md#27-adrs--decisões-arquiteturais)), foi aceita pelo Victor em 10/dez/2026, com as decisões da spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md) (§17), cujo chevron das linhas também é Lucide. Os números ADR-08 a ADR-11 foram reservados em 18/out/2026 pelas outras specs da M2 (`janela-principal`, `historico` e `distribuicao-windows-macos` — [doc-pai](milestones/M2-app-com-interface.md)) e entram aqui com a implementação de cada uma: a ADR-12 veio primeiro, com a spec `design-system`, a ADR-08 com a `janela-principal` e a ADR-09 com a `historico`. A ADR-11 (`distribuicao-windows-macos`) foi aceita pelo Victor em 18/out/2026, antes da implementação, porque muda uma decisão fixa de produto (as plataformas); a ADR-10, da mesma spec, entrou aceita com a implementação, no mesmo dia.
+
+A ADR-14, da spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), foi aceita pelo Victor em 13/dez/2026 junto com a spec (D10); continua sem nenhuma ADR em proposta.
 
 ---
 
@@ -129,6 +132,8 @@ Groq tem plano gratuito com folga para uso pessoal e transcreve muito rápido. S
 - `src/main/transcribe/transcriber.ts:9` — interface `Transcriber`.
 - `src/main/transcribe/groq.ts:6-7` — endpoint `https://api.groq.com/openai/v1/audio/transcriptions` e limite de 25 MB; `:40-41` — timeout 20 s e espera de 500 ms antes da nova tentativa; `:49-92` — `GroqTranscriber.transcribe`: uma nova tentativa só em 5xx, `temperature=0`, `response_format=verbose_json`. Contrato completo em [`API.md`](API.md#transcrição-groq).
 - `src/main/transcribe/filters.ts:5` — `MIN_AUDIO_MS 500`; `:41` — `isNoSpeech`, os filtros anti-lixo (BR-005, BR-006; TEST-002).
+
+**Complemento (13/dez/2026):** com a opção "Legenda ao vivo" ligada, o app faz também requisições **de prévia** durante a fala, ao mesmo endpoint e com a mesma chave; a transcrição **final** continua sendo esta — áudio inteiro, um `POST` ao soltar, os mesmos filtros. A regra das prévias está na [ADR-14](#adr-14--prévia-da-transcrição-durante-a-fala-legenda-ao-vivo), que complementa esta sem substituí-la (aceita pelo Victor em 13/dez/2026).
 
 ## ADR-05 — Sem limpeza por IA na Fase 1, mas com o encaixe pronto
 
@@ -442,3 +447,37 @@ Substitui a decisão fixa "Windows primeiro; nada de macOS/Linux/mobile antes da
 - `src/renderer/main-window/LICENSE-lucide.txt` — o `LICENSE` da tag, sem modificação: 3 208 bytes, SHA-256 `b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57`.
 - `scripts/copy-static.mjs:13-19`, `:22` — `copyPages` copia os `.txt` (licenças) de `src/renderer/main-window/` para `dist/renderer/main-window/`.
 - `src/test/tokens.test.ts:284-289` — confere que o `LICENSE-lucide.txt` está em `dist/` ao lado da página e começa por `ISC License`.
+
+## ADR-14 — Prévia da transcrição durante a fala (legenda ao vivo)
+
+13/dez/2026 (spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), D10) · Aceita — Victor Alves, 13/dez/2026 · Complementa a [ADR-04](#adr-04--groq-whisper-large-v3-turbo-áudio-inteiro-ao-soltar), sem substituí-la
+
+**Contexto**
+
+- Durante a gravação, a pílula só mostra "Ouvindo…", as barras e o cronômetro: a pessoa só descobre o que o Whisper entendeu — ou que o microfone estava mudo — depois que o texto foi colado. O Victor pediu, em 13/dez/2026, um texto parcial na pílula enquanto fala.
+- A Groq não tem endpoint de streaming nem WebSocket: só o `POST` de transcrição, o mesmo da ADR-04. Os limites publicados do `whisper-large-v3-turbo` são 20 req/min, 2.000 req/dia, 7.200 s de áudio por hora e 28.800 por dia, cobrando no mínimo 10 s por requisição (spec §1.4). Os limites da organização da chave do Victor não foram conferidos (PEND-004).
+- A ADR-04 diz "um `POST` por ditado, ao soltar"; o streaming durante a fala está na Fase 4 (C8, RISK-014). Pela regra deste arquivo, mudar uma decisão é ADR nova.
+
+**Decisão**
+
+- A transcrição **final** não muda: áudio inteiro, um `POST` ao soltar, mesmos filtros, `Refiner` e inserção (ADR-04). O texto colado é o mesmo com a opção ligada ou desligada.
+- Com a opção `liveCaption` ligada (desligada por padrão; vale depois de reiniciar), o app faz **requisições de prévia** durante a fala ao mesmo endpoint, com a mesma chave e só do main: o áudio gravado desde o começo (o prefixo do mesmo WebM), a cada 3 s de áudio, a partir de 3 s e só até 30 s — no máximo 9 por ditado —, uma em voo, timeout de 4 s, sem nova tentativa, sempre com o `whisper-large-v3-turbo`, abortada ao soltar ou no `Esc`.
+- O texto da prévia só aparece na pílula, filtrado como o final; nunca é colado, nem vai ao clipboard, ao histórico, ao log ou ao disco.
+- **Cota:** no app inteiro, no máximo 10 prévias por minuto, 3.600 s de áudio de prévia por hora e 14.400 por dia (metade dos limites publicados, contando o mínimo de 10 s por requisição); a prévia que passaria de um teto é pulada. No `429` (de uma prévia ou do final) as prévias param no ditado e ficam suspensas pelo `retry-after`, ou 60 s.
+- **Falha de prévia é silenciosa** (exceção ao C4 aprovada): a legenda só para de atualizar; duas falhas seguidas param as prévias no ditado; um `400` (a Groq não aceita o áudio truncado) as desliga até o app reiniciar. O erro do final continua na pílula como hoje. O final nunca espera uma prévia.
+- Continua **sem** streaming por WebSocket, sem servidor próprio e sem provedor novo: isso segue na Fase 4 (exceção ao C8 só para esta prévia por HTTP — SDD §29).
+
+**Consequências**
+
+- Positivas: a pessoa vê em ~3–4 s o que o Whisper está entendendo e cancela cedo um ditado que está errando; nenhum provedor, chave ou dependência nova; desligar a opção volta ao comportamento de antes.
+- Negativas: ~4× requisições e áudio enviados à Groq por ditado curto com a opção ligada (até ~6× o áudio de um ditado de 30 s); a cota local é em memória e zera ao reiniciar (o `429` é a rede de proteção — RISK-054); a legenda cobre só os primeiros 30 s; a aceitação do WebM truncado pela Groq só se confirma no roteiro (V-LV-1, RISK-053).
+- Alternativas rejeitadas: digitar o parcial no app em foco (fura o C3 e a ADR-03); a cada 2–2,5 s sem teto (estoura 20 req/min e o áudio por hora); janela dos últimos N s em WebM ou WAV (código novo de áudio, sem verificação); Whisper local e provedor de streaming (dependência ou provedor novo, Fase 4).
+
+**Implementação**
+
+- `src/main/live-caption.ts:14` — `LIVE_CAPTION`, as constantes; `:68` `captionTail`; `:85` `asRecorderChunk`; `:124` `LiveCaptionController` (cadência em `maybeRequest`, `:203`; resultado em `settle`, `:260`; tetos em `fitsBudget`, `:300`).
+- `src/main/transcribe/transcriber.ts` — `TranscribeOptions` com `signal`, `timeoutMs`, `retry`, `model`; erro com `status` e `retryAfterMs`. `src/main/transcribe/groq.ts:29` (`retryAfterMs`), `:80` (sinal combinado com o timeout), `:100` (sem nova tentativa), `:104-106`.
+- `src/main/session.ts:139-153` (início da sessão), `:206` (`onRecorderChunk`), `:254` (`429` do final), `:403` (`setPill`: legenda e âncora); `src/main/index.ts:247` (o controlador só com a opção ligada), `:349` (canal `recorder:chunk`).
+- `src/renderer/pill.ts:283-295` (repasse em ordem dos pedaços), `pill.html`, `pill.css` (legenda fora da região `aria-live`); `src/main/pill-placement.ts:19` e `pill-window.ts:31` (janela de 160 px com a opção ligada).
+- Testes: TEST-032…037 (SDD §20).
+

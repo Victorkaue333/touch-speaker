@@ -185,13 +185,15 @@ Para o modelo `whisper-large-v3-turbo`, em out/2026:
 
 | Limite | Plano gratuito | No Touch Speaker |
 | --- | --- | --- |
-| Requisições por minuto | 20 | Cada ditado é uma requisição |
+| Requisições por minuto | 20 | Cada ditado é uma requisição (com a legenda ao vivo ligada, até 10 — veja abaixo) |
 | Requisições por dia | 2.000 | — |
 | Áudio por hora | 7.200 s (2 h) | Soma da duração dos ditados |
 | Áudio por dia | 28.800 s (8 h) | Soma da duração dos ditados |
 | Tamanho do arquivo | até 25 MB | O app grava no máximo 5 min por ditado, em Opus, bem abaixo disso |
 
 Os limites valem por **organização** (a sua conta da Groq), não por chave: criar mais chaves não aumenta a cota. Se passar do limite, a pílula mostra "Limite gratuito da Groq atingido — tente em instantes" e aquele ditado não é inserido; é só esperar um pouco.
+
+**Legenda ao vivo gasta mais cota.** Com ela ligada, cada ditado manda à Groq, além do áudio final, até 9 prévias nos primeiros 30 s, cada uma com o áudio gravado até ali: um ditado de 10 s passa de 1 para 4 requisições e de 10 s para ~40 s de áudio cobrado; um de 30 s, para 10 requisições e ~177 s. O app limita as prévias a metade do plano gratuito (10 por minuto, 1 h de áudio por hora, 4 h por dia) e as desliga sozinho no primeiro "limite atingido"; passado o teto, os ditados seguem sem legenda, como antes. Por isso ela vem **desligada**.
 
 Esses números podem mudar. A fonte oficial é a página de limites da sua conta, [console.groq.com/settings/limits](https://console.groq.com/settings/limits) (documentação: [console.groq.com/docs/rate-limits](https://console.groq.com/docs/rate-limits)).
 
@@ -370,11 +372,13 @@ Abra o Bloco de Notas, clique dentro, **segure o Ctrl direito**, fale "teste de 
 
 **Pontuação por voz (opcional).** Ligue **Configurações → Ditado → Comandos de pontuação** (vem desligado; vale depois de reiniciar, e só com o idioma `pt`) e dite a pontuação pelo nome: "vírgula", "ponto final", "ponto de interrogação", "ponto de exclamação", "dois pontos", "ponto e vírgula", "reticências", "abre/fecha aspas", "abre/fecha parênteses", "travessão", "hífen", "nova linha" e "novo parágrafo". Ex.: "olá vírgula tudo bem ponto de interrogação nova linha abraços" vira `Olá, tudo bem?` e, na linha de baixo, `Abraços.` Depois de "a", "o", "um", "essa", "do"… a palavra fica como palavra ("a vírgula está errada"); "ponto" sozinho só vale no fim ou antes de "nova linha" — no meio do texto, diga "ponto final". Lista completa na [spec](docs/spec/features/pontuacao-por-voz.md#51-vocabulário-proposto-e-espaçamento).
 
+**Legenda ao vivo (opcional).** Ligue **Configurações → Ditado → Legenda ao vivo** (vem desligada; vale depois de reiniciar) para ver na pílula, enquanto fala, o que o Whisper está entendendo — nos primeiros 30 s do ditado, até duas linhas, atualizada a cada ~3 s. É só uma prévia: o texto colado continua o da transcrição final, que pode sair diferente. Ela manda trechos extras do áudio à Groq com a sua chave e gasta mais da cota ([Limites do plano gratuito](#limites-do-plano-gratuito)).
+
 > ⚠️ **"Nova linha" num terminal pode executar o comando.** A quebra de linha vai colada junto com o texto; num Prompt de Comando, PowerShell, Windows Terminal ou numa CLI (inclusive a do Claude Code), colar uma quebra pode rodar a linha ou enviar o prompt. Com os comandos ligados, não diga "nova linha" ditando para um terminal.
 
 ### 6️⃣ Configuração (opcional)
 
-Em **Configurações**, na janela do Touch Speaker: a tecla de ditado (`RightCtrl`, `RightAlt`, `RightShift`, `CapsLock`, `F13`–`F24`), o tempo para segurar, a duração máxima da gravação, o idioma, o modelo, a posição da pílula, os sons e os comandos de pontuação. **Salvar preferências** grava em `%APPDATA%\Touch Speaker\config.json` (criado na primeira execução) e as mudanças valem depois de reiniciar — o botão **Reiniciar agora** faz isso. O microfone aparece só para leitura; para escolher outro, ainda é editando o `microphoneDeviceId` do `config.json` à mão. "Iniciar com o Windows" só funciona no app instalado. Campos e limites em [`docs/DATABASE.md`](docs/DATABASE.md#configjson).
+Em **Configurações**, na janela do Touch Speaker: a tecla de ditado (`RightCtrl`, `RightAlt`, `RightShift`, `CapsLock`, `F13`–`F24`), o tempo para segurar, a duração máxima da gravação, o idioma, o modelo, a posição da pílula, os sons, os comandos de pontuação e a legenda ao vivo. **Salvar preferências** grava em `%APPDATA%\Touch Speaker\config.json` (criado na primeira execução) e as mudanças valem depois de reiniciar — o botão **Reiniciar agora** faz isso. O microfone aparece só para leitura; para escolher outro, ainda é editando o `microphoneDeviceId` do `config.json` à mão. "Iniciar com o Windows" só funciona no app instalado. Campos e limites em [`docs/DATABASE.md`](docs/DATABASE.md#configjson).
 
 ### 7️⃣ Histórico, Início e tema
 
@@ -486,4 +490,4 @@ Detalhes no [PRD](docs/PRD.md#roadmap). Feature nova começa sempre por uma spec
 
 Software **proprietário** — todos os direitos reservados. Veja [`LICENSE.md`](LICENSE.md). © 2026 Victor Alves.
 
-<small>Última atualização: 18/out/2026 · Mantenedor: Victor Alves</small>
+<small>Última atualização: 13/dez/2026 · Mantenedor: Victor Alves</small>

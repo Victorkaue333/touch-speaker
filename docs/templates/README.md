@@ -1,6 +1,6 @@
 # Como nasce uma feature no Touch Speaker
 
-> Última atualização: 18/out/2026 · Mantenedor: Victor Alves · Status: **vigente**
+> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves · Status: **vigente**
 > Contrato: [SDD](../spec/spec-driven-development.md) · Guardrails: [CLAUDE.md](../../CLAUDE.md) ·
 > Decisões: [DECISIONS.md](../DECISIONS.md)
 
@@ -237,6 +237,7 @@ Os itens dos dois gates e a *Definition of Done* da migração não se repetem a
 | [Distribuição para Windows e macOS](../spec/features/distribuicao-windows-macos.md) | M2 | aprovada (18/out/2026) |
 | [Aparência personalizável e Configurações em sub-páginas](../spec/features/aparencia-personalizavel.md) | M2 | aprovada (10/dez/2026) · decisões D1–D13 com o aval do Victor; implementação em andamento |
 | [Pontuação e quebra de linha por voz](../spec/features/pontuacao-por-voz.md) | M2 (Fase 2 adiantada, D1) | aprovada (13/dez/2026) · decisões D1–D10 com o aval do Victor; no código em 13/dez/2026, roteiro V-PV-1…10 pendente (PEND-014) |
+| [Legenda ao vivo na pílula](../spec/features/legenda-ao-vivo.md) | M2 (D1; prévia por HTTP, não o streaming da Fase 4) | aprovada (13/dez/2026) · decisões D1–D15 com o aval do Victor, ADR-14 aceita; no código em 13/dez/2026, roteiro V-LV-1…12 pendente (PEND-015) |
 
 ### Specs anteriores a este template
 

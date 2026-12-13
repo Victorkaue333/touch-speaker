@@ -1,7 +1,7 @@
 # Pontuação e quebra de linha por voz — spec
 
 > Criado: 13/dez/2026 · Autor: agente de IA (investigação e redação), para revisão do Victor · Status: proposta | **aprovada** (13/dez/2026 · Victor, "aceito pra todas" — D1–D10) | implementada
-> No código em 13/dez/2026 (não commitado); roteiro V-PV-1…10 pendente (PEND-014)
+> No código em 13/dez/2026 (commit `817b24e`); roteiro V-PV-1…10 pendente (PEND-014)
 > Origem: pedido de investigação e de spec recebido numa sessão do Claude Code em 13/dez/2026 ("voice
 > punctuation/formatting commands in pt-BR"), transmitido pela orquestração; a frase original do Victor **não** foi
 > registrada aqui. Não havia FR no PRD nem no SDD para esta feature (§3); desde a aprovação, FR-DICT-14…33.
@@ -288,7 +288,7 @@ Estratégias consideradas:
 **Decisão (D4, aval do Victor em 13/dez/2026):** B + E — guarda de determinante para todo comando, "ponto" sozinho
 tratado pela D5, sem palavra de escape; falso positivo restante é aceito, corrigido à mão e evitável desligando a
 opção. A guarda vale para a frase inteira ("o ponto e vírgula" fica palavra, sem virar "o ponto e,"). **Extensão da
-implementação, a confirmar pelo Victor:** a lista do código vai além da lista acima com palavras da mesma família —
+implementação, confirmada pelo Victor (aval de 13/dez/2026):** a lista do código vai além da lista acima com palavras da mesma família —
 plurais (`estes`, `essas`, `aqueles`, `meus`, `pelos`, `nuns`…), `aquilo`, `teu`/`tua`, `nosso`/`nossa` e as contrações
 de demonstrativo (`deste`, `desse`, `neste`, `nessa`…).
 Limite conhecido, visto nos testes: "um"/"uma" usados como **número** também contam como artigo ("item um nova linha"

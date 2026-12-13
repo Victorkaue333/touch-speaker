@@ -1,6 +1,6 @@
 # INTEGRATION — Touch Speaker ⇄ Groq
 
-> Última atualização: 18/out/2026 · Mantenedor: Victor Alves
+> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
 
 > **Status:** na Fase 1 a única integração é externa: o processo main → Groq Cloud. Não há integração interna entre sistemas (o IPC main ⇄ pílula e o IPC main ⇄ janela principal são contratos internos do app, em [`API.md`](API.md#contratos)). Tudo o que está descrito aqui foi lido no código em 17/out/2026 e, depois da [spec `janela-principal`](spec/features/janela-principal.md) (chave da Groq digitada em Configurações, guardada pelo `safeStorage`), reconferido em 18/out/2026 no código ainda não commitado (**FATO**); o que vem nas fases seguintes aparece como **PLANEJADO** no fim. A janela principal **não** trouxe chamada HTTP nova: mudou só de onde o main tira a chave.
 
@@ -30,11 +30,23 @@ Os caminhos de arquivo deste documento são relativos a `frontend/`.
 7. O texto, já com `trim()`, passa pelo `Refiner` — identidade na Fase 1 (`src/main/refine.ts`, ADR-05) — e vai para a inserção por clipboard + Ctrl+V (`src/main/insert/inserter.ts`).
 8. O log registra só metadados: `transcribe_ms`, `audio_ms`, `audio_bytes`, `chars`, `commands` (desde 13/dez/2026, só a contagem de comandos de pontuação), `total_ms` e o resultado da inserção (`dictation_done`, `session.ts:204-213`).
 
+## Fluxo: prévias da legenda ao vivo
+
+Desde 13/dez/2026 (spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), [ADR-14](DECISIONS.md#adr-14--prévia-da-transcrição-durante-a-fala-legenda-ao-vivo)), só com `liveCaption: true` no `config.json` (**desligada por padrão**). Com ela desligada, nada abaixo acontece e o fluxo é só o de cima.
+
+1. No `recorder:start` a pílula fica sabendo que a opção está ligada e passa a mandar cada pedaço de 1 s do `MediaRecorder` por `recorder:chunk`, em ordem; o main valida e o `LiveCaptionController` (`src/main/live-caption.ts:124`) guarda os pedaços só em memória.
+2. A cada 3 s de áudio recebido, se não há prévia em andamento e ela cabe no teto local (10 por minuto, 3.600 s de áudio por hora, 14.400 s por dia, cada prévia contada como o maior entre 10 s e o áudio enviado), o controlador manda à mesma rota da Groq o áudio gravado até ali (os pedaços do 0 ao último: um prefixo válido do WebM), sempre com `whisper-large-v3-turbo`, timeout de 4 s e **sem** nova tentativa.
+3. A resposta passa pelos mesmos filtros anti-lixo; o texto, cortado nos últimos ~110 caracteres, vai à pílula em `pill:state` (`caption`). Prévia que falha não aparece (D11).
+4. Depois de 30 s de áudio não há mais prévias: a legenda fica parada e esmaecida (`captionFrozen`). Até o fim são no máximo **9 prévias** por ditado.
+5. Ao soltar a tecla (ou `Esc`, erro, saída), a prévia em andamento é abortada, a resposta atrasada é descartada e os pedaços são apagados da memória. O ditado final segue **exatamente** como no fluxo de cima, com o áudio inteiro do `recorder:result`; ele nunca espera uma prévia.
+6. Proteções: `429` numa prévia ou no final → prévias desligadas no ditado e suspensas no app pelo `retry-after` (lido só no `429`) ou por 60 s; `400` numa prévia → prévias desligadas até reiniciar (a Groq não aceitou o pedaço); duas falhas seguidas → desligadas no ditado. O orçamento vive só na memória do main e zera ao reiniciar (RISK-054).
+7. Log só com números: `live_caption_partial` (`session`, `seq`, `audio_ms`, `latency_ms`, `outcome`) e `live_caption_off` (`session`, `reason`, `cooldown_ms` no `429`). Nunca o texto da legenda.
+
 ## Fluxo: falha e nova tentativa
 
 1. Timeout de **20 s** por tentativa (`AbortSignal.timeout`, `groq.ts:40`, `:68`). Estourou, ou não há rede → `network_error`, sem nova tentativa.
 2. Resposta `5xx` na primeira tentativa → espera **500 ms** e tenta **uma** vez mais (`groq.ts:85-88`). Se a segunda também falhar com `5xx` → `provider_error`.
-3. Qualquer outro status de erro (`401`, `403`, `413`, `429`, outros `4xx`) → código interno na hora, **sem** nova tentativa (`groq.ts:89`). Em `429`, o cabeçalho `retry-after` não é lido.
+3. Qualquer outro status de erro (`401`, `403`, `413`, `429`, outros `4xx`) → código interno na hora, **sem** nova tentativa (`groq.ts:89`). Em `429`, desde 13/dez/2026, o cabeçalho `retry-after` é lido e vai no resultado (`retryAfterMs`), só para suspender as prévias da legenda ao vivo; o ditado final continua sem nova tentativa.
 4. Resposta `200` com corpo que não é JSON → `provider_error` (`groq.ts:76-80`).
 5. Toda falha termina igual: a sessão volta a ociosa, a pílula mostra a mensagem do código por 4 s mais 40 ms por caractere, no máximo 10 s (`messageVisibleMs`, desde 10/dez/2026), e o log guarda `transcribe_failed` com o código e `transcribe_ms` (`session.ts:185-189`). Nada é inserido; o usuário fala de novo.
 
@@ -119,13 +131,13 @@ O que o usuário vê em cada situação:
 | --- | --- |
 | **Timeout de 20 s por tentativa** | um ditado não fica "Transcrevendo…" para sempre por causa da rede; no pior caso (`5xx` lento seguido de nova tentativa lenta), cerca de 40 s até o erro |
 | **Uma nova tentativa, só em `5xx`** | falha passageira da Groq é absorvida; erro de chave, tamanho ou limite volta na hora, sem repetir a chamada |
-| **Uma requisição por ditado** | o áudio inteiro vai num `POST` só, quando a fala termina; não há streaming ([ADR-04](DECISIONS.md#adr-04--groq-whisper-large-v3-turbo-áudio-inteiro-ao-soltar)) |
+| **Uma requisição final por ditado** | o áudio inteiro vai num `POST` só, quando a fala termina; não há streaming ([ADR-04](DECISIONS.md#adr-04--groq-whisper-large-v3-turbo-áudio-inteiro-ao-soltar)). Com a legenda ao vivo ligada, mais **até 9 prévias** nos primeiros 30 s, cada uma um `POST` comum com o áudio até ali, sem nova tentativa ([ADR-14](DECISIONS.md#adr-14--prévia-da-transcrição-durante-a-fala-legenda-ao-vivo)); o texto inserido é sempre o do final |
 | **Chave lida a cada chamada** | salvar, trocar ou remover a chave em Configurações vale a partir do próximo ditado, sem reiniciar o app; a chave é lida no início de cada transcrição, e a nova tentativa em `5xx` usa a mesma (`groq.ts:50`) |
 | **Nenhuma chamada para validar a chave** | salvar a chave não fala com a Groq; a única saída de rede continua sendo a transcrição |
 | **Áudio só em memória** | a gravação vai da pílula ao main por IPC e do main à Groq; nunca é gravada em disco |
 | **Até 25 MB por gravação** | conferido no IPC e antes do upload; 5 min de Opus a 32 kbps ficam em torno de 1,2 MB, longe do limite |
 | **Até 5 min por gravação** | `maxRecordingMs` encerra a gravação, que é transcrita normalmente (BR-011) |
-| **Limites do plano gratuito** | 20 requisições/min, 2.000/dia, 7.200 s de áudio/hora, 28.800 s/dia, mínimo de 10 s cobrados por requisição, por organização — números de terceiros, a confirmar ([`API.md`](API.md#rate-limit), PEND-004) |
+| **Limites do plano gratuito** | 20 requisições/min, 2.000/dia, 7.200 s de áudio/hora, 28.800 s/dia, mínimo de 10 s cobrados por requisição, por organização — números de terceiros, a confirmar ([`API.md`](API.md#rate-limit), PEND-004). As prévias da legenda ao vivo têm teto local de metade disso (10/min, 3.600 s/hora, 14.400 s/dia); um ditado de 30 s com legenda gasta 10 requisições e 177 s cobrados (165 s de áudio), contra 1 e 30 s sem ela (spec `legenda-ao-vivo` §1.5) |
 | **Latência medida** | 17/out/2026: 0,66–0,88 s do fim da fala ao texto inserido, em falas de 4,6 s e 10,5 s. A meta NFR-01 (p50 ≤ 1,5 s, p95 ≤ 3 s) vale para falas ≤ 30 s e ainda não tem medição p50/p95 (PEND-001) |
 
 ## Riscos
@@ -139,7 +151,9 @@ Registrados no SDD ([§26](spec/spec-driven-development.md#26-riscos-e-mitigaç�
 - **RISK-021 — A DPAPI protege por usuário do Windows, não por app:** outro processo rodando na mesma conta consegue decifrar o `groq-key.bin`. Aceito; a chave é revogável no console da Groq ([Security Guide §10](Security-Guide.md#10-segredos-e-configuração)).
 - **RISK-022 — O `groq-key.bin` não sobrevive a troca de máquina, de perfil do Windows ou à perda do dado de cifra do Chromium:** o ditado volta a `no_api_key`. Mitigação: estado `unreadable` visível no Início e em Configurações, com "salve de novo".
 
-A voz sai da máquina para a Groq, e a política de dados da Groq se aplica a esse áudio: [Security Guide §13](Security-Guide.md#13-privacidade-lgpd).
+- **RISK-053…059 — legenda ao vivo** (prefixo WebM recusado pela Groq, orçamento que zera ao reiniciar, prévia que consome a cota do final, legenda que distrai, leitor de tela, pílula maior, colisão no `settings:save`): mitigações na [spec `legenda-ao-vivo` §13](spec/features/legenda-ao-vivo.md#13-riscos). O primeiro passo do roteiro (V-LV-1) confirma se a Groq aceita a prévia.
+
+A voz sai da máquina para a Groq, e a política de dados da Groq se aplica a esse áudio (com a legenda ao vivo, os primeiros 30 s vão mais de uma vez): [Security Guide §13](Security-Guide.md#13-privacidade-lgpd).
 
 ## Variáveis
 
@@ -154,7 +168,7 @@ A URL da Groq, o timeout, a nova tentativa e o limite de 25 MB são fixos no có
 | Integração | Fase | Estado |
 | --- | --- | --- |
 | Anthropic (Claude Haiku) — limpeza do texto por IA, atrás da interface `Refiner` (FR-CLEAN-01, ADR-05) | 2 | **PLANEJADO** — `[PRECISA ESCLARECER: a definir na spec da Fase 2]` |
-| Backend próprio — contas, chaves dos provedores fora do app, cota por usuário, streaming de áudio | 4 | **PLANEJADO** — rascunho em [`API.md`](API.md#api-própria-fase-4--rascunho) |
+| Backend próprio — contas, chaves dos provedores fora do app, cota por usuário, streaming de áudio (a legenda ao vivo de 13/dez/2026 é prévia por HTTP, não esse streaming) | 4 | **PLANEJADO** — rascunho em [`API.md`](API.md#api-própria-fase-4--rascunho) |
 
 Nenhuma outra integração existe na Fase 1: sem telemetria, sem atualização automática, sem serviço remoto de erros. A única saída de rede é `https://api.groq.com` ([Security Guide §4](Security-Guide.md#4-rotas-públicas-e-rede)).
 
