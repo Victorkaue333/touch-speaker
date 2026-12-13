@@ -77,6 +77,10 @@ if (!app.isPackaged) {
 }
 
 if (!app.requestSingleInstanceLock()) {
+  // Same userData, same lock: an open installed app takes this run and shows its own (older) window. Say so in dev.
+  if (!app.isPackaged) {
+    console.error('Touch Speaker já está aberto (talvez o app instalado): esta execução foi encerrada. Saia dele pela bandeja e rode de novo.');
+  }
   app.quit();
 } else {
   app.whenReady().then(main, (err: unknown) => {

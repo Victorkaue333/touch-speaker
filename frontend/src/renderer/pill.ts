@@ -24,7 +24,8 @@ const METER_INTERVAL_MS = 33;
 // Per 33 ms tick: the meter rises almost at once and falls over ~120 ms (1 - e^(-33/120) ≈ 0.25).
 const METER_ATTACK = 0.6;
 const METER_RELEASE = 0.25;
-const BAR_REST = 0.2;
+// Same as the resting scaleY of pill.css: 7 of 20 px, so a quiet bar still reads as a bar, not a dot.
+const BAR_REST = 0.35;
 const RESIZE_MS = 180;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 

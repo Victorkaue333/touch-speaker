@@ -131,13 +131,14 @@ body {
   height: 20px;
 }
 
-/* Full height, scaled by pill.ts (transform only, no layout); the 0.2 at rest is the old 4 of 20 px. */
+/* Full height, scaled by pill.ts (transform only, no layout). At rest 0.35 (7 of 20 px), as BAR_REST of pill.ts:
+   at 0.2 (4 × 3 px) the seven bars looked like dots. */
 .bars span {
-  width: 3px;
+  width: 4px;
   height: 20px;
-  border-radius: 1.5px;
+  border-radius: 2px;
   background: var(--ts-recording);
-  transform: scaleY(0.2);
+  transform: scaleY(0.35);
 }
 
 .working {

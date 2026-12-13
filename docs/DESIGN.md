@@ -243,7 +243,7 @@ janela e a pílula como antes (FR-UI-50). Só presets fechados, todos em `tokens
 | Entrada | Fade + escala 0,96→1 em 120 ms (`--ts-duration-enter`), `ease-out` | `pill.css:41-43` |
 | Saída | Espelho da entrada: fade + escala 1→0,96 em 160 ms (`--ts-duration-exit`), `ease-in`, **com o último conteúdo na tela** (`data-leaving`); a janela se esconde 200 ms depois | `pill.css:46-54`, `src/renderer/pill.ts` (`onState`), `src/main/pill-window.ts` (`setState`) |
 | Troca de estado | A largura vai da antiga à nova em 180 ms, `ease` (Web Animations, `resizeAround`), sem pular; o rótulo fica na largura final durante a troca, então o texto não requebra no meio. Não anima ao aparecer | `src/renderer/pill.ts` (`resizeAround`) |
-| Barras do microfone | 7 barras de 3 × 20 px escaladas na vertical (`transform: scaleY`, 0,2–1, sem relayout) pelo nível RMS a cada 33 ms, suavizado: sobe quase na hora (fator 0,6 por quadro) e desce em ~120 ms (fator 0,25) | `pill.css` (`.bars span`), `src/renderer/pill.ts` (`startMeter`) |
+| Barras do microfone | 7 barras de 4 × 20 px, cantos de 2 px, escaladas na vertical (`transform: scaleY`, 0,35–1, sem relayout; em repouso 7 px de altura, para ler como barra e não como ponto), na cor do áudio (`--ts-recording`, a mesma do ponto de gravação) pelo nível RMS a cada 33 ms, suavizado: sobe quase na hora (fator 0,6 por quadro) e desce em ~120 ms (fator 0,25) | `pill.css` (`.bars span`), `src/renderer/pill.ts` (`startMeter`) |
 | Ponto de gravação | Pulso lento de opacidade (0,3↔1, ciclo de 1,8 s = 2 × `--ts-duration-pulse`) enquanto ouve | `pill.css` (`.dot`) |
 | Transcrevendo | 3 pontos de 6 px pulsando em sequência, ciclo de 900 ms (`--ts-duration-pulse`), atraso de 150 ms entre eles (`--ts-duration-pulse-stagger`) | `pill.css` (`.working`) |
 
@@ -329,7 +329,7 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 | Parte | O que é | Quando aparece |
 | --- | --- | --- |
 | Ponto | Círculo de 8 px em `--ts-recording`, pulso lento de opacidade (parado com "reduzir movimento") | `listening` |
-| Barras | 7 barras de 3 px em `--ts-recording`, cantos arredondados, escala vertical pelo nível do microfone | `listening` |
+| Barras | 7 barras de 4 px em `--ts-recording` (a cor do áudio), cantos arredondados, nunca abaixo de 7 px, escala vertical pelo nível do microfone | `listening` |
 | Três pontos | Círculos de 6 px em `--ts-working`, pulsando (parados em opacidades 1 / 0,65 / 0,3 com "reduzir movimento") | `transcribing` |
 | Glifo de erro | Triângulo de alerta preenchido, 16 px, em `--ts-error` (SVG inline) | `error` |
 | Glifo de aviso | Prancheta em contorno, 16 px, traço `--ts-notice` (SVG inline) | `notice`, menos "Cancelado" (sem ícone) |

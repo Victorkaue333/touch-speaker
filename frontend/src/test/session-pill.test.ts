@@ -150,4 +150,17 @@ describe('the colours of the pill in pill:state (FR-UI-65)', () => {
     const pill = readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', 'pill.ts'), 'utf8');
     assert.match(pill, /pillEl\.dataset\.pillBg = state\.pillAppearance\.background;\s+pillEl\.dataset\.pillMeter = state\.pillAppearance\.meter;\s+pillEl\.dataset\.state = state\.state;/);
   });
+
+  it('the meter bars read as bars at rest, in the colour of the meter (not dots)', () => {
+    const src = (name: string) => readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', name), 'utf8');
+    const rest = Number(src('pill.ts').match(/const BAR_REST = ([\d.]+);/)?.[1]);
+    const bar = src('pill.css').match(/\.bars span \{([^}]*)\}/)?.[1] ?? '';
+    const px = (prop: string) => Number(bar.match(new RegExp(`${prop}: (\\d+)px`))?.[1]);
+    // pill.css rests where pill.ts rests, or the bars jump when the meter starts.
+    assert.equal(Number(bar.match(/transform: scaleY\(([\d.]+)\)/)?.[1]), rest);
+    assert.ok(rest >= 0.35, `BAR_REST ${rest}`);
+    assert.ok(px('height') * rest >= 1.5 * px('width'), 'a resting bar is taller than wide');
+    assert.match(bar, /background: var\(--ts-recording\)/);
+    assert.match(src('pill.css').match(/\.dot \{([^}]*)\}/)?.[1] ?? '', /background: var\(--ts-recording\)/);
+  });
 });

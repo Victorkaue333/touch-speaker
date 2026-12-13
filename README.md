@@ -282,7 +282,7 @@ A única integração externa é a Groq: visão da integração (fluxo, nova ten
 -  **Segurança:** `contextIsolation` + `sandbox` nas duas janelas, CSP restrita, permissão de mídia só de áudio e só para a pílula, IPC validado no main (com o remetente conferido), chave da Groq cifrada pelo `safeStorage` (ADR-08)
 -  **Histórico:** SQLite pelo `node:sqlite` que já vem no Electron (SQLite 3.53.4) — nenhuma dependência nova (ADR-09)
 -  **Fonte:** Inter 4.1 embutida (ADR-12), sobre os tokens do design system "Sálvia" (tema claro ou escuro: segue o sistema ou a escolha feita no botão da janela)
-- 🧪 **Qualidade:** `node:test` (484 testes) · TypeScript com `strict` e `noUncheckedIndexedAccess` · typecheck e testes no Windows e no macOS a cada release (GitHub Actions)
+- 🧪 **Qualidade:** `node:test` (485 testes) · TypeScript com `strict` e `noUncheckedIndexedAccess` · typecheck e testes no Windows e no macOS a cada release (GitHub Actions)
 
 `koffi` e `uiohook-napi` trazem binários prontos para win32-x64 e darwin-arm64; os scripts de instalação deles ficam negados no `allowScripts` do `package.json`.
 
@@ -387,7 +387,7 @@ O texto do histórico nunca vai para o log nem sai do computador. Para apagar tu
 ### 8️⃣ Verificação
 
 ```powershell
-npm test            # compila e roda os 484 testes
+npm test            # compila e roda os 485 testes
 npm run typecheck   # TypeScript estrito, sem emitir (três programas do tsc)
 ```
 
