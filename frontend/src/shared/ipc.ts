@@ -145,7 +145,7 @@ export type AppearanceResult =
 /** theme:set — main writes config.json `theme` and applies it with nativeTheme.themeSource (FR-UI-40). */
 export type ThemeResult = { ok: true; theme: ThemePreference } | { ok: false; code: 'write_failed'; theme: ThemePreference };
 
-/** The seven config.json fields the Configurações screen edits (FR-UI-26). */
+/** The eight config.json fields the Configurações screen edits (FR-UI-26; the eighth, voiceCommands, FR-DICT-30). */
 export interface EditableSettings {
   hotkey: HotkeyName;
   /** Integer, 200 to 1500. */
@@ -157,6 +157,8 @@ export interface EditableSettings {
   model: TranscriptionModel;
   pillPosition: PillPosition;
   sounds: boolean;
+  /** Spoken punctuation commands (spec pontuacao-por-voz FR-DICT-29). */
+  voiceCommands: boolean;
 }
 
 export const EDITABLE_SETTINGS_KEYS = [
@@ -167,6 +169,7 @@ export const EDITABLE_SETTINGS_KEYS = [
   'model',
   'pillPosition',
   'sounds',
+  'voiceCommands',
 ] as const satisfies readonly (keyof EditableSettings)[];
 
 export interface LoginItemView {
@@ -252,6 +255,8 @@ export interface MainWindowStrings {
   settingsRestartPending: string;
   settingsRestartNow: string;
   fieldLabels: Record<keyof EditableSettings, string>;
+  /** The line under "Comandos de pontuação" (FR-DICT-30). */
+  voiceCommandsHint: string;
   holdThresholdRange: string;
   maxRecordingRange: string;
   hotkeyNames: Record<HotkeyName, string>;

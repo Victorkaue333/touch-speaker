@@ -290,6 +290,8 @@ O botão de tema da barra lateral fica (FR-UI-40, FR-UI-41 aprovados).
 | FR-UI-38 | a retenção vai para a sub-página Histórico; o botão próprio sai e a escolha salva sozinha, com o efeito imediato e a purga da FR-HIST-20; encurtar o prazo pede confirmação antes (D6, FR-UI-64, FR-UI-68; RISK-novo-8) |
 | FR-UI-42 | o card "Aparência" (tema e "Seguir o sistema") vai para a sub-página Geral (D7); a sub-página Aparência fica com os quatro controles da janela e os dois da pílula (FR-UI-62) |
 
+> **Revisto pela spec [`pontuacao-por-voz`](pontuacao-por-voz.md) §5.3 (aval do Victor em 13/dez/2026; no código no mesmo dia):** FR-UI-63 e FR-UI-64 — a sub-página Ditado ganha o interruptor "Comandos de pontuação" (FR-DICT-30), e o `settings:save` leva **oito** valores, com as oito chaves exatas (os sete de antes e `voiceCommands`). Onde esta spec diz "sete campos" ou "sete chaves", leia-se oito a partir dessa data.
+
 ### 5.6 Casos de borda
 
 - **Acento × tema:** o preset vale nos três modos de tema — claro escolhido, escuro escolhido e "Seguir o sistema",

@@ -26,6 +26,7 @@ const VALID: EditableSettings = {
   model: 'whisper-large-v3',
   pillPosition: 'top-center',
   sounds: false,
+  voiceCommands: true,
 };
 
 describe('validateSettings — the rules of normalizeConfig (FR-UI-28)', () => {
@@ -61,7 +62,7 @@ describe('validateSettings — the rules of normalizeConfig (FR-UI-28)', () => {
 });
 
 describe('mergeSettings (FR-UI-29)', () => {
-  it('changes only the seven fields and keeps everything else', () => {
+  it('changes only the eight fields and keeps everything else', () => {
     const raw = {
       version: 1,
       hotkey: 'RightCtrl',
@@ -81,6 +82,7 @@ describe('mergeSettings (FR-UI-29)', () => {
       microphoneDeviceId: 'device-123',
       pill: { position: 'top-center', other: 1 },
       sounds: false,
+      voiceCommands: true,
       history: { retentionDays: 7 },
       x: 1,
     });
@@ -160,6 +162,19 @@ describe('SettingsStore and the config.json queue (FR-UI-26…31)', () => {
     await s.save({ ...VALID, maxRecordingMs: 15_000 });
     assert.equal(readJson().maxRecordingMs, 15_000);
     assert.equal(s.read().values.maxRecordingMs, 15_000);
+  });
+
+  // pontuacao-por-voz FR-DICT-30, crit. 16: the switch is stored, read back, and asks for a restart (D9).
+  it('voiceCommands is saved alone, read back, and leaves a restart pending', async () => {
+    write({ ...DEFAULT_CONFIG, x: 1 });
+    const s = store();
+    const outcome = await s.save({ ...toEditable(inUse()), voiceCommands: true });
+    assert.deepEqual(outcome.kind === 'saved' ? outcome.fields : null, ['voiceCommands']);
+    assert.deepEqual(outcome.result, { ok: true, restartPending: true });
+    assert.equal(readJson().voiceCommands, true);
+    assert.equal(readJson().x, 1);
+    assert.equal(s.read().values.voiceCommands, true);
+    assert.equal(s.read().restartPending, true);
   });
 
   it('an invalid field refuses the whole save and writes nothing (FR-UI-28, crit. 28)', async () => {

@@ -52,6 +52,12 @@ export interface SessionDeps {
    * pill:state. Absent → Grafite and Teal, the pill as before.
    */
   pillAppearance?: () => PillAppearance;
+  /**
+   * Spec pontuacao-por-voz FR-DICT-14, 27, 28 (D10, option B): spoken punctuation commands, applied to the
+   * transcribed text before the Refiner. Pure and synchronous. Absent (option off, or language other than `pt`)
+   * → the text goes to the Refiner as it came and `commands` is 0. If it throws, the original text goes on.
+   */
+  textCommands?: (text: string) => { text: string; commands: number };
 }
 
 type State = 'idle' | 'recording' | 'transcribing' | 'inserting';
@@ -217,7 +223,8 @@ export class SessionController implements HotkeyHost {
         return;
       }
 
-      const refined = await this.deps.refiner.refine(result.text);
+      const commanded = this.applyTextCommands(session, result.text);
+      const refined = await this.deps.refiner.refine(commanded.text);
       if (!refined) {
         this.finishEmpty(session);
         return;
@@ -235,6 +242,7 @@ export class SessionController implements HotkeyHost {
         transcribe_ms: transcribeMs,
         total_ms: this.now() - this.releasedAt,
         chars: text.length,
+        commands: commanded.commands,
         outcome,
       });
       recorded = true;
@@ -246,6 +254,21 @@ export class SessionController implements HotkeyHost {
       this.fail('provider_error');
       // The insertion threw after the text existed: keep it, so it can be copied again (FR-HIST-02).
       if (text && !recorded) this.record(sessionId, text, audioMs, 'failed');
+    }
+  }
+
+  /**
+   * The spoken punctuation step (FR-DICT-14, 27). Its own try: a throw here must not become provider_error and
+   * lose the dictation — the text goes on as Whisper returned it, and only the error name is logged.
+   */
+  private applyTextCommands(session: string, text: string): { text: string; commands: number } {
+    const step = this.deps.textCommands;
+    if (!step) return { text, commands: 0 };
+    try {
+      return step(text);
+    } catch (err) {
+      this.deps.log.warn('voice_commands_failed', { session, name: err instanceof Error ? err.name : 'unknown' });
+      return { text, commands: 0 };
     }
   }
 

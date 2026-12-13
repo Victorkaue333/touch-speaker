@@ -20,6 +20,7 @@ const FIELD_IDS: Readonly<Record<keyof EditableSettings, string>> = {
   model: 'f-model',
   pillPosition: 'f-pill',
   sounds: 'f-sounds',
+  voiceCommands: 'f-voice-commands',
 };
 
 const bridge = window.touchSpeakerApp;
@@ -71,6 +72,7 @@ const languageInput = byId<HTMLInputElement>(FIELD_IDS.language);
 const modelSelect = byId<HTMLSelectElement>(FIELD_IDS.model);
 const pillSelect = byId<HTMLSelectElement>(FIELD_IDS.pillPosition);
 const soundsInput = byId<HTMLInputElement>(FIELD_IDS.sounds);
+const voiceCommandsInput = byId<HTMLInputElement>(FIELD_IDS.voiceCommands);
 // Histórico, Início and the retention control (spec historico §7).
 const live = byId<HTMLParagraphElement>('live');
 const historySearch = byId<HTMLInputElement>('history-search');
@@ -396,7 +398,7 @@ function markInvalid(s: MainWindowStrings, field: keyof EditableSettings): void 
   error.hidden = false;
 }
 
-/** The seven values of config.json on screen (the screen shows seconds; the contract and config.json are in ms). */
+/** The eight values of config.json on screen (the screen shows seconds; the contract and config.json are in ms). */
 function fillPreferences(values: EditableSettings): void {
   hotkeySelect.value = values.hotkey;
   holdInput.value = String(values.holdThresholdMs);
@@ -405,6 +407,7 @@ function fillPreferences(values: EditableSettings): void {
   modelSelect.value = values.model;
   pillSelect.value = values.pillPosition;
   soundsInput.checked = values.sounds;
+  voiceCommandsInput.checked = values.voiceCommands;
   prefsSaved = prefsKey(values);
 }
 
@@ -440,10 +443,10 @@ async function loadSettings(): Promise<void> {
   }
 }
 
-/** The seven values last saved (or read), as JSON: a change back to them, or a repeated change event, sends nothing. */
+/** The eight values last saved (or read), as JSON: a change back to them, or a repeated change event, sends nothing. */
 let prefsSaved = '';
 
-/** The seven values as JSON in one fixed key order, whatever order main or the screen built them in. */
+/** The eight values as JSON in one fixed key order, whatever order main or the screen built them in. */
 function prefsKey(values: EditableSettings): string {
   return JSON.stringify(values, Object.keys(FIELD_IDS));
 }
@@ -464,6 +467,7 @@ async function savePreferences(): Promise<void> {
     model: modelSelect.value as TranscriptionModel,
     pillPosition: pillSelect.value as PillPosition,
     sounds: soundsInput.checked,
+    voiceCommands: voiceCommandsInput.checked,
   };
   clearFieldErrors();
   if (prefsKey(input) === prefsSaved) {

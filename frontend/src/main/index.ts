@@ -52,6 +52,7 @@ import { IdentityRefiner } from './refine';
 import { SessionController } from './session';
 import { SettingsStore, shouldOpenOnFirstRun } from './settings';
 import { ThemeSetting } from './theme-setting';
+import { voiceCommandsFor } from './voice-commands';
 import { AppearanceSetting } from './appearance-setting';
 import { hotkeyNames, mainWindowStrings, strings } from './strings';
 import { GroqTranscriber } from './transcribe/groq';
@@ -303,6 +304,8 @@ async function main(): Promise<void> {
     log,
     history,
     pillAppearance: () => appearance.pill(),
+    // Spec pontuacao-por-voz: only with voiceCommands on and language pt, read at startup (D9).
+    textCommands: voiceCommandsFor(config),
     // The window only observes the session; SessionController stays the single owner of its state.
     onRecordingChange: (value) => {
       recording = value;

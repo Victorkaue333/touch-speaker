@@ -219,7 +219,7 @@ describe('Configurações in sub-pages, saved on change (aparencia-personalizave
 
   it('D7: each control in its sub-page', () => {
     for (const id of ['key-input', 'key-save', 'login-switch', 'theme-follow-system']) assert.ok(subpage('general').includes(`id="${id}"`), id);
-    for (const id of ['f-hotkey', 'f-hold', 'f-max', 'f-language', 'f-model', 'f-pill', 'f-sounds', 'prefs-mic', 'restart-banner']) {
+    for (const id of ['f-hotkey', 'f-hold', 'f-max', 'f-language', 'f-model', 'f-pill', 'f-sounds', 'f-voice-commands', 'prefs-mic', 'restart-banner']) {
       assert.ok(subpage('dictation').includes(`id="${id}"`), id);
     }
     assert.ok(subpage('history').includes('id="retention-form"'));

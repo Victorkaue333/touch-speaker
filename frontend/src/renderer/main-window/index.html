@@ -310,7 +310,7 @@
               </div>
             </div>
 
-            <!-- Ditado: the seven preferences (FR-UI-26), saved on change; they apply after a restart (FR-UI-31). -->
+            <!-- Ditado: the eight preferences (FR-UI-26, FR-DICT-30), saved on change; they apply after a restart (FR-UI-31). -->
             <div class="subpage" data-subpage-panel="dictation" hidden>
               <h2 class="group-label" id="group-dictation" data-text="settingsPages.dictation"></h2>
               <form class="card card-rows" id="prefs-form" novalidate aria-labelledby="group-dictation">
@@ -350,6 +350,13 @@
                   <label for="f-sounds" data-label="sounds"></label>
                   <input id="f-sounds" data-field="sounds" type="checkbox" aria-describedby="e-sounds" />
                   <span class="field-error" id="e-sounds" hidden></span>
+                </div>
+                <!-- Spoken punctuation (spec pontuacao-por-voz FR-DICT-30): a switch, like "Iniciar com o Windows". -->
+                <div class="field field-check">
+                  <label for="f-voice-commands" data-label="voiceCommands"></label>
+                  <input id="f-voice-commands" data-field="voiceCommands" type="checkbox" role="switch" aria-describedby="h-voice-commands e-voiceCommands" />
+                  <p class="hint" id="h-voice-commands" data-text="voiceCommandsHint"></p>
+                  <span class="field-error" id="e-voiceCommands" hidden></span>
                 </div>
                 <p class="muted" id="prefs-mic"></p>
                 <div class="banner" id="restart-banner" hidden>

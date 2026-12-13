@@ -80,6 +80,7 @@ interface EditableSettings {
   model: TranscriptionModel;
   pillPosition: PillPosition;
   sounds: boolean;
+  voiceCommands: boolean;
 }
 
 interface LoginItemView {
@@ -143,6 +144,7 @@ interface MainWindowStrings {
   settingsRestartPending: string;
   settingsRestartNow: string;
   fieldLabels: Record<keyof EditableSettings, string>;
+  voiceCommandsHint: string;
   holdThresholdRange: string;
   maxRecordingRange: string;
   hotkeyNames: Record<HotkeyName, string>;

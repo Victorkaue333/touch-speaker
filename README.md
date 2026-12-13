@@ -282,7 +282,7 @@ A única integração externa é a Groq: visão da integração (fluxo, nova ten
 -  **Segurança:** `contextIsolation` + `sandbox` nas duas janelas, CSP restrita, permissão de mídia só de áudio e só para a pílula, IPC validado no main (com o remetente conferido), chave da Groq cifrada pelo `safeStorage` (ADR-08)
 -  **Histórico:** SQLite pelo `node:sqlite` que já vem no Electron (SQLite 3.53.4) — nenhuma dependência nova (ADR-09)
 -  **Fonte:** Inter 4.1 embutida (ADR-12), sobre os tokens do design system "Sálvia" (tema claro ou escuro: segue o sistema ou a escolha feita no botão da janela)
-- 🧪 **Qualidade:** `node:test` (493 testes) · TypeScript com `strict` e `noUncheckedIndexedAccess` · typecheck e testes no Windows e no macOS a cada release (GitHub Actions)
+- 🧪 **Qualidade:** `node:test` (639 testes) · TypeScript com `strict` e `noUncheckedIndexedAccess` · typecheck e testes no Windows e no macOS a cada release (GitHub Actions)
 
 `koffi` e `uiohook-napi` trazem binários prontos para win32-x64 e darwin-arm64; os scripts de instalação deles ficam negados no `allowScripts` do `package.json`.
 
@@ -368,9 +368,13 @@ Abra o Bloco de Notas, clique dentro, **segure o Ctrl direito**, fale "teste de 
 | `Esc` durante a gravação             | Cancela, nada é inserido                         |
 | Ctrl direito + outra tecla (ex.: Ctrl+C) | Tratado como atalho normal, não como ditado      |
 
+**Pontuação por voz (opcional).** Ligue **Configurações → Ditado → Comandos de pontuação** (vem desligado; vale depois de reiniciar, e só com o idioma `pt`) e dite a pontuação pelo nome: "vírgula", "ponto final", "ponto de interrogação", "ponto de exclamação", "dois pontos", "ponto e vírgula", "reticências", "abre/fecha aspas", "abre/fecha parênteses", "travessão", "hífen", "nova linha" e "novo parágrafo". Ex.: "olá vírgula tudo bem ponto de interrogação nova linha abraços" vira `Olá, tudo bem?` e, na linha de baixo, `Abraços.` Depois de "a", "o", "um", "essa", "do"… a palavra fica como palavra ("a vírgula está errada"); "ponto" sozinho só vale no fim ou antes de "nova linha" — no meio do texto, diga "ponto final". Lista completa na [spec](docs/spec/features/pontuacao-por-voz.md#51-vocabulário-proposto-e-espaçamento).
+
+> ⚠️ **"Nova linha" num terminal pode executar o comando.** A quebra de linha vai colada junto com o texto; num Prompt de Comando, PowerShell, Windows Terminal ou numa CLI (inclusive a do Claude Code), colar uma quebra pode rodar a linha ou enviar o prompt. Com os comandos ligados, não diga "nova linha" ditando para um terminal.
+
 ### 6️⃣ Configuração (opcional)
 
-Em **Configurações**, na janela do Touch Speaker: a tecla de ditado (`RightCtrl`, `RightAlt`, `RightShift`, `CapsLock`, `F13`–`F24`), o tempo para segurar, a duração máxima da gravação, o idioma, o modelo, a posição da pílula e os sons. **Salvar preferências** grava em `%APPDATA%\Touch Speaker\config.json` (criado na primeira execução) e as mudanças valem depois de reiniciar — o botão **Reiniciar agora** faz isso. O microfone aparece só para leitura; para escolher outro, ainda é editando o `microphoneDeviceId` do `config.json` à mão. "Iniciar com o Windows" só funciona no app instalado. Campos e limites em [`docs/DATABASE.md`](docs/DATABASE.md#configjson).
+Em **Configurações**, na janela do Touch Speaker: a tecla de ditado (`RightCtrl`, `RightAlt`, `RightShift`, `CapsLock`, `F13`–`F24`), o tempo para segurar, a duração máxima da gravação, o idioma, o modelo, a posição da pílula, os sons e os comandos de pontuação. **Salvar preferências** grava em `%APPDATA%\Touch Speaker\config.json` (criado na primeira execução) e as mudanças valem depois de reiniciar — o botão **Reiniciar agora** faz isso. O microfone aparece só para leitura; para escolher outro, ainda é editando o `microphoneDeviceId` do `config.json` à mão. "Iniciar com o Windows" só funciona no app instalado. Campos e limites em [`docs/DATABASE.md`](docs/DATABASE.md#configjson).
 
 ### 7️⃣ Histórico, Início e tema
 
@@ -387,7 +391,7 @@ O texto do histórico nunca vai para o log nem sai do computador. Para apagar tu
 ### 8️⃣ Verificação
 
 ```powershell
-npm test            # compila e roda os 493 testes
+npm test            # compila e roda os 639 testes
 npm run typecheck   # TypeScript estrito, sem emitir (três programas do tsc)
 ```
 

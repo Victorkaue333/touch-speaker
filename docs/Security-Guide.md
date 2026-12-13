@@ -493,7 +493,7 @@ repara sozinho (RISK-035).
     `self_elevated` — `src/main/index.ts:437-445`), `session_start`, `session_stop`, `session_cancel`,
     `session_rejected`, `session_timeout`, `recorder_started` (`latency_ms`), `session_empty`, `session_error`,
     `session_exception`, `transcribe_failed`, `dictation_done` (`audio_ms`, `audio_bytes`, `transcribe_ms`,
-    `total_ms`, `chars`, `outcome`), `config_invalid_field`, `pill_console`, `pill_renderer_gone`,
+    `total_ms`, `chars`, `commands`, `outcome`), `voice_commands_failed` (`name`), `config_invalid_field`, `pill_console`, `pill_renderer_gone`,
     `win32_unavailable`, `keyboard_hook_unavailable`, `ipc_rejected` (`channel` — dos canais da pílula e da
     janela), `second_instance_focus`, `app_relaunch`;
   - **janela principal:** `main_window_opened` (`trigger`: `tray_menu`, `tray_double_click`, `second_instance`,

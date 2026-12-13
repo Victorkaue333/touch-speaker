@@ -28,7 +28,7 @@ Os caminhos de arquivo deste documento são relativos a `frontend/`.
 5. A Groq responde em `verbose_json`. O app lê `text`, `duration` e `segments[].no_speech_prob` (`groq.ts:74-82`).
 6. Os filtros anti-lixo decidem se aquilo é fala de verdade (`isNoSpeech`, `filters.ts:41-54`, BR-006). Silêncio ou alucinação → descarte sem aviso (`session_empty` no log).
 7. O texto, já com `trim()`, passa pelo `Refiner` — identidade na Fase 1 (`src/main/refine.ts`, ADR-05) — e vai para a inserção por clipboard + Ctrl+V (`src/main/insert/inserter.ts`).
-8. O log registra só metadados: `transcribe_ms`, `audio_ms`, `audio_bytes`, `chars`, `total_ms` e o resultado da inserção (`dictation_done`, `session.ts:204-213`).
+8. O log registra só metadados: `transcribe_ms`, `audio_ms`, `audio_bytes`, `chars`, `commands` (desde 13/dez/2026, só a contagem de comandos de pontuação), `total_ms` e o resultado da inserção (`dictation_done`, `session.ts:204-213`).
 
 ## Fluxo: falha e nova tentativa
 

@@ -75,9 +75,31 @@ describe('hotkey per system (FR-MAC-11)', () => {
   });
 
   it('the screen validation follows the same rule (FR-UI-28)', () => {
-    const input = { hotkey: 'RightMeta', holdThresholdMs: 500, maxRecordingMs: 300_000, language: 'pt', model: 'whisper-large-v3-turbo', pillPosition: 'bottom-center', sounds: true };
+    const input = { hotkey: 'RightMeta', holdThresholdMs: 500, maxRecordingMs: 300_000, language: 'pt', model: 'whisper-large-v3-turbo', pillPosition: 'bottom-center', sounds: true, voiceCommands: false };
     assert.equal(validateSettings(input, 'darwin').ok, true);
     assert.deepEqual(validateSettings(input, 'win32'), { ok: false, field: 'hotkey' });
+  });
+});
+
+// TEST-004, extended — spec pontuacao-por-voz FR-DICT-29 (crit. 15, D3).
+describe('config.json voiceCommands (pontuacao-por-voz)', () => {
+  const read = (raw: unknown) => {
+    const warnings: string[] = [];
+    return { value: normalizeConfig(raw, (f) => warnings.push(f)).voiceCommands, warnings };
+  };
+
+  it('off by default, and a config.json without the field stays off without a warning', () => {
+    assert.equal(DEFAULT_CONFIG.voiceCommands, false);
+    assert.deepEqual(read({ version: 1, hotkey: 'RightAlt' }), { value: false, warnings: [] });
+  });
+
+  it('true and false are kept', () => {
+    assert.deepEqual(read({ voiceCommands: true }), { value: true, warnings: [] });
+    assert.deepEqual(read({ voiceCommands: false }), { value: false, warnings: [] });
+  });
+
+  it('anything but a boolean falls back to off with config_invalid_field voiceCommands', () => {
+    for (const value of ['sim', 1, null, {}]) assert.deepEqual(read({ voiceCommands: value }), { value: false, warnings: ['voiceCommands'] });
   });
 });
 

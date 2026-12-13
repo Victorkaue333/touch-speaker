@@ -7,7 +7,7 @@
 > [`janela-principal`](../spec/features/janela-principal.md) · [`historico`](../spec/features/historico.md) ·
 > [`distribuicao-windows-macos`](../spec/features/distribuicao-windows-macos.md) · spec de migração companheira
 > da `historico`: [`historico-dados-v1`](../spec/features/historico-dados-v1.md) · aberta em 10/dez/2026 e
-> **aprovada** pelo Victor no mesmo dia: [`aparencia-personalizavel`](../spec/features/aparencia-personalizavel.md) (D10 dela: entra na M2)
+> **aprovada** pelo Victor no mesmo dia: [`aparencia-personalizavel`](../spec/features/aparencia-personalizavel.md) (D10 dela: entra na M2) · aprovada em 13/dez/2026: [`pontuacao-por-voz`](../spec/features/pontuacao-por-voz.md) (D1 dela: Fase 2 adiantada dentro da M2)
 > Origem: Victor Alves, 18/out/2026 — abrir a M2 agora, com as quatro specs escritas em paralelo, mantendo a
 > T9 e a T10 da Fase 1 abertas ao mesmo tempo.
 > Relação com ADRs: este doc não abre ADR. Cada spec declara as suas no próprio §0 e §17. Números reservados
@@ -66,6 +66,7 @@ nem de campo de configuração novo: troca tokens de CSS e as cores do desenho d
 | 3 | [`historico-dados-v1`](../spec/features/historico-dados-v1.md) (spec de migração) | migration `database/local/0001_init.sql` (tabelas `dictations` e `schema_migrations`) e o campo `history.retentionDays` do `config.json`, sem mudar o `version` | FR-HIST-27…31, a partir da spec `historico` §9 e §17.2 | `historico` | **proposta**, com implementação autorizada pelo Victor antes da aprovação (18/out/2026) — já no código; aprova junto com o roteiro VH, com o ensaio da migração (PEND-009). Perguntas abertas no §14 dela (`version` continua `1`? `schema_too_new`?) |
 | 3 | [`distribuicao-windows-macos`](../spec/features/distribuicao-windows-macos.md) | instalador `.exe` para Windows e build/porte para macOS | instalador: Fase 4 do PRD; macOS: fora do escopo até a Fase 4 (NFR-06) | a tela de Configurações com a chave, da `janela-principal` | aprovada (18/out/2026 · Victor) |
 | 4 | [`aparencia-personalizavel`](../spec/features/aparencia-personalizavel.md) | aparência da janela principal (cor de destaque, cantos, tamanho do texto, densidade), fundo e cor do áudio da pílula, e Configurações em sub-páginas com auto-salvar; campo `appearance` e canal `appearance:set` | não consta — pedido do Victor de 10/dez/2026 (D10: M2) | `design-system` (D13/D14) e `janela-principal` | **aprovada** (10/dez/2026) — decisões D1–D13 e os pontos derivados com o aval do Victor, mais a confirmação antes de encurtar a retenção (FR-UI-68); dado e contrato registrados como planejado em `DATABASE.md` e `API.md`; implementação em andamento |
+| 5 | [`pontuacao-por-voz`](../spec/features/pontuacao-por-voz.md) | comandos de pontuação e quebra de linha falados em pt-BR ("vírgula", "ponto final", "nova linha"…) trocados pelos sinais por regras fixas antes do `Refiner`, sem IA; interruptor "Comandos de pontuação" em Configurações › Ditado, desligado por padrão; campo `voiceCommands` | não consta — FR-DICT-14…33 novos (D2); Fase 2 adiantada (D1) | `aparencia-personalizavel` (sub-página Ditado) | **aprovada** (13/dez/2026, D1–D10) — no código em 13/dez/2026, não commitado; roteiro V-PV-1…10 pendente (PEND-014) |
 
 Ordem por dependência:
 
@@ -77,6 +78,7 @@ flowchart LR
     JP -- tela de Configuracoes com a chave da Groq --> DW[distribuicao-windows-macos]
     F1[Fase 1: T9 e T10 - PEND-001 e PEND-002] -. em paralelo .-> DS
     JP --> AP[aparencia-personalizavel - aprovada]
+    AP --> PV[pontuacao-por-voz - aprovada]
 ```
 
 Por que essa ordem:
@@ -233,6 +235,9 @@ cujo caminho contém `touch-speaker`.
    pílula e da bandeja e a paleta D13/D14 da spec `design-system` (claro branco puro, escuro cinza neutro, pílula
    grafite), aprovadas pelo Victor e commitadas (`c5cac70`, `bb9acf4`; `npm test` 410/410); falta a conferência na
    tela (SDD, Apêndice B). A spec `aparencia-personalizavel` foi aprovada no mesmo dia e implementada no código em 12/dez/2026 (T1–T7, `npm test` 484/484, não commitada); falta o roteiro V-AP-1…14 (PEND-013).
+9. **PEND-014 — Roteiro da pontuação por voz.** O V-PV-1…10 da spec `pontuacao-por-voz` (aprovada e no código em
+   13/dez/2026), com o Victor: comandos em vários apps, `\n` em terminal (RISK-048) e no Word/VS Code (RISK-049), o
+   interruptor na tela, `main.log` sem texto, e as formas reais do Whisper para os outros comandos (RISK-050).
 
 ---
 

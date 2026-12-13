@@ -292,6 +292,8 @@ couber, sem bloquear.
 
 > **Revistos pela spec [`aparencia-personalizavel`](aparencia-personalizavel.md) §5.5 (aval do Victor em 10/dez/2026; no código em 12/dez/2026):** FR-UI-26, FR-UI-28 e FR-UI-31 — os sete campos vão para a sub-página Ditado e o botão "Salvar preferências" sai (cada mudança salva sozinha, FR-UI-64); FR-UI-35 — a primeira execução abre Configurações › Geral no campo da chave (FR-UI-59); FR-UI-36 — o interruptor vai para Geral; FR-UI-38 — a retenção vai para a sub-página Histórico, sem botão próprio, com confirmação antes de encurtar o prazo (FR-UI-68); FR-UI-42 — o tema e "Seguir o sistema" vão para Geral. Validação, `invalid_field` e a faixa de reinício continuam.
 
+> **Revisto pela spec [`pontuacao-por-voz`](pontuacao-por-voz.md) §5.3 (aval do Victor em 13/dez/2026; no código no mesmo dia):** FR-UI-26 — Configurações › Ditado edita **oito** campos do `config.json`: os sete de cima e `voiceCommands` (o interruptor "Comandos de pontuação", FR-DICT-30); o `settings:save` passa a exigir as oito chaves exatas (um payload de sete é `ipc_rejected`). Onde esta spec diz "sete campos", leia-se oito a partir dessa data.
+
 ### 5.3 Início
 
 | # | Requisito | Origem | Prioridade |

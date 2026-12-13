@@ -34,6 +34,11 @@ export interface AppConfig {
    * window, and the two colours of the pill. Additive, like history and theme: version stays 1.
    */
   appearance: Appearance;
+  /**
+   * Spec pontuacao-por-voz FR-DICT-29 (Victor, 13/dez/2026, D3): spoken punctuation and line breaks become the
+   * marks. Off by default, so nobody sees their text change without asking. Additive: version stays 1.
+   */
+  voiceCommands: boolean;
 }
 
 export const MAX_RECORDING_MS = 5 * 60 * 1000;
@@ -56,6 +61,7 @@ export function defaultConfig(platform: NodeJS.Platform): AppConfig {
     history: { retentionDays: DEFAULT_RETENTION_DAYS },
     theme: 'system',
     appearance: { ...DEFAULT_APPEARANCE },
+    voiceCommands: false,
   };
 }
 
@@ -106,6 +112,7 @@ export function normalizeConfig(raw: unknown, warn: Warn, platform: NodeJS.Platf
     (v) => (config.microphoneDeviceId = v),
   );
   pick('sounds', typeof raw.sounds === 'boolean' ? raw.sounds : undefined, (v) => (config.sounds = v));
+  pick('voiceCommands', typeof raw.voiceCommands === 'boolean' ? raw.voiceCommands : undefined, (v) => (config.voiceCommands = v));
   pick('theme', isThemePreference(raw.theme) ? raw.theme : undefined, (v) => (config.theme = v));
 
   if (raw.transcription !== undefined) {

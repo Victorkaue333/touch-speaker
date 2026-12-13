@@ -84,6 +84,7 @@ resumo e viram spec própria quando entrarem.
 | FR-DICT-11 | **Limite de sessão** de 5 min por gravação, com aviso aos 4:30 | Deve | Implementado; verificação manual pendente (PEND-001) | 1 |
 | FR-DICT-12 | **Bandeja.** Ícone na bandeja com: status, microfone em uso, "Sair" | Deve | Implementado; verificação manual pendente (PEND-001) | 1 |
 | FR-DICT-13 | **Config em arquivo** (`config.json`): tecla, idioma, microfone | Deve | Implementado (TEST-004); verificação manual pendente (PEND-001) | 1 |
+| FR-DICT-14…33 | **Pontuação por voz.** Com a opção ligada (desligada por padrão) e o idioma `pt`, "vírgula", "ponto final", "ponto de interrogação", "abre aspas", "nova linha", "novo parágrafo" e outros comandos falados viram o sinal, por regras fixas, sem IA e sem rede — spec [`pontuacao-por-voz`](spec/features/pontuacao-por-voz.md) | — | Implementado no código (13/dez/2026, Fase 2 adiantada pela M2); roteiro V-PV pendente (PEND-014) | 2 |
 | FR-CLEAN-01 | Limpeza por IA (Claude Haiku): remove "é…", "tipo", repetições; aplica autocorreção falada ("não, quer dizer…") | — | Planejado (Fase 2) | 2 |
 | FR-VOCAB-01 | Dicionário pessoal: termos enviados no `prompt` do Whisper e na limpeza | — | Planejado (Fase 2) | 2 |
 | FR-HIST-01 | Histórico local dos ditados (texto, duração), com "copiar de novo" — sem o app em foco, por decisão do Victor de 18/out/2026 | — | Implementado no código (18/out/2026, adiantado pela M2; TEST-010…017); verificação manual pendente (PEND-009) | 2 |
@@ -111,9 +112,10 @@ tabela de fases não muda. O que já está no código (18/out/2026, não commita
 | **Histórico local** — cada ditado que termina com texto fica guardado, só como texto, num SQLite na pasta local do Windows; tela Histórico com busca, "Copiar" de novo, apagar um e apagar tudo; retenção em Configurações (padrão 30 dias, "Nunca guardar", "Para sempre") | FR-HIST-01, decomposto em FR-HIST-01…26 na spec [`historico`](spec/features/historico.md) e FR-HIST-27…31 na spec de migração [`historico-dados-v1`](spec/features/historico-dados-v1.md) (banco `0001` e `history.retentionDays`) | este PRD (FR-HIST-01). O "app" saiu do requisito por decisão do Victor de 18/out/2026: nada do app em foco é guardado (FR-HIST-05); contexto do app continua sendo o FR-CTX-01, da Fase 3 | implementado no código; roteiro VH1–VH13 e ensaio da migração pendentes (PEND-009) |
 | **Início com os dados do histórico** — os 3 ditados mais recentes, com "Copiar" e "Ver todos", e o card "Seu uso": palavras, ditados e tempo falando, hoje e em todo o histórico, e a média de palavras por minuto | FR-HIST-22…26 (spec `historico`), na tela da [`janela-principal`](spec/features/janela-principal.md) (FR-UI-15) | pedido do Victor de 18/out/2026 | implementado no código; roteiro VH13 pendente (PEND-009) |
 | **Tema claro/escuro escolhido na janela** — botão de sol/lua na barra lateral, card "Aparência" em Configurações com "Seguir o sistema"; campo `theme` no `config.json` (padrão `"system"`) | FR-UI-39…42 (spec `janela-principal`) | pedido do Victor de 18/out/2026 — não consta deste PRD | implementado no código; roteiro VJ25–VJ27 pendente (PEND-010) |
+| **Pontuação por voz** (13/dez/2026) — com "Comandos de pontuação" ligado em Configurações › Ditado (desligado por padrão) e o idioma `pt`, os comandos falados viram sinais e quebras de linha; campo `voiceCommands` no `config.json` | FR-DICT-14…33 (spec [`pontuacao-por-voz`](spec/features/pontuacao-por-voz.md)) | pedido do Victor de 13/dez/2026; Fase 2 adiantada dentro da M2 (D1 da spec) | no código em 13/dez/2026; roteiro V-PV pendente (PEND-014) |
 
 As regras e os critérios desses itens estão no SDD: BR-017 e BR-018 (histórico) e BR-019 (tema); AC-076…AC-111
-(histórico e migração) e AC-112…AC-115 (tema).
+(histórico e migração) e AC-112…AC-115 (tema); BR-020 (pontuação por voz), com os critérios na spec `pontuacao-por-voz` §14.
 
 ## Requisitos não-funcionais
 
@@ -214,7 +216,7 @@ A Fase 1 está pronta quando **todos** os FR-DICT passam e a colagem funciona ne
 ## Fora de escopo
 
 Fase 1 não tem: limpeza por IA, dicionário, histórico, tela de configurações, tradução, comandos por
-voz, contexto do app, contas, backend, instalador assinado, auto-update, macOS/Linux/mobile,
+voz (o FR-ASK-01, sobre texto selecionado; a pontuação falada, FR-DICT-14…33, é outra coisa e entrou pela M2), contexto do app, contas, backend, instalador assinado, auto-update, macOS/Linux/mobile,
 streaming de áudio durante a fala. (O macOS deixou de esperar a Fase 4: entra na M2 pela ADR-11; Linux fica
 para depois, sem data; mobile continua fora.)
 

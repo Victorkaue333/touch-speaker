@@ -28,6 +28,7 @@ const SETTINGS = {
   model: 'whisper-large-v3-turbo',
   pillPosition: 'bottom-center',
   sounds: true,
+  voiceCommands: false,
 };
 
 describe('asGroqKeyInput (FR-UI-19, FR-UI-33)', () => {
@@ -62,15 +63,20 @@ describe('asGroqKeyInput (FR-UI-19, FR-UI-33)', () => {
 });
 
 describe('asSettingsInput (FR-UI-33, §10)', () => {
-  it('accepts exactly the seven fields with their types; ranges are checked later', () => {
+  it('accepts exactly the eight fields with their types; ranges are checked later', () => {
     assert.deepEqual(asSettingsInput([SETTINGS]), SETTINGS);
     assert.deepEqual(asSettingsInput([{ ...SETTINGS, holdThresholdMs: 100 }]), { ...SETTINGS, holdThresholdMs: 100 });
   });
 
   it('a key more or less, the retention, a wrong type or a huge string is dropped', () => {
     const { sounds: _sounds, ...missing } = SETTINGS;
+    // pontuacao-por-voz crit. 16: the seven keys of an older screen (no voiceCommands) are dropped too.
+    const { voiceCommands: _voiceCommands, ...seven } = SETTINGS;
     for (const payload of [
       missing,
+      seven,
+      { ...SETTINGS, voiceCommands: 'true' },
+      { ...SETTINGS, voiceCommands: 1 },
       { ...SETTINGS, extra: 1 },
       { ...SETTINGS, retentionDays: 30 },
       { ...SETTINGS, history: { retentionDays: 30 } },
@@ -87,7 +93,7 @@ describe('asSettingsInput (FR-UI-33, §10)', () => {
     assert.equal(asSettingsInput([SETTINGS, SETTINGS]), null);
   });
 
-  it('the seven keys are the ones of the contract', () => {
+  it('the eight keys are the ones of the contract', () => {
     assert.deepEqual([...EDITABLE_SETTINGS_KEYS].sort(), Object.keys(SETTINGS).sort());
   });
 });

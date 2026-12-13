@@ -135,7 +135,7 @@ explorer "$env:APPDATA\Touch Speaker\logs"
 | `transcribe_failed` | warn | a transcrição devolveu erro | `session`, `code`, `transcribe_ms` (`session.ts:199`) |
 | `session_error` | warn | a sessão terminou com erro | `session`, `code` (`session.ts:270`) |
 | `session_exception` | error | exceção inesperada durante o ditado | `session`, `name` (`session.ts:233`) |
-| `dictation_done` | info | texto inserido ou deixado no clipboard | `session`, `mode`, `audio_ms`, `audio_bytes`, `transcribe_ms`, `total_ms`, `chars`, `outcome` (`session.ts:218-227`) |
+| `dictation_done` | info | texto inserido ou deixado no clipboard | `session`, `mode`, `audio_ms`, `audio_bytes`, `transcribe_ms`, `total_ms`, `chars`, `commands` (comandos de pontuação trocados, desde 13/dez/2026), `outcome` (`session.ts:218-227`) |
 | `history_ready` | info | o banco do histórico abriu, migrou e purgou, na abertura | `schema_version`, `entries`, `purged`, `open_ms` (`openHistory`, `src/main/history/service.ts`) |
 | `history_unavailable` | warn | o histórico não abriu; o app abre e dita igual (FR-HIST-16) | `name`: `no_localappdata`, `unsupported_platform`, `schema_too_new`, `migrations_missing`, `migration_duplicated`, `SQLITE_<código>` para erro do SQLite (`SQLITE_26` = o arquivo não é um banco) ou o código errno (`ENOENT`, `EPERM`…) (`openHistory`, `historyErrorName`) |
 | `history_saved` | info | um ditado foi gravado no histórico, depois do `dictation_done` | `session`, `write_ms` (`HistoryService.save`) |

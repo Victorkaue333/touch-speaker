@@ -338,7 +338,7 @@ describe('main window on the tokens, with its CSP (FR-DS-01, FR-UI-34, NFR-05)',
       ...[...script.matchAll(/^\s+\w+: '(f-[\w-]+)',$/gm)].map((m) => m[1]),
     ];
     const fields = [...html.matchAll(/data-field="(\w+)"/g)].map((m) => m[1]);
-    assert.ok(wanted.length > 20 && fields.length === 7, 'the patterns still find the lookups');
+    assert.ok(wanted.length > 20 && fields.length === 8, 'the patterns still find the lookups');
     for (const id of [...wanted, ...fields.map((f) => `e-${f}`)]) assert.ok(ids.has(id), `#${id} missing from index.html`);
   });
 
