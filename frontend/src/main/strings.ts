@@ -16,6 +16,7 @@ export function stringsFor(platform: NodeJS.Platform) {
     endsIn: (seconds: number) => `Termina em 0:${String(seconds).padStart(2, '0')}`,
     transcribing: 'Transcrevendo…',
     cancelled: 'Cancelado',
+    nothingHeard: 'Nada ouvido',
     trayReady: 'Touch Speaker — pronto',
     trayRecording: 'Touch Speaker — ouvindo',
     trayNoKey: 'Touch Speaker — falta a chave da Groq',

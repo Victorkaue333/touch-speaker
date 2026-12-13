@@ -10,6 +10,29 @@ interface Recording {
   stopRequested: boolean;
   cancelled: boolean;
   meter: { context: AudioContext; analyser: AnalyserNode; frame: number } | null;
+  /** The session went hands-free (from pill:state): only then may the pill end the recording by itself. */
+  handsFree: boolean;
+  voice: VoiceActivity;
+  autoStop: RecorderAutoStop | null;
+}
+
+/** Voice detection of one recording (spec ditado-por-voz §4.7). Times in ms from the start of the recorder. */
+interface VoiceActivity {
+  /** Noise floor: the lowest RMS seen so far (0 = none yet). */
+  floor: number;
+  /** Consecutive readings above the speech threshold. */
+  run: number;
+  /** Speech confirmed at least once. */
+  heard: boolean;
+  /** Consecutive readings above the lower "maybe speech" threshold; 3 of them rule out "nothing heard". */
+  maybeRun: number;
+  maybeHeard: boolean;
+  /** Loudest reading of the calibration (-1 once judged): speech right at the start still counts as voice. */
+  calibrationPeak: number;
+  /** Last reading above the threshold, or null. */
+  lastVoiceMs: number | null;
+  /** Last reading above the lower threshold, or null: the conservative "voice ended" sent with the audio. */
+  lastSoundMs: number | null;
 }
 
 const api = window.touchSpeaker;
@@ -76,6 +99,59 @@ function errorCodeFor(err: unknown): RecorderErrorCode {
   return 'recorder_failed';
 }
 
+// ---- Voice detection: hands-free ends by itself (spec ditado-por-voz §4.7, revision of 13/dez/2026) -----------
+
+function newVoiceActivity(): VoiceActivity {
+  return { floor: 0, run: 0, heard: false, maybeRun: 0, maybeHeard: false, calibrationPeak: 0, lastVoiceMs: null, lastSoundMs: null };
+}
+
+/**
+ * One meter reading (`rms`, linear, of the raw samples) at `atMs` from the start of the recording; changes `v`.
+ * Pure apart from `v`. Says whether a hands-free recording should end now: after 2.5 s without speech once speech
+ * was heard, or with not even quiet speech in the first 8 s ("nothing heard" throws the audio away, so it uses a
+ * lower bar: anything sustained 2 × above the room keeps listening). Hold-to-talk (`handsFree` false) only tracks.
+ */
+function stepVoiceActivity(v: VoiceActivity, rms: number, atMs: number, handsFree: boolean): RecorderAutoStop | null {
+  const CALIBRATION_MS = 300; // the first readings only teach the noise floor
+  const DIGITAL_SILENCE = 0.0001; // a microphone that is still opening sends zeros: not the room's noise
+  const FLOOR_RATIO = 3; // speech is at least ~10 dB above the room
+  const MAYBE_RATIO = 2; // ~6 dB: soft speech over a noisy room still blocks "nothing heard"
+  const MIN_THRESHOLD = 0.003; // about -50 dBFS: with noise suppression the floor can be near zero
+  const MIN_MAYBE_THRESHOLD = 0.002;
+  const SPEECH_READINGS = 3; // ~100 ms in a row, so a click or the key itself is not speech
+  const SILENCE_MS = 2500;
+  const NOTHING_HEARD_MS = 8000;
+
+  if (rms >= DIGITAL_SILENCE && (v.floor === 0 || rms < v.floor)) v.floor = rms;
+  if (atMs < CALIBRATION_MS) {
+    v.calibrationPeak = Math.max(v.calibrationPeak, rms);
+    return null;
+  }
+  const threshold = Math.max(v.floor * FLOOR_RATIO, MIN_THRESHOLD);
+  const maybeThreshold = Math.max(v.floor * MAYBE_RATIO, MIN_MAYBE_THRESHOLD);
+  if (v.calibrationPeak >= 0) {
+    if (v.calibrationPeak >= maybeThreshold) v.lastSoundMs = CALIBRATION_MS;
+    v.calibrationPeak = -1;
+  }
+  if (rms >= maybeThreshold) {
+    v.lastSoundMs = atMs;
+    v.maybeRun += 1;
+    if (v.maybeRun >= SPEECH_READINGS) v.maybeHeard = true;
+  } else {
+    v.maybeRun = 0;
+  }
+  if (rms >= threshold) {
+    v.run += 1;
+    v.lastVoiceMs = atMs;
+    if (v.run >= SPEECH_READINGS) v.heard = true;
+  } else {
+    v.run = 0;
+  }
+  if (!handsFree) return null;
+  if (!v.heard) return atMs >= NOTHING_HEARD_MS && !v.maybeHeard ? 'nothing_heard' : null;
+  return v.lastVoiceMs !== null && atMs - v.lastVoiceMs >= SILENCE_MS ? 'silence' : null;
+}
+
 function releaseRecording(rec: Recording): void {
   if (rec.meter) {
     clearInterval(rec.meter.frame);
@@ -98,7 +174,15 @@ function startMeter(rec: Recording, stream: MediaStream): void {
     analyser.getFloatTimeDomainData(samples);
     let sum = 0;
     for (const s of samples) sum += s * s;
-    const level = Math.min(1, Math.sqrt(sum / samples.length) * 6);
+    const rms = Math.sqrt(sum / samples.length);
+    const autoStop = stepVoiceActivity(rec.voice, rms, performance.now() - rec.startedAt, rec.handsFree);
+    // Only while still recording: a tap may have stopped it already, and its audio must not go out empty.
+    if (autoStop && !rec.autoStop && !rec.cancelled && rec.recorder?.state === 'recording') {
+      rec.autoStop = autoStop;
+      finishRecording(rec);
+      return;
+    }
+    const level = Math.min(1, rms * 6);
     shown += (level - shown) * (level > shown ? METER_ATTACK : METER_RELEASE);
     barEls.forEach((bar, i) => {
       bar.style.transform = `scaleY(${(BAR_REST + (1 - BAR_REST) * shown * (BAR_SHAPE[i] ?? 1)).toFixed(3)})`;
@@ -114,9 +198,22 @@ function finishRecording(rec: Recording): void {
   recorder.onstop = async () => {
     releaseRecording(rec);
     if (rec.cancelled) return;
-    const blob = new Blob(rec.chunks, { type: recorder.mimeType });
-    const audio = await blob.arrayBuffer();
-    api.result({ sessionId: rec.sessionId, audio, mimeType: recorder.mimeType, durationMs });
+    // Nothing heard: the main never transcribes it, so the audio is not even sent.
+    const audio =
+      rec.autoStop === 'nothing_heard'
+        ? new ArrayBuffer(0)
+        : await new Blob(rec.chunks, { type: recorder.mimeType }).arrayBuffer();
+    // Past calibration, "never heard voice" is evidence too (0): the filter may then drop a lone filler.
+    const voice = rec.voice;
+    const judged = voice.calibrationPeak < 0;
+    api.result({
+      sessionId: rec.sessionId,
+      audio,
+      mimeType: recorder.mimeType,
+      durationMs,
+      ...(judged ? { speechEndMs: Math.round(voice.lastSoundMs ?? 0) } : {}),
+      ...(rec.autoStop ? { autoStop: rec.autoStop } : {}),
+    });
   };
   recorder.stop();
 }
@@ -135,6 +232,9 @@ async function beginRecording(payload: RecorderStartPayload): Promise<void> {
     stopRequested: false,
     cancelled: false,
     meter: null,
+    handsFree: false,
+    voice: newVoiceActivity(),
+    autoStop: null,
   };
   current = rec;
   if (payload.sounds) sound.start();
@@ -248,6 +348,7 @@ function resizeAround(update: () => void, animate: boolean): void {
 
 api.onState((state) => {
   setTimerRunning(state.state === 'listening');
+  if (current && state.state === 'listening') current.handsFree = state.mode === 'handsfree';
   if (state.state === 'hidden') {
     // Keep what is on screen while it fades out (pill.css, data-leaving); the window hides after the fade.
     pillEl.dataset.leaving = 'true';
@@ -260,7 +361,7 @@ api.onState((state) => {
       pillEl.dataset.pillMeter = state.pillAppearance.meter;
       pillEl.dataset.state = state.state;
       pillEl.dataset.warn = String(Boolean(state.warn));
-      // The only notice that follows "listening" is "Cancelado" (Esc): it has no clipboard glyph.
+      // The notices that follow "listening" are "Cancelado" (Esc) and "Nada ouvido" (§4.7): no clipboard glyph.
       pillEl.dataset.cancel = String(state.state === 'notice' && previousState === 'listening');
       labelEl.textContent = state.message ?? '';
       hintEl.textContent = state.hint ?? '';

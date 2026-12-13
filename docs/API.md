@@ -178,7 +178,7 @@ Content-Type: multipart/form-data; boundary=…
 | `model` | `whisper-large-v3-turbo` | Vem do `config.json` (`transcription.model`); `whisper-large-v3` também é aceito ([`DATABASE.md`](DATABASE.md#configjson)) |
 | `language` | `pt` | Vem do `config.json` (`language`), ISO-639-1. Fixar o idioma melhora precisão e latência |
 | `temperature` | `0` | Saída determinística |
-| `response_format` | `verbose_json` | Necessário para ler `segments[].no_speech_prob` |
+| `response_format` | `verbose_json` | Necessário para ler os `segments` (`no_speech_prob`, `avg_logprob`, `start`, `end`, `text`) |
 | `prompt` | *(não enviado na Fase 1)* | **PLANEJADO (Fase 2):** termos do dicionário pessoal (FR-VOCAB-01) |
 
 Timeout de **20 s** por tentativa (`AbortSignal.timeout`, `groq.ts:40`, `:68`).
@@ -197,7 +197,19 @@ Timeout de **20 s** por tentativa (`AbortSignal.timeout`, `groq.ts:40`, `:68`).
 }
 ```
 
-O app usa `text` (com `trim()`), `duration` e, por segmento, `no_speech_prob`; os demais campos são ignorados. Antes de virar texto, a resposta passa pelos filtros anti-lixo (`isNoSpeech`, `src/main/transcribe/filters.ts:41-54`, BR-006): texto vazio; todos os segmentos com `no_speech_prob ≥ 0,6`; ou alucinação conhecida em áudio com menos de 3 s ou com média de `no_speech_prob ≥ 0,3`. Nesses casos o resultado é `no_speech`, descartado sem aviso.
+O app usa `text` (com `trim()`), `duration` e, por segmento, `no_speech_prob` — e, desde 13/dez/2026, `start`, `end`, `text` e `avg_logprob` (abaixo); os demais campos são ignorados. Antes de virar texto, a resposta passa pelos filtros anti-lixo (`isNoSpeech`, `src/main/transcribe/filters.ts:41-54`, BR-006): texto vazio; todos os segmentos com `no_speech_prob ≥ 0,6`; ou alucinação conhecida em áudio com menos de 3 s ou com média de `no_speech_prob ≥ 0,3`. Nesses casos o resultado é `no_speech`, descartado sem aviso.
+
+Desde 13/dez/2026 (bug relatado pelo Victor: "sempre adiciona no final um 'tá' ou 'beleza'"), o app também lê, por
+segmento, `start`, `end`, `text` e `avg_logprob`: `cleanTranscript` (`src/main/transcribe/filters.ts`) tira do fim do
+texto os segmentos que são só enchimento ("tá", "bom", "beleza", "obrigado/a", "tchau", "valeu", "ok", "okay", até 3
+palavras, ou uma alucinação conhecida) **e** têm evidência de não terem sido ditos. Com `speechEndMs`, o microfone
+decide sozinho: sai se a pílula não ouviu som por mais de 0,2 s depois do `end` do segmento anterior (som depois dele
+mantém o segmento, diga o Whisper o que disser). Sem `speechEndMs`, sai com `no_speech_prob ≥ 0,3` ou
+`avg_logprob ≤ −1` (o limiar de "decodificação falhou" do próprio Whisper). Sem evidência, o enchimento fica: "beleza?" dito é inserido. Se
+nada sobra, `no_speech`. Só age quando os textos dos segmentos somam o `text`; enchimento colado no mesmo segmento da
+última frase não é tirado. Os limiares não foram calibrados com respostas reais da Groq (só com respostas sintéticas
+nos testes); `no_speech_prob` e `avg_logprob` tendem a vir por janela de 30 s, por isso a evidência principal é a do
+microfone.
 
 **Erros tratados:**
 
@@ -277,8 +289,17 @@ interface RecorderResultPayload {
   audio: ArrayBuffer;   // a gravação inteira, só em memória
   mimeType: string;     // o tipo do MediaRecorder, ex.: "audio/webm;codecs=opus"
   durationMs: number;   // duração medida na pílula
+  speechEndMs?: number; // desde 13/dez/2026: último som acima de 2 × o ruído (ms do início; 0 = nenhum); ausente se a gravação não passou de 300 ms
+  autoStop?: 'silence' | 'nothing_heard'; // desde 13/dez/2026: a pílula encerrou o mãos livres sozinha
 }
 ```
+
+Desde 13/dez/2026 (spec `ditado-por-voz` §4.7) a pílula também manda o `recorder:result` **sem** `recorder:stop`,
+quando encerra o mãos livres sozinha: `autoStop: 'silence'` (2,5 s sem fala depois de ouvir fala; áudio normal) faz
+o main executar o `stop` e seguir como num toque; `autoStop: 'nothing_heard'` (nem fala baixa nos primeiros 8 s; áudio
+vazio) leva a sessão a `idle` com "Nada ouvido" por 600 ms, sem chamar a Groq. Os dois deixam `session_auto_stop`
+(com `reason`) no log. Se o toque na tecla chegou antes, `silence` é só o resultado. `speechEndMs` e `autoStop`
+inválidos são ignorados, não rejeitam a mensagem. `speechEndMs` vai para o filtro de enchimento final (abaixo).
 
 Validação no main (`asResult`, `src/main/index.ts:94-101`): o remetente é a pílula; `sessionId` e `mimeType` são strings; `mimeType` começa com `audio/`; `durationMs` é número finito e ≥ 0; `audio` é um `ArrayBuffer` (uma view é copiada para um) de até 25 MB. Falhou em qualquer item → mensagem descartada e `ipc_rejected` no log; a sessão então expira em 5 s com `recorder_failed`. Passou → `SessionController.onRecorderResult` (`src/main/session.ts:176-238`): menos de 500 ms vira descarte silencioso; o resto segue para a [Transcrição (Groq)](#transcrição-groq). O áudio nunca é gravado em disco.
 

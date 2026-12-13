@@ -113,7 +113,11 @@ function asResult(p: unknown): RecorderResultPayload | null {
   if (!p.mimeType.startsWith('audio/')) return null;
   const audio = toArrayBuffer(p.audio);
   if (!audio || audio.byteLength > MAX_AUDIO_BYTES) return null;
-  return { sessionId: p.sessionId, audio, mimeType: p.mimeType, durationMs: p.durationMs };
+  const result: RecorderResultPayload = { sessionId: p.sessionId, audio, mimeType: p.mimeType, durationMs: p.durationMs };
+  // Optional, from the pill's voice detection (spec ditado-por-voz §4.7): anything malformed is just left out.
+  if (typeof p.speechEndMs === 'number' && Number.isFinite(p.speechEndMs) && p.speechEndMs >= 0) result.speechEndMs = p.speechEndMs;
+  if (p.autoStop === 'silence' || p.autoStop === 'nothing_heard') result.autoStop = p.autoStop;
+  return result;
 }
 
 function asError(p: unknown): RecorderErrorPayload | null {

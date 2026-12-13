@@ -51,6 +51,23 @@ describe('GroqTranscriber (FR-DICT-04)', () => {
     assert.deepEqual(await t.transcribe(audio, 'audio/webm', opts), { kind: 'no_speech' });
   });
 
+  it('drops a trailing filler the microphone never heard, and a filler alone becomes no_speech', async () => {
+    const segments = [
+      { start: 0, end: 2, text: ' Pode mandar.', no_speech_prob: 0.02 },
+      { start: 2, end: 4, text: ' Beleza.', no_speech_prob: 0.02 },
+    ];
+    const { t } = transcriber([
+      json(200, { text: ' Pode mandar. Beleza.', duration: 4, segments }),
+      json(200, { text: ' Beleza.', duration: 4, segments: [{ ...segments[1], start: 0 }] }),
+    ]);
+    assert.deepEqual(await t.transcribe(audio, 'audio/webm', { language: 'pt', speechEndMs: 2050 }), {
+      kind: 'text',
+      text: 'Pode mandar.',
+      audioSeconds: 4,
+    });
+    assert.deepEqual(await t.transcribe(audio, 'audio/webm', { language: 'pt', speechEndMs: 0 }), { kind: 'no_speech' });
+  });
+
   it('without a key it fails fast and never calls the network', async () => {
     const { t, requests } = transcriber([], '');
     assert.equal(t.hasCredentials(), false);

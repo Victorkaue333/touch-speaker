@@ -3,6 +3,7 @@
 type SessionMode = 'hold' | 'handsfree';
 type PillStateName = 'listening' | 'transcribing' | 'error' | 'notice' | 'hidden';
 type RecorderErrorCode = 'mic_denied' | 'mic_unavailable' | 'recorder_failed';
+type RecorderAutoStop = 'silence' | 'nothing_heard';
 
 interface PillState {
   state: PillStateName;
@@ -28,7 +29,14 @@ interface TouchSpeakerPillApi {
   onCancel(callback: (payload: { sessionId: string }) => void): void;
   onState(callback: (payload: PillState) => void): void;
   started(payload: { sessionId: string; startedAt: number }): void;
-  result(payload: { sessionId: string; audio: ArrayBuffer; mimeType: string; durationMs: number }): void;
+  result(payload: {
+    sessionId: string;
+    audio: ArrayBuffer;
+    mimeType: string;
+    durationMs: number;
+    speechEndMs?: number;
+    autoStop?: RecorderAutoStop;
+  }): void;
   error(payload: { sessionId: string; code: RecorderErrorCode; detail?: string }): void;
 }
 

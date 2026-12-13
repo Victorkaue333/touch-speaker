@@ -86,11 +86,18 @@ export interface RecorderStartedPayload {
   startedAt: number;
 }
 
+/** Why the pill ended a hands-free recording on its own (spec ditado-por-voz §4.7). */
+export type RecorderAutoStop = 'silence' | 'nothing_heard';
+
 export interface RecorderResultPayload {
   sessionId: string;
   audio: ArrayBuffer;
   mimeType: string;
   durationMs: number;
+  /** When the pill last heard voice, in ms from the start of the audio (0: never); absent if not measured. */
+  speechEndMs?: number;
+  /** Set when the pill stopped by itself; `nothing_heard` comes with empty audio and is never transcribed. */
+  autoStop?: RecorderAutoStop;
 }
 
 export type RecorderErrorCode = 'mic_denied' | 'mic_unavailable' | 'recorder_failed';

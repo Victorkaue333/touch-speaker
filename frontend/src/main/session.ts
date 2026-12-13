@@ -6,6 +6,7 @@ import {
   Channel,
   type HistoryEntryStatus,
   type PillState,
+  type RecorderAutoStop,
   type RecorderErrorPayload,
   type RecorderResultPayload,
   type RecorderStartedPayload,
@@ -182,7 +183,9 @@ export class SessionController implements HotkeyHost {
   }
 
   async onRecorderResult(payload: RecorderResultPayload): Promise<void> {
-    if (payload.sessionId !== this.sessionId || this.state !== 'transcribing') return;
+    if (payload.sessionId !== this.sessionId) return;
+    if (payload.autoStop) this.onAutoStop(payload.autoStop);
+    if (this.state !== 'transcribing') return;
     this.clearResultTimer();
     const session = shortId(this.sessionId);
 
@@ -200,6 +203,7 @@ export class SessionController implements HotkeyHost {
       const uploadStarted = this.now();
       const result = await this.deps.transcriber.transcribe(payload.audio, payload.mimeType, {
         language: this.deps.config.language,
+        speechEndMs: payload.speechEndMs,
       });
       const transcribeMs = this.now() - uploadStarted;
 
@@ -243,6 +247,25 @@ export class SessionController implements HotkeyHost {
       // The insertion threw after the text existed: keep it, so it can be copied again (FR-HIST-02).
       if (text && !recorded) this.record(sessionId, text, audioMs, 'failed');
     }
+  }
+
+  /** The pill ended a hands-free recording by itself (spec ditado-por-voz §4.7, revision of 13/dez/2026). */
+  private onAutoStop(reason: RecorderAutoStop): void {
+    if (reason === 'silence') {
+      if (this.state !== 'recording') return; // a tap on the key got there first
+      this.deps.log.info('session_auto_stop', { session: shortId(this.sessionId), reason });
+      this.stop();
+      return;
+    }
+    if (this.state !== 'recording' && this.state !== 'transcribing') return;
+    this.deps.log.info('session_auto_stop', { session: shortId(this.sessionId), reason });
+    if (this.state === 'recording') {
+      this.clearSessionTimers();
+      this.deps.onRecordingChange?.(false);
+    }
+    this.clearResultTimer();
+    this.state = 'idle';
+    this.showMessage('notice', strings.nothingHeard, CANCEL_VISIBLE_MS);
   }
 
   /** Hands the dictation to the history, after the log line that closes it (FR-HIST-04). Never throws. */

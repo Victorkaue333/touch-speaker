@@ -60,6 +60,7 @@ revisão de 10/dez/2026, `queued: boolean` (tecla apertada com a sessão ocupada
 | keydown da tecla | `down == true` | Ignora (auto-repetição) |
 | keydown da tecla | sessão `idle` | `down = true`, `downAt = agora`, **start** (modo provisório `hold`) |
 | keydown da tecla | sessão `recording` em `handsfree` | **stop** (encerra mãos livres) |
+| pílula detecta fim da fala | sessão `recording` em `handsfree` | **stop** automático ou "Nada ouvido" (§4.7, revisão de 13/dez/2026) |
 | keydown da tecla | sessão `transcribing`/`inserting` | `down = true`, `downAt = agora`, `queued = true` (guarda a tecla; revisão de 10/dez/2026) |
 | sessão volta a `idle` | `queued == true`, tecla ainda pressionada | **start**; o keyup segue as duas linhas abaixo, com `downAt` do aperto real |
 | sessão volta a `idle` | `queued == true`, tecla já solta | **start** em `handsfree` (foi um toque) |
@@ -94,6 +95,8 @@ Sobre "outra tecla": o controller registra **só o fato** de que outra tecla foi
 - `stop`: junta os chunks num `Blob`, envia `recorder:result` com o `ArrayBuffer`, para todas as trilhas.
 - `cancel`: descarta os chunks, para as trilhas, nada é enviado.
 - Limite: aos `maxRecordingMs - 30 s` a pílula avisa; aos `maxRecordingMs` o main manda `stop`.
+- Desde a revisão de 13/dez/2026, o mesmo RMS alimenta a detecção de fala da §4.7, e o `recorder:result` leva
+  `speechEndMs` (quando a pílula ouviu voz pela última vez) para o filtro da §4.4, regra 5.
 
 ### 4.3 Transcrição (FR-DICT-04)
 
@@ -112,6 +115,15 @@ Na ordem:
    Igualdade exata: "obrigado", "obrigada", "tchau", "inscrevase no canal",
    "legendas pela comunidade amaraorg". Prefixo (créditos seguidos de nome): "legendas pela comunidade",
    "legendado por".
+
+5. *(Correção de 13/dez/2026, bug relatado pelo Victor: "sempre adiciona no final um 'tá' ou 'beleza'".)*
+   Segmentos **finais** cujo texto normalizado é só uma palavra de enchimento ("tá", "bom", "beleza",
+   "obrigado/a", "tchau", "valeu", "ok", "okay"; até 3 palavras, ex.: "tá bom") ou uma alucinação conhecida
+   saem do texto **só com evidência** de que não foram ditos. Com a medida do microfone (`speechEndMs`), ela
+   decide sozinha: sai se a pílula não ouviu som por mais de 0,2 s depois do fim do segmento anterior. Sem ela,
+   sai com `no_speech_prob ≥ 0,3` ou `avg_logprob ≤ −1`. Sem evidência, o texto fica — "beleza?" dito de verdade é inserido. Se nada sobra, vira `no_speech`. Só vale quando os
+   segmentos somam o `text`; um enchimento colado no mesmo segmento da última frase não é removido
+   (`cleanTranscript`, `frontend/src/main/transcribe/filters.ts`).
 
 Descarte = estado `hidden`, sem mensagem, log `no_speech`.
 
@@ -136,6 +148,42 @@ O texto inserido é exatamente `text.trim()` da Groq (passando pelo `Refiner` id
 Conforme [DESIGN.md §6](../../DESIGN.md#62-ícone-da-bandeja) e [DATABASE.md](../../DATABASE.md#configjson).
 "Sair" chama `uIOhook.stop()`, cancela a sessão ativa e encerra o app.
 
+### 4.7 Fim automático no mãos livres (revisão de 13/dez/2026, aval do Victor 13/dez/2026)
+
+Pedido do Victor: "quando eu parar de falar, ele parar de transcrever". Antes, o mãos livres só terminava com
+outro toque ou aos `maxRecordingMs` (5 min) — e um toque sem fala ficava 5 min ouvindo e mandava o silêncio
+para a Groq, que devolvia texto inventado (log de 13/dez: 6 encerramentos aos 5 min, 4 com 41–119 caracteres).
+
+- QUANDO a sessão está em `handsfree` E a pílula já ouviu fala E passam **2,5 s** seguidos sem fala, O SISTEMA
+  DEVE encerrar a gravação e transcrever como se a pessoa tivesse tocado a tecla de novo.
+- QUANDO a sessão está em `handsfree` E a pílula não ouviu nem fala baixa nos primeiros **8 s** da gravação, O
+  SISTEMA DEVE encerrar sem enviar nada à Groq e mostrar "Nada ouvido" (`notice`, 600 ms, como o "Cancelado").
+  Como esse caso joga o áudio fora, ele usa um limiar mais baixo (abaixo): qualquer som 2 × acima do piso por
+  ~100 ms o impede, e a gravação segue até o toque ou os 5 min.
+- Segurar para falar não muda: só a soltura da tecla encerra.
+- Detecção na pílula, pelo RMS que já mede as barras (a cada ~33 ms), relativa ao ruído da sessão: o piso de
+  ruído é o menor RMS visto desde o início (os primeiros 300 ms só calibram, e valores < 0,0001 — o silêncio
+  digital do microfone abrindo — não contam); há fala quando o RMS passa de 3 × o piso (≈ +10 dB), nunca abaixo de
+  0,003 (≈ −50 dBFS); a fala só "começou" depois de 3 leituras seguidas acima (~100 ms), para um clique ou a
+  própria tecla não contarem. Limiar baixo ("talvez fala"): 2 × o piso (≈ +6 dB), nunca abaixo de 0,002 — impede
+  o "Nada ouvido" e marca o último som (`speechEndMs`, 0 se nenhum; a calibração conta como som em 300 ms se o
+  maior nível dela passou do limiar baixo). Constantes no código, sem campo no `config.json`.
+- Sem canal novo: a pílula encerra a própria gravação e manda o `recorder:result` com `autoStop: 'silence'`
+  (áudio normal) ou `autoStop: 'nothing_heard'` (áudio vazio); o main faz o `stop` (ou o fim com "Nada ouvido") a
+  partir dele. Função pura `stepVoiceActivity` (`frontend/src/renderer/pill.ts`), testada com sequências de
+  nível sintéticas.
+- RISK-011 (primeiras sílabas): a detecção não corta nem atrasa o áudio — a gravação inteira continua indo
+  para a Groq; ela só decide quando parar.
+
+| Caso | Comportamento |
+| --- | --- |
+| Pausa longa para pensar (> 2,5 s) no meio do ditado | Encerra e transcreve o que foi dito; continuar exige novo toque. Aceito (pedido do Victor) |
+| Barulho que varia acima de 3 × o piso (música, conversa ao lado) | Nunca "silencia": segue até o toque ou os 5 min, como antes (falha para o lado seguro) |
+| Fala baixa num ambiente barulhento (menos de 3 × o piso) | Não conta como fala, mas impede o "Nada ouvido" (limiar baixo): segue até o toque ou os 5 min, e o áudio vai para a Groq |
+| Toque e fala em cima | A fala nos primeiros 300 ms ainda vai para a Groq; só a decisão de "ouvi fala" espera a calibração |
+| Toque na tecla no mesmo instante do fim automático | Vale o primeiro a chegar ao main; o outro é ignorado |
+| Barras de áudio mostrando fala, mas a pessoa ficou em silêncio | Ruído acima do limiar conta como fala; encerra 2,5 s depois que ele parar |
+
 ## 5. Requisitos não-funcionais
 
 | NFR | Meta nesta feature | Como medir |
@@ -156,6 +204,10 @@ idle ──start──► recording ──stop──► transcribing ──texto
   │                │   ▼                 └─ erro ──► error ──4 s──►│
   └────────────────┴── idle                                        └─ bloqueado ─► notice ─4 s─► idle
 ```
+
+> **Revisão de 13/dez/2026 (aval do Victor 13/dez/2026):** em `handsfree`, `recording` também sai sozinho
+> (§4.7): 2,5 s sem fala depois de fala → `transcribing`, como o toque; nenhuma fala em 8 s → `notice` "Nada
+> ouvido" (600 ms) → `idle`, sem passar por `transcribing` nem chamar a Groq.
 
 > **Revisão de 10/dez/2026 (revisão de UX da pílula, aprovada pelo Victor; fora desta spec):** o tempo de
 > `error` e `notice` deixou de ser 4 s fixos — passou a 4 s mais 40 ms por caractere, no máximo 10 s
@@ -214,7 +266,8 @@ IPC e erros em [API.md, "Contratos" e "Códigos de erro"](../../API.md#contratos
 
 | Caso | Comportamento |
 | --- | --- |
-| Tecla tocada sem querer (< 500 ms, sem fala) | Vira mãos livres; ao tocar de novo, filtro descarta o silêncio. Se nunca tocar de novo, encerra aos 5 min e descarta |
+| Tecla tocada sem querer (< 500 ms, sem fala) | Vira mãos livres; ao tocar de novo, filtro descarta o silêncio. Se nunca tocar de novo, encerra aos 8 s com "Nada ouvido", sem enviar à Groq (§4.7, revisão de 13/dez/2026; antes ficava 5 min ouvindo) |
+| Mãos livres e a pessoa para de falar | Encerra sozinho depois de 2,5 s de silêncio e transcreve (§4.7, revisão de 13/dez/2026) |
 | Ctrl direito + C (atalho) | Cancelado em silêncio (§4.1) |
 | Pessoa troca de janela enquanto transcreve | Texto vai para a janela em foco na hora da inserção (aceito) |
 | App de destino como administrador | Fallback "Texto copiado" |
@@ -239,6 +292,9 @@ IPC e erros em [API.md, "Contratos" e "Códigos de erro"](../../API.md#contratos
   `Esc`, eventos durante `inserting` — com relógio injetado.
 - Filtros anti-lixo: cada regra da §4.4 com respostas `verbose_json` de exemplo.
 - `GroqTranscriber`: 200, 401, 413, 429, 5xx + nova tentativa, timeout — com `fetch` simulado.
+- (13/dez/2026) Regra 5 da §4.4 em tabela com segmentos sintéticos (`filters.test.ts`, `groq.test.ts`); detecção
+  de fala da §4.7 com sequências de nível sintéticas (`voice-activity.test.ts`, corta `stepVoiceActivity` do
+  `pill.js` compilado); fim automático na sessão (`session-auto-stop.test.ts`).
 
 ### 12.2 Verificação manual
 
@@ -255,6 +311,10 @@ IPC e erros em [API.md, "Contratos" e "Códigos de erro"](../../API.md#contratos
 - [ ] V11 `maxRecordingMs` reduzido para 40 s no config → aviso aos 10 s, encerra aos 40 s
 - [ ] V12 "Sair" na bandeja → processo some do Gerenciador de Tarefas
 - [ ] V13 Trocar `hotkey` para `RightAlt` → nova tecla funciona após reiniciar
+- [ ] V14 (13/dez/2026) Toque, fala "teste de fim automático", silêncio → em ~2,5 s a pílula vai a "Transcrevendo…" sozinha e o texto aparece, sem "tá"/"beleza" no fim
+- [ ] V15 (13/dez/2026) Toque e silêncio → aos 8 s "Nada ouvido", nada inserido, nenhuma chamada à Groq no log (`session_auto_stop` com `reason: nothing_heard`, sem `dictation_done`)
+- [ ] V16 (13/dez/2026) Toque, fala, pausa de 1–2 s, mais fala → não encerra no meio; segurar para falar com pausa de 5 s → não encerra
+- [ ] V17 (13/dez/2026) Terminar um ditado mãos livres dizendo "beleza?" → "beleza?" aparece no texto
 - [ ] Latência: 30 ditados, p50/p95 calculados do log
 
 ## 13. Tarefas

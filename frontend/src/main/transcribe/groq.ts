@@ -1,7 +1,7 @@
 // Groq Whisper adapter (docs/API.md, "Transcrição (Groq)"). Whole recording in one multipart POST (ADR-04).
 import type { ErrorCode } from '../errors';
-import { isNoSpeech, type VerboseTranscription } from './filters';
-import type { Transcriber, TranscriptionResult } from './transcriber';
+import { cleanTranscript, isNoSpeech, type VerboseTranscription } from './filters';
+import type { TranscribeOptions, Transcriber, TranscriptionResult } from './transcriber';
 
 const ENDPOINT = 'https://api.groq.com/openai/v1/audio/transcriptions';
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
@@ -46,7 +46,11 @@ export class GroqTranscriber implements Transcriber {
     return Boolean(this.opts.getApiKey());
   }
 
-  async transcribe(audio: ArrayBuffer, mimeType: string, { language }: { language: string }): Promise<TranscriptionResult> {
+  async transcribe(
+    audio: ArrayBuffer,
+    mimeType: string,
+    { language, speechEndMs }: TranscribeOptions,
+  ): Promise<TranscriptionResult> {
     const apiKey = this.opts.getApiKey();
     if (!apiKey) return { kind: 'error', code: 'no_api_key' };
     if (audio.byteLength > MAX_UPLOAD_BYTES) return { kind: 'error', code: 'audio_too_large' };
@@ -79,7 +83,9 @@ export class GroqTranscriber implements Transcriber {
           return { kind: 'error', code: 'provider_error' };
         }
         if (isNoSpeech(body)) return { kind: 'no_speech' };
-        return { kind: 'text', text: (body.text ?? '').trim(), audioSeconds: body.duration ?? 0 };
+        const text = cleanTranscript(body, speechEndMs === undefined ? undefined : speechEndMs / 1000);
+        if (!text) return { kind: 'no_speech' };
+        return { kind: 'text', text, audioSeconds: body.duration ?? 0 };
       }
 
       if (response.status >= 500 && attempt === 0) {

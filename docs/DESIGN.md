@@ -720,11 +720,12 @@ Os estados da pílula estão abaixo; os da janela principal, no §6.5.
 | Estado | Visual | Texto | Saída |
 | --- | --- | --- | --- |
 | `listening` (segurando) | Ponto `--ts-recording` + barras do microfone + cronômetro | "Ouvindo…" | Ao soltar → `transcribing` |
-| `listening` (mãos livres) | Igual + linha muted | "Ouvindo…" / "toque de novo para terminar" | No próximo toque → `transcribing` |
+| `listening` (mãos livres) | Igual + linha muted | "Ouvindo…" / "toque de novo para terminar" | No próximo toque → `transcribing`; desde 13/dez/2026 também sozinho, 2,5 s depois de a pessoa parar de falar → `transcribing`, ou sem fala nos primeiros 8 s → `notice` "Nada ouvido" (spec `ditado-por-voz` §4.7) |
 | `listening` (últimos 30 s) | Cronômetro em `--ts-notice` | "Ouvindo…" / "Termina em 0:30" (texto fixo, sem contagem regressiva) | Aos 5:00 (ou no `maxRecordingMs` do `config.json`) → `transcribing` |
 | `transcribing` | 3 pontos `--ts-working` | "Transcrevendo…" | Texto inserido → `hidden`; sem fala → `hidden`; falha → `error`; texto só copiado (app elevado ou colagem recusada) → `notice` |
 | `notice` | Glifo de clipboard em `--ts-notice` | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
 | `notice` (cancelado) | Sem ícone | "Cancelado" | Some após 600 ms |
+| `notice` (nada ouvido, desde 13/dez/2026) | Sem ícone | "Nada ouvido" | Some após 600 ms; nada foi enviado à Groq |
 | `error` | Glifo de alerta e texto em `--ts-error` | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s + 40 ms por caractere (máx. 10 s; `messageVisibleMs`) |
 | `hidden` | — | — | — |
 
