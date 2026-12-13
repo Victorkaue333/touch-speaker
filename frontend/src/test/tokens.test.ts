@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { contrastRatio, GRAPHIC_MIN_CONTRAST, TEXT_MIN_CONTRAST } from '../shared/contrast';
 import { DERIVED, PALETTE, TRAY_COLORS } from '../shared/palette';
+import { ACCENTS, PILL_BACKGROUNDS, PILL_METER_TO_WHITE, PILL_METERS } from '../shared/appearance';
 
 // Spec docs/spec/features/design-system.md — §9.3 (tokens), §9.4 B (contrast), §9.5 (base), §14 crit. 1, 2,
 // 17 and 18, RISK-novo-1 and RISK-novo-3. Reads the sources, not dist/ (dist/test runs from frontend/dist).
@@ -81,16 +82,17 @@ type Theme = 'light' | 'dark';
 const THEMES: readonly Theme[] = ['light', 'dark'];
 
 /** Value of a token in a theme, following `var(--…)` references; the dark theme falls back to :root. */
-function resolve(token: string, theme: Theme, seen: string[] = []): string {
+function resolve(token: string, theme: Theme, seen: string[] = [], over?: Map<string, string>): string {
   assert.ok(!seen.includes(token), `circular var(): ${[...seen, token].join(' → ')}`);
-  const raw = (theme === 'dark' ? dark.get(token) : undefined) ?? light.get(token);
+  const raw = over?.get(token) ?? (theme === 'dark' ? dark.get(token) : undefined) ?? light.get(token);
   assert.ok(raw !== undefined, `${token} is not defined for the ${theme} theme`);
   const ref = /^var\((--[\w-]+)\)$/.exec(raw);
-  return ref?.[1] ? resolve(ref[1], theme, [...seen, token]) : raw.toLowerCase();
+  return ref?.[1] ? resolve(ref[1], theme, [...seen, token], over) : raw.toLowerCase();
 }
 
-function hexOf(token: string, theme: Theme): string {
-  const value = resolve(token, theme);
+/** `over`: the custom properties of a preset block, which win over the theme as in the cascade. */
+function hexOf(token: string, theme: Theme, over?: Map<string, string>): string {
+  const value = resolve(token, theme, [], over);
   assert.match(value, /^#[0-9a-f]{6}$/, `${token} (${theme}) must resolve to #rrggbb, got ${value}`);
   return value;
 }
@@ -146,6 +148,16 @@ const BASE = [
   '--ts-focus-ring-offset',
 ];
 const PILL_ONLY_BASE = ['--ts-duration-pulse', '--ts-duration-pulse-stagger'];
+/** aparencia-personalizavel D1, D5: the six accent primitives the themes point at, and the control heights. */
+const ACCENT_PRIMITIVES = [
+  '--ts-accent-text-light',
+  '--ts-accent-fill-light',
+  '--ts-accent-focus-light',
+  '--ts-accent-text-dark',
+  '--ts-accent-fill-dark',
+  '--ts-accent-focus-dark',
+];
+const CONTROL_HEIGHTS = ['--ts-control-lg', '--ts-control-md', '--ts-control-sm', '--ts-control-xs'];
 
 /** `PALETTE` key → primitive token. */
 const PRIMITIVE_TOKEN: Record<keyof typeof PALETTE, string> = {
@@ -165,7 +177,14 @@ describe('tokens.css: themes (FR-DS-02, FR-DS-05)', () => {
 
   it('the light theme defines the same semantic tokens, and :root holds nothing else but primitives and base', () => {
     for (const token of SEMANTIC) assert.ok(light.has(token), `${token} missing from the light theme`);
-    const allowed = new Set([...SEMANTIC, ...BASE, ...PILL_ONLY_BASE, ...Object.values(PRIMITIVE_TOKEN)]);
+    const allowed = new Set([
+      ...SEMANTIC,
+      ...BASE,
+      ...PILL_ONLY_BASE,
+      ...ACCENT_PRIMITIVES,
+      ...CONTROL_HEIGHTS,
+      ...Object.values(PRIMITIVE_TOKEN),
+    ]);
     for (const token of light.keys()) assert.ok(allowed.has(token), `unexpected token in :root: ${token}`);
   });
 
@@ -389,6 +408,163 @@ describe('contrast pairs of §9.4 B (FR-DS-17)', () => {
 
   it('recording and error never share a colour (FR-DS-08)', () => {
     for (const theme of THEMES) assert.notEqual(hexOf('--ts-recording', theme), hexOf('--ts-error', theme));
+  });
+
+  // TEST-novo-4 — aparencia-personalizavel FR-UI-46 (crit. 5): every pair with accent or focus, per preset × theme.
+  const ACCENT_TOKENS = ['--ts-accent', '--ts-accent-fill', '--ts-focus'];
+  const accentPairs = pairs.filter(({ fg, bg }) => ACCENT_TOKENS.includes(fg) || ACCENT_TOKENS.includes(bg));
+  for (const accent of ACCENTS) {
+    for (const theme of THEMES) {
+      it(`accent ${accent}, ${theme}: every FR-DS-17 pair with accent and focus passes`, () => {
+        const over = accentPreset(accent);
+        assert.equal(accentPairs.length, 8); // accent on bg, surface, card, hover; on-accent on fill; focus on 3
+        for (const { fg, bg, min } of accentPairs) {
+          const ratio = contrastRatio(hexOf(fg, theme, over), hexOf(bg, theme, over));
+          assert.ok(ratio >= min, `${fg} on ${bg}: ${ratio.toFixed(2)}:1 is below ${min}:1`);
+        }
+      });
+    }
+  }
+});
+
+/** The blocks of a selector list that holds `selector` (e.g. `:root[data-accent='azul'], .swatch[…]`). */
+function presetBlock(selector: string): Map<string, string> {
+  const found = topBlocks.filter((b) => b.prelude.split(',').map((part) => part.trim()).includes(selector));
+  assert.equal(found.length, 1, `tokens.css needs exactly one block for ${selector}`);
+  return customProperties(found[0]?.body ?? '');
+}
+const accentPreset = (accent: string) => presetBlock(`:root[data-accent='${accent}']`);
+const px = (value: string | undefined) => {
+  assert.match(value ?? '', /^\d+px$/);
+  return Number.parseInt(value ?? '', 10);
+};
+
+// TEST-novo-4 — spec aparencia-personalizavel §8.2, D1–D5, D13 (crit. 5–7, 9, 27, 28).
+describe('tokens.css: appearance presets (aparencia-personalizavel)', () => {
+  it('each accent block defines only the six primitives, also for its swatch; teal is the default', () => {
+    for (const accent of ACCENTS) {
+      const block = accentPreset(accent);
+      assert.deepEqual([...block.keys()].sort(), [...ACCENT_PRIMITIVES].sort(), accent);
+      assert.deepEqual(presetBlock(`.swatch[data-accent='${accent}']`), block);
+    }
+    const teal = accentPreset('teal');
+    for (const token of ACCENT_PRIMITIVES) assert.equal(teal.get(token)?.toLowerCase(), hexOf(token, 'light'), token);
+  });
+
+  it('the themes reach the accent only through the primitives (FR-UI-45)', () => {
+    for (const [theme, map] of [['light', light], ['dark', dark]] as const) {
+      assert.equal(map.get('--ts-accent'), `var(--ts-accent-text-${theme})`);
+      assert.equal(map.get('--ts-accent-fill'), `var(--ts-accent-fill-${theme})`);
+      assert.equal(map.get('--ts-focus'), `var(--ts-accent-focus-${theme})`);
+    }
+  });
+
+  it('corners: §8.2 values, and sm − 2px never below 0 (D3)', () => {
+    const presets = { retos: [2, 4], arredondados: [10, 16] } as const;
+    for (const [name, [sm, md]] of Object.entries(presets)) {
+      const block = presetBlock(`:root[data-radius='${name}']`);
+      assert.deepEqual([...block.keys()].sort(), ['--ts-radius-md', '--ts-radius-sm']);
+      assert.equal(px(block.get('--ts-radius-sm')), sm);
+      assert.equal(px(block.get('--ts-radius-md')), md);
+      assert.ok(sm - 2 >= 0);
+    }
+    assert.ok(px(light.get('--ts-radius-sm')) - 2 >= 0);
+  });
+
+  it('text size: §8.2 values, none below 12px (D4)', () => {
+    const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'].map((s) => `--ts-font-size-${s}`);
+    const presets = { '112': [13, 15, 17, 20, 27], '125': [15, 16, 19, 23, 30] } as const;
+    assert.deepEqual(SIZES.map((t) => px(light.get(t))), [12, 13, 15, 18, 24]);
+    for (const [scale, values] of Object.entries(presets)) {
+      const block = presetBlock(`:root[data-font-scale='${scale}']`);
+      assert.deepEqual([...block.keys()].sort(), [...SIZES].sort());
+      assert.deepEqual(SIZES.map((t) => px(block.get(t))), [...values]);
+      for (const value of values) assert.ok(value >= 12);
+    }
+  });
+
+  it('density: Compacta tightens spacing and control heights (§8.2, D5); Confortável is the default', () => {
+    const block = presetBlock(`:root[data-density='compacta']`);
+    const SPACES = [1, 2, 3, 4, 5, 6].map((n) => `--ts-space-${n}`);
+    assert.deepEqual(SPACES.map((t) => px(block.get(t))), [3, 6, 9, 12, 18, 24]);
+    assert.deepEqual(CONTROL_HEIGHTS.map((t) => px(block.get(t))), [32, 30, 28, 24]);
+    assert.deepEqual(CONTROL_HEIGHTS.map((t) => px(light.get(t))), [36, 34, 32, 28]);
+    assert.equal(block.size, SPACES.length + CONTROL_HEIGHTS.length);
+  });
+
+  it('the pill block without attribute stays, plus one preset block per background and per meter colour', () => {
+    assert.equal(topBlocks.filter((b) => b.prelude === '.pill').length, 1);
+    const presetPreludes = topBlocks.filter((b) => b.prelude.startsWith('.pill[')).length;
+    assert.equal(presetPreludes, PILL_BACKGROUNDS.length + PILL_METERS.length);
+  });
+
+  const BG_TOKENS = new Set([...PILL_TOKENS, '--ts-pill-surface', '--ts-pill-border']);
+  const pillOver = (background: string, meter?: string) =>
+    new Map([...pill, ...presetBlock(`.pill[data-pill-bg='${background}']`), ...(meter ? presetBlock(`.pill[data-pill-meter='${meter}']`) : [])]);
+
+  for (const background of PILL_BACKGROUNDS) {
+    it(`pill background ${background}: opaque, its own tokens only, text ≥ 4.5:1 and "transcrevendo" ≥ 3:1 (FR-UI-66)`, () => {
+      const block = presetBlock(`.pill[data-pill-bg='${background}']`);
+      for (const token of block.keys()) assert.ok(BG_TOKENS.has(token), `${token} not allowed in a background block`);
+      const over = pillOver(background);
+      const surface = hexOf('--ts-pill-surface', 'dark', over);
+      for (const token of ['--ts-text', '--ts-text-muted', '--ts-error', '--ts-notice']) {
+        const ratio = contrastRatio(hexOf(token, 'dark', over), surface);
+        assert.ok(ratio >= TEXT_MIN_CONTRAST, `${token}: ${ratio.toFixed(2)}:1`);
+      }
+      const working = contrastRatio(hexOf('--ts-working', 'dark', over), surface);
+      assert.ok(working >= GRAPHIC_MIN_CONTRAST, `--ts-working: ${working.toFixed(2)}:1`);
+      hexOf('--ts-pill-border', 'dark', over);
+    });
+  }
+
+  it('grafite and teal repeat the pill of before (FR-UI-50)', () => {
+    const over = pillOver('grafite', 'teal');
+    for (const token of PILL_TOKENS) assert.equal(hexOf(token, 'dark', over), pill.get(token)?.toLowerCase(), token);
+    assert.equal(hexOf('--ts-pill-surface', 'dark', over), hexOf('--ts-pill-surface', 'dark'));
+    assert.equal(hexOf('--ts-pill-border', 'dark', over), hexOf('--ts-pill-border', 'dark'));
+  });
+
+  it('every meter block sets only --ts-recording, opaque', () => {
+    for (const meter of PILL_METERS) {
+      const block = presetBlock(`.pill[data-pill-meter='${meter}']`);
+      assert.deepEqual([...block.keys()], ['--ts-recording']);
+      assert.match(block.get('--ts-recording')?.toLowerCase() ?? '', /^#[0-9a-f]{6}$/);
+    }
+  });
+
+  it('the substitution table turns white exactly what gets lost on the background (FR-UI-67)', () => {
+    for (const background of PILL_BACKGROUNDS) {
+      for (const meter of PILL_METERS) {
+        if (meter === 'branco') continue;
+        const over = pillOver(background, meter);
+        const ratio = contrastRatio(hexOf('--ts-recording', 'dark', over), hexOf('--ts-pill-surface', 'dark', over));
+        const lost = ratio < GRAPHIC_MIN_CONTRAST || (meter as string) === background;
+        assert.equal(PILL_METER_TO_WHITE[background].includes(meter), lost, `${meter} on ${background}: ${ratio.toFixed(2)}:1`);
+      }
+    }
+  });
+
+  it('every background × effective meter colour: audio ≥ 3:1 and never the error colour (FR-UI-67, FR-DS-08)', () => {
+    for (const background of PILL_BACKGROUNDS) {
+      for (const meter of PILL_METERS) {
+        const effective = PILL_METER_TO_WHITE[background].includes(meter) ? 'branco' : meter;
+        const over = pillOver(background, effective);
+        const recording = hexOf('--ts-recording', 'dark', over);
+        const ratio = contrastRatio(recording, hexOf('--ts-pill-surface', 'dark', over));
+        assert.ok(ratio >= GRAPHIC_MIN_CONTRAST, `${effective} on ${background}: ${ratio.toFixed(2)}:1`);
+        assert.notEqual(recording, hexOf('--ts-error', 'dark', over), `${effective} on ${background}`);
+      }
+    }
+  });
+
+  it('main-window.css keeps literal px only from the allowed list (T3, RISK-novo-1)', () => {
+    const css = stripComments(read(path.join('main-window', 'main-window.css')));
+    // Shapes (hairlines, icons, dots, switch), layout widths and breakpoints; everything else is a token.
+    const ALLOWED = new Set([1, 2, 3, 5, 8, 10, 12, 16, 18, 20, 36, 96, 136, 160, 220, 232, 240, 260, 280, 600, 860, 880]);
+    const found = [...css.matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    assert.ok(found.length > 0);
+    for (const value of found) assert.ok(ALLOWED.has(value), `literal ${value}px in main-window.css`);
   });
 });
 

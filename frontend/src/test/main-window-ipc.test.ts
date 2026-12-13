@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { HOTKEY_CODES } from '../main/keys';
 import { LoginItem, type LoginItemApp, type LoginItemSystemState } from '../main/login-item';
 import {
+  asAppearanceInput,
   asGroqKeyInput,
   asLoginItemInput,
   asSettingsInput,
@@ -88,6 +89,44 @@ describe('asSettingsInput (FR-UI-33, §10)', () => {
 
   it('the seven keys are the ones of the contract', () => {
     assert.deepEqual([...EDITABLE_SETTINGS_KEYS].sort(), Object.keys(SETTINGS).sort());
+  });
+});
+
+// TEST-novo-3 — spec aparencia-personalizavel FR-UI-53 and §5.6 (crit. 12, 22).
+describe('asAppearanceInput (FR-UI-53)', () => {
+  const APPEARANCE = { accent: 'azul', radius: 'retos', fontScale: 125, density: 'compacta', pillBackground: 'vermelho', pillMeter: 'branco' };
+
+  it('accepts exactly the six fields, each from its list', () => {
+    assert.deepEqual(asAppearanceInput([APPEARANCE]), APPEARANCE);
+    const bare: Record<string, unknown> = Object.create(null);
+    Object.assign(bare, APPEARANCE);
+    assert.deepEqual({ ...asAppearanceInput([bare]) }, APPEARANCE);
+  });
+
+  it('a key more or less, a wrong type, a value out of its list or another shape is dropped', () => {
+    const { pillMeter: _pillMeter, ...missing } = APPEARANCE;
+    for (const payload of [
+      missing,
+      { ...APPEARANCE, extra: 1 },
+      { ...APPEARANCE, theme: 'dark' },
+      { ...APPEARANCE, accent: 'x' },
+      { ...APPEARANCE, fontScale: '125' },
+      { ...APPEARANCE, fontScale: 90 },
+      { ...APPEARANCE, pillBackground: 'branco' },
+      { ...APPEARANCE, pillMeter: 'grafite' },
+      [APPEARANCE],
+      'azul',
+      null,
+      Object.create(APPEARANCE),
+    ]) {
+      assert.equal(asAppearanceInput([payload]), null, JSON.stringify(payload));
+    }
+    assert.equal(asAppearanceInput([]), null);
+    assert.equal(asAppearanceInput([APPEARANCE, APPEARANCE]), null);
+  });
+
+  it('settings:save still refuses the appearance (crit. 22)', () => {
+    assert.equal(asSettingsInput([{ ...SETTINGS, appearance: APPEARANCE }]), null);
   });
 });
 
@@ -212,6 +251,12 @@ describe('contract and texts of the main window (FR-UI-10, FR-UI-25, RISK-027)',
     for (const channel of channelsIn(preloadSource('pill.ts'))) {
       assert.ok(channel?.startsWith('recorder:') || channel?.startsWith('pill:'), channel);
     }
+  });
+
+  it('appearance:set is in the window preload only, passed through as is (aparencia-personalizavel §10)', () => {
+    assert.ok(channelsIn(preloadSource('main-window.ts')).includes(Channel.AppearanceSet));
+    assert.ok(!channelsIn(preloadSource('pill.ts')).includes(Channel.AppearanceSet));
+    assert.match(preloadSource('main-window.ts'), /setAppearance: \(appearance: unknown\) => ipcRenderer\.invoke\(CH\.setAppearance, appearance\)/);
   });
 
   it('every text of the window is a non-empty string, cloneable over IPC', () => {

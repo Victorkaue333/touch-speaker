@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { DEFAULT_CONFIG, defaultConfig, normalizeConfig, withRetention } from '../main/config';
+import { DEFAULT_CONFIG, defaultConfig, normalizeConfig, withAppearance, withRetention } from '../main/config';
 import { HOTKEY_CODES, type HotkeyName, hotkeysFor, isHotkeyName } from '../main/keys';
 import { validateSettings } from '../main/settings';
+import { type Appearance, DEFAULT_APPEARANCE } from '../shared/appearance';
 
 describe('normalizeConfig (FR-DICT-13)', () => {
   it('missing file content falls back to defaults', () => {
@@ -117,5 +118,69 @@ describe('config.json history.retentionDays (historico-dados-v1)', () => {
     assert.deepEqual(withRetention({ version: 1 }, 7), { version: 1, history: { retentionDays: 7 } });
     assert.deepEqual(withRetention({ history: 'broken' }, 0), { history: { retentionDays: 0 } });
     assert.deepEqual(raw.history, { retentionDays: 30, later: 'z' }, 'the input is not mutated');
+  });
+});
+
+// TEST-004, extended — TEST-novo-1 of spec aparencia-personalizavel (FR-UI-43, FR-UI-54; crit. 1, 2, 13).
+describe('config.json appearance (aparencia-personalizavel §9)', () => {
+  const read = (raw: unknown) => {
+    const warnings: string[] = [];
+    return { value: normalizeConfig(raw, (f) => warnings.push(f)).appearance, warnings };
+  };
+  const CUSTOM: Appearance = { accent: 'rosa', radius: 'retos', fontScale: 125, density: 'compacta', pillBackground: 'azul', pillMeter: 'branco' };
+
+  it('defaults to the window and pill of before (D2), and version stays 1', () => {
+    assert.deepEqual(DEFAULT_CONFIG.appearance, {
+      accent: 'teal',
+      radius: 'padrao',
+      fontScale: 100,
+      density: 'confortavel',
+      pillBackground: 'grafite',
+      pillMeter: 'teal',
+    });
+    assert.equal(DEFAULT_CONFIG.version, 1);
+  });
+
+  it('a config.json without the field means the six defaults, with no warning (crit. 1)', () => {
+    assert.deepEqual(read({ hotkey: 'RightCtrl' }), { value: DEFAULT_APPEARANCE, warnings: [] });
+    assert.deepEqual(read({ appearance: {} }), { value: DEFAULT_APPEARANCE, warnings: [] });
+  });
+
+  it('accepts a full valid object, and a partial one with the default for each missing field', () => {
+    assert.deepEqual(read({ appearance: CUSTOM }), { value: CUSTOM, warnings: [] });
+    assert.deepEqual(read({ appearance: { accent: 'azul', pillMeter: 'laranja' } }), {
+      value: { ...DEFAULT_APPEARANCE, accent: 'azul', pillMeter: 'laranja' },
+      warnings: [],
+    });
+    assert.deepEqual(read({ appearance: { fontScale: 112, later: true } }), { value: { ...DEFAULT_APPEARANCE, fontScale: 112 }, warnings: [] });
+  });
+
+  it('a non-object or any invalid field → the six defaults and config_invalid_field "appearance" (crit. 2, BR-012)', () => {
+    for (const appearance of [
+      'azul',
+      null,
+      [],
+      7,
+      { accent: 'NAO_EXISTE' },
+      { ...CUSTOM, fontScale: 300 },
+      { ...CUSTOM, fontScale: '125' },
+      { ...CUSTOM, pillMeter: 'roxo' },
+      { ...CUSTOM, radius: null },
+    ]) {
+      assert.deepEqual(read({ appearance }), { value: DEFAULT_APPEARANCE, warnings: ['appearance'] }, JSON.stringify(appearance));
+    }
+  });
+
+  it('withAppearance changes only the six fields: version, unknown fields and other appearance keys stay (crit. 13)', () => {
+    const raw = { version: 1, hotkey: 'F13', x: { y: 1 }, theme: 'dark', appearance: { accent: 'teal', later: 'z' } };
+    assert.deepEqual(withAppearance(raw, CUSTOM), {
+      version: 1,
+      hotkey: 'F13',
+      x: { y: 1 },
+      theme: 'dark',
+      appearance: { ...CUSTOM, later: 'z' },
+    });
+    assert.deepEqual(withAppearance({ appearance: 'broken' }, DEFAULT_APPEARANCE), { appearance: DEFAULT_APPEARANCE });
+    assert.deepEqual(raw.appearance, { accent: 'teal', later: 'z' }, 'the input is not mutated');
   });
 });

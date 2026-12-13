@@ -112,8 +112,6 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
     keySaved: 'Chave salva',
     keyRemoved: 'Chave removida',
     keyHelp: 'A chave fica cifrada neste computador e só é usada para falar com a Groq.',
-    settingsPreferences: 'Preferências',
-    settingsSave: 'Salvar preferências',
     settingsSaved: 'Preferências salvas',
     settingsRestartPending: 'As mudanças valem depois de reiniciar o app',
     settingsRestartNow: 'Reiniciar agora',
@@ -133,7 +131,6 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
     models: { ...models },
     micDefault: texts.trayMicDefault,
     micCustom: texts.trayMicCustom,
-    loginTitle: 'Início com o sistema',
     loginItem: platform === 'darwin' ? 'Abrir ao iniciar sessão' : 'Iniciar com o Windows',
     loginItemDevOnly: 'Disponível no app instalado',
     loginItemFailed: 'Não foi possível mudar o início automático',
@@ -169,7 +166,6 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
     },
     // Configurações · "Guardar histórico" (FR-UI-38; spec historico §7).
     retention: {
-      title: 'Histórico',
       label: 'Guardar histórico',
       never: 'Nunca guardar',
       forDays: 'Por',
@@ -178,8 +174,11 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       forever: 'Para sempre',
       range: '1 a 3650 dias',
       hint: 'Vale na hora, sem reiniciar. Os ditados ficam só neste computador, sem o áudio.',
-      save: 'Salvar',
       saved: 'Salvo',
+      // Encurtar o prazo pede confirmação antes de gravar e apagar (aparencia-personalizavel FR-UI-68).
+      confirmShorten: 'Os ditados mais antigos que o novo prazo serão apagados agora. Isso não pode ser desfeito.',
+      confirmOk: 'Apagar e salvar',
+      cancel: 'Cancelar',
       writeFailed: 'Não foi possível salvar — o config.json não pôde ser lido ou gravado',
       invalid: 'Escolha de 1 a 3650 dias',
     },
@@ -200,13 +199,39 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
     theme: {
       toDark: 'Mudar para tema escuro',
       toLight: 'Mudar para tema claro',
-      title: 'Aparência',
       current: 'Tema',
       system: 'Seguindo o sistema',
       light: 'Claro',
       dark: 'Escuro',
       followSystem: 'Seguir o sistema',
       writeFailed: 'Não foi possível salvar o tema',
+    },
+    // Configurações em sub-páginas (spec aparencia-personalizavel FR-UI-57…63, D7, D12).
+    settingsPages: {
+      general: 'Geral',
+      dictation: 'Ditado',
+      history: 'Histórico',
+      appearance: 'Aparência',
+      groupSystem: 'Sistema',
+      groupWindow: 'Janela',
+      groupPill: 'Pílula',
+    },
+    // Aparência da janela e cores da pílula (spec aparencia-personalizavel FR-UI-62, FR-UI-67, D1, D3–D5, D12, D13).
+    appearance: {
+      accent: 'Cor de destaque',
+      radius: 'Cantos',
+      fontScale: 'Tamanho do texto',
+      density: 'Densidade',
+      pillBackground: 'Fundo da pílula',
+      pillMeter: 'Cor do áudio',
+      meterWhite: 'Sobre este fundo, o áudio fica branco.',
+      writeFailed: 'Não foi possível salvar a aparência',
+      accents: { teal: 'Teal', azul: 'Azul', violeta: 'Violeta', laranja: 'Laranja', rosa: 'Rosa' },
+      radii: { retos: 'Retos', padrao: 'Padrão', arredondados: 'Arredondados' },
+      fontScales: { 100: '100%', 112: '112%', 125: '125%' },
+      densities: { compacta: 'Compacta', confortavel: 'Confortável' },
+      pillBackgrounds: { grafite: 'Grafite', vermelho: 'Vermelho', laranja: 'Laranja', azul: 'Azul' },
+      pillMeters: { teal: 'Teal', branco: 'Branco', vermelho: 'Vermelho', laranja: 'Laranja', azul: 'Azul' },
     },
   };
 }

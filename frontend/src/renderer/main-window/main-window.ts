@@ -1,5 +1,5 @@
 // Main window renderer (spec janela-principal §7): sidebar, Início, Histórico (spec historico §7), Dicionário
-// ("em breve"), Configurações. Classic script (no imports): loaded by index.html with `defer`; types in
+// ("em breve"), Configurações in four sub-pages (spec aparencia-personalizavel). Classic script (no imports): loaded by index.html with `defer`; types in
 // global.d.ts. No text of its own — every text comes from main through app:get-strings (or ready in an answer)
 // and goes in with textContent, never innerHTML (FR-UI-10; spec historico RISK-novo-7: a dictated text can
 // contain anything). Nothing is kept in the browser (no localStorage, no IndexedDB). The Groq key lives here
@@ -7,9 +7,11 @@
 // lives here only while a list is on screen.
 
 type SectionName = 'home' | 'history' | 'dictionary' | 'settings';
+type SubpageName = 'general' | 'dictation' | 'history' | 'appearance';
 type Tone = 'normal' | 'ok' | 'warning' | 'error';
 
 const SECTIONS: readonly SectionName[] = ['home', 'history', 'dictionary', 'settings'];
+const SUBPAGES: readonly SubpageName[] = ['general', 'dictation', 'history', 'appearance'];
 const FIELD_IDS: Readonly<Record<keyof EditableSettings, string>> = {
   hotkey: 'f-hotkey',
   holdThresholdMs: 'f-hold',
@@ -47,6 +49,8 @@ function svgById(id: string): SVGSVGElement {
 
 const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.nav-item[data-section]'));
 const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-panel]'));
+const subnavButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.subnav-item[data-subpage]'));
+const subpagePanels = Array.from(document.querySelectorAll<HTMLElement>('[data-subpage-panel]'));
 const content = document.querySelector<HTMLElement>('.content') ?? document.body;
 const keyInput = byId<HTMLInputElement>('key-input');
 const keySave = byId<HTMLButtonElement>('key-save');
@@ -54,7 +58,6 @@ const keyRemove = byId<HTMLButtonElement>('key-remove');
 const keyConfirm = byId<HTMLButtonElement>('key-confirm');
 const keyCancel = byId<HTMLButtonElement>('key-cancel');
 const keyStatus = byId<HTMLParagraphElement>('key-status');
-const prefsSave = byId<HTMLButtonElement>('prefs-save');
 const prefsStatus = byId<HTMLParagraphElement>('prefs-status');
 const restartBanner = byId<HTMLDivElement>('restart-banner');
 const loginSwitch = byId<HTMLInputElement>('login-switch');
@@ -76,7 +79,7 @@ const historyConfirmOk = byId<HTMLButtonElement>('history-confirm-ok');
 const historyConfirmCancel = byId<HTMLButtonElement>('history-confirm-cancel');
 const historyMore = byId<HTMLButtonElement>('history-more');
 const retentionDaysInput = byId<HTMLInputElement>('retention-days-input');
-const retentionSave = byId<HTMLButtonElement>('retention-save');
+const retentionConfirm = byId<HTMLDivElement>('retention-confirm');
 const retentionStatus = byId<HTMLParagraphElement>('retention-status');
 const retentionError = byId<HTMLSpanElement>('retention-error');
 const ICONS = {
@@ -88,6 +91,10 @@ const ICONS = {
 
 function isSection(value: string | undefined): value is SectionName {
   return SECTIONS.some((s) => s === value);
+}
+
+function isSubpage(value: string | undefined): value is SubpageName {
+  return SUBPAGES.some((s) => s === value);
 }
 
 // ---- Texts ----------------------------------------------------------------------------------------
@@ -115,9 +122,11 @@ function applyTexts(s: MainWindowStrings): void {
 
 /**
  * The options of a customizable select (docs/DESIGN.md §6.5): the Lucide check (shown only on the chosen one,
- * by CSS) and the label. The trigger <button> of index.html stays as the first child.
+ * by CSS) and the label. The trigger <button> of index.html stays as the first child. `swatch` names the data-*
+ * key of a colour sample before the label (Aparência, FR-UI-62): tokens.css paints it from the value, and the
+ * trigger shows it too, since selectedcontent copies the chosen option.
  */
-function fillOptions(select: HTMLSelectElement, entries: [string, string][]): void {
+function fillOptions(select: HTMLSelectElement, entries: [string, string][], swatch?: 'accent' | 'pillBg' | 'pillMeter'): void {
   for (const old of Array.from(select.querySelectorAll('option'))) old.remove();
   const check = byId<HTMLTemplateElement>('icon-option-check');
   select.append(
@@ -126,7 +135,14 @@ function fillOptions(select: HTMLSelectElement, entries: [string, string][]): vo
       option.value = value;
       const text = document.createElement('span');
       text.textContent = label;
-      option.append(check.content.firstElementChild?.cloneNode(true) ?? document.createTextNode(''), text);
+      option.append(check.content.firstElementChild?.cloneNode(true) ?? document.createTextNode(''));
+      if (swatch) {
+        const sample = document.createElement('span');
+        sample.className = 'swatch';
+        sample.dataset[swatch] = value;
+        option.append(sample);
+      }
+      option.append(text);
       return option;
     }),
   );
@@ -177,6 +193,8 @@ function showSection(name: SectionName, focusTitle = true): void {
   cancelEntryDelete = null;
   pendingDeleteFocus = null;
   if (name === 'settings') {
+    // Configurações always opens on Geral; the entries that need another sub-page switch right after (FR-UI-58).
+    showSubpage('general');
     void loadSettings();
     void loadRetention();
   } else if (name === 'home') {
@@ -190,6 +208,24 @@ for (const button of navButtons) {
   button.addEventListener('click', () => {
     const name = button.dataset.section;
     if (isSection(name)) showSection(name);
+  });
+}
+
+/** One sub-page of Configurações at a time, the current one in aria-current (aparencia-personalizavel FR-UI-57). */
+function showSubpage(name: SubpageName): void {
+  for (const button of subnavButtons) {
+    if (button.dataset.subpage === name) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  for (const panel of subpagePanels) panel.hidden = panel.dataset.subpagePanel !== name;
+  cancelRemove();
+  cancelRetentionShorten();
+}
+
+for (const button of subnavButtons) {
+  button.addEventListener('click', () => {
+    const name = button.dataset.subpage;
+    if (isSubpage(name)) showSubpage(name);
   });
 }
 
@@ -236,10 +272,16 @@ function renderStatus(): void {
   if (!canRemove) cancelRemove();
 }
 
-// "Configurar chave" and the Chave da Groq row both open Configurações on the key field.
+// "Configurar chave" and the Chave da Groq row both open Configurações › Geral on the key field (FR-UI-59).
 function openKeySettings(): void {
   showSection('settings', false);
   keyInput.focus();
+}
+
+// "Abrir Configurações" of Histórico and of "Ditados recentes": the Histórico sub-page (FR-UI-60).
+function openRetentionSettings(): void {
+  showSection('settings');
+  showSubpage('history');
 }
 
 byId('home-configure').addEventListener('click', openKeySettings);
@@ -324,12 +366,14 @@ document.addEventListener('keydown', (event) => {
   } else if (!historyConfirm.hidden) {
     cancelClear();
     historyClearButton.focus();
+  } else if (!retentionConfirm.hidden) {
+    cancelRetentionShorten(true);
   } else if (cancelEntryDelete) {
     cancelEntryDelete();
   }
 });
 
-// ---- Configurações · preferências (FR-UI-26…32) ----------------------------------------------------
+// ---- Configurações · Ditado: preferências (FR-UI-26…32), saved on every change (aparencia-personalizavel FR-UI-64) ----
 
 function clearFieldErrors(): void {
   for (const [field, id] of Object.entries(FIELD_IDS)) {
@@ -340,27 +384,31 @@ function clearFieldErrors(): void {
   }
 }
 
+/** The field is marked and described; the focus stays where the person put it (the save runs on leaving a field). */
 function markInvalid(s: MainWindowStrings, field: keyof EditableSettings): void {
-  const control = byId(FIELD_IDS[field]);
-  control.setAttribute('aria-invalid', 'true');
+  byId(FIELD_IDS[field]).setAttribute('aria-invalid', 'true');
   const error = byId(`e-${field}`);
   error.textContent = s.errors.invalidField;
   error.hidden = false;
-  control.focus();
+}
+
+/** The seven values of config.json on screen (the screen shows seconds; the contract and config.json are in ms). */
+function fillPreferences(values: EditableSettings): void {
+  hotkeySelect.value = values.hotkey;
+  holdInput.value = String(values.holdThresholdMs);
+  maxInput.value = String(values.maxRecordingMs / 1000);
+  languageInput.value = values.language;
+  modelSelect.value = values.model;
+  pillSelect.value = values.pillPosition;
+  soundsInput.checked = values.sounds;
+  prefsSaved = prefsKey(values);
 }
 
 function fillSettings(s: MainWindowStrings, view: SettingsView): void {
   fillOptions(hotkeySelect, view.hotkeys.map((key) => [key, s.hotkeyNames[key]]));
   fillOptions(modelSelect, Object.entries(s.models));
   fillOptions(pillSelect, Object.entries(s.pillPositions));
-  hotkeySelect.value = view.values.hotkey;
-  holdInput.value = String(view.values.holdThresholdMs);
-  // The screen shows seconds; the contract and config.json are in ms.
-  maxInput.value = String(view.values.maxRecordingMs / 1000);
-  languageInput.value = view.values.language;
-  modelSelect.value = view.values.model;
-  pillSelect.value = view.values.pillPosition;
-  soundsInput.checked = view.values.sounds;
+  fillPreferences(view.values);
   byId('prefs-mic').textContent = view.microphone === 'custom' ? s.micCustom : s.micDefault;
   restartBanner.hidden = !view.restartPending;
   clearFieldErrors();
@@ -388,16 +436,22 @@ async function loadSettings(): Promise<void> {
   }
 }
 
-byId<HTMLFormElement>('prefs-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  void savePreferences();
-});
+/** The seven values last saved (or read), as JSON: a change back to them, or a repeated change event, sends nothing. */
+let prefsSaved = '';
+
+/** The seven values as JSON in one fixed key order, whatever order main or the screen built them in. */
+function prefsKey(values: EditableSettings): string {
+  return JSON.stringify(values, Object.keys(FIELD_IDS));
+}
+let prefsRequest = 0;
+
+// A choice in a list, the checkbox, or leaving a text or number field (or Enter): the `change` event (D6).
+byId<HTMLFormElement>('prefs-form').addEventListener('change', () => void savePreferences());
+byId<HTMLFormElement>('prefs-form').addEventListener('submit', (event) => event.preventDefault());
 
 async function savePreferences(): Promise<void> {
   const s = texts;
   if (!s) return;
-  clearFieldErrors();
-  setMessage(prefsStatus, '');
   const input: EditableSettings = {
     hotkey: hotkeySelect.value as HotkeyName,
     holdThresholdMs: holdInput.valueAsNumber,
@@ -407,23 +461,38 @@ async function savePreferences(): Promise<void> {
     pillPosition: pillSelect.value as PillPosition,
     sounds: soundsInput.checked,
   };
-  prefsSave.disabled = true;
+  clearFieldErrors();
+  if (prefsKey(input) === prefsSaved) {
+    setMessage(prefsStatus, '');
+    return;
+  }
+  setMessage(prefsStatus, '');
+  // Only the answer of the latest change counts (FR-UI-56 rule, per channel).
+  const request = ++prefsRequest;
   try {
     const result = await bridge.saveSettings(input);
+    if (request !== prefsRequest) return;
     if (result.ok) {
+      prefsSaved = prefsKey(input);
+      if (settingsView) settingsView.values = input;
       setMessage(prefsStatus, s.settingsSaved);
       restartBanner.hidden = !result.restartPending;
     } else if (result.code === 'invalid_field') {
+      // Nothing written: the field stays as typed, marked, until it is fixed (FR-UI-28).
       markInvalid(s, result.field);
       setMessage(prefsStatus, s.errors.invalidField, 'error');
     } else {
-      setMessage(prefsStatus, s.errors.settingsWriteFailed, 'error');
+      revertPreferences(s);
     }
   } catch {
-    setMessage(prefsStatus, s.errors.settingsWriteFailed, 'error');
-  } finally {
-    prefsSave.disabled = false;
+    if (request === prefsRequest) revertPreferences(s);
   }
+}
+
+/** A failed write puts the saved values back on screen and says so (FR-UI-30, FR-UI-64). */
+function revertPreferences(s: MainWindowStrings): void {
+  if (settingsView) fillPreferences(settingsView.values);
+  setMessage(prefsStatus, s.errors.settingsWriteFailed, 'error');
 }
 
 byId('restart-now').addEventListener('click', () => bridge.relaunch());
@@ -774,7 +843,7 @@ byId('history-retry').addEventListener('click', () => {
   void loadHistory('keep');
 });
 
-byId('history-open-settings').addEventListener('click', () => showSection('settings'));
+byId('history-open-settings').addEventListener('click', openRetentionSettings);
 
 // "Apagar tudo" → confirmation on the screen itself (D6); Esc or "Cancelar" undo it.
 function cancelClear(): void {
@@ -861,9 +930,17 @@ function renderRecent(s: MainWindowStrings, recent: HistoryListResult): void {
 }
 
 byId('recent-see-all').addEventListener('click', () => showSection('history'));
-byId('recent-open-settings').addEventListener('click', () => showSection('settings'));
+byId('recent-open-settings').addEventListener('click', openRetentionSettings);
 
-// ---- Configurações · Guardar histórico (FR-UI-38; spec historico FR-HIST-20, FR-HIST-21) ------------
+// ---- Configurações · Histórico: Guardar histórico (FR-UI-38; spec historico FR-HIST-20, FR-HIST-21) -----------
+// Saved on every change (aparencia-personalizavel FR-UI-64); a shorter period asks first, since saving it deletes
+// the older dictations at once (FR-UI-68, RISK-novo-8).
+
+/** The retention in config.json, as last read or saved. */
+let retentionSaved: RetentionDays = DEFAULT_RETENTION_DAYS;
+/** The shorter retention waiting for "Apagar e salvar". */
+let retentionPending: RetentionDays | undefined;
+let retentionRequest = 0;
 
 function retentionRadio(value: 'never' | 'days' | 'forever'): HTMLInputElement {
   return byId<HTMLInputElement>(`retention-${value}`);
@@ -876,12 +953,35 @@ function clearRetentionError(): void {
 }
 
 function fillRetention(days: RetentionDays): void {
+  retentionSaved = days;
   if (days === 0) retentionRadio('never').checked = true;
   else if (days === null) retentionRadio('forever').checked = true;
   else retentionRadio('days').checked = true;
   // The number keeps a sensible value even when "never" or "forever" is chosen.
   retentionDaysInput.value = String(days !== null && days > 0 ? days : DEFAULT_RETENTION_DAYS);
   clearRetentionError();
+}
+
+/** "Nunca guardar" (0) < N days < "Para sempre" (null): a lower rank keeps fewer dictations. */
+function retentionRank(days: RetentionDays): number {
+  return days === null ? Number.POSITIVE_INFINITY : days;
+}
+
+/**
+ * "Cancelar" (or Esc, or leaving the sub-page): nothing is written nor deleted, and the saved retention goes back on
+ * screen (FR-UI-68); `focus` puts the focus on it.
+ */
+function cancelRetentionShorten(focus = false): void {
+  if (retentionPending === undefined) return;
+  retentionConfirm.hidden = true;
+  retentionPending = undefined;
+  fillRetention(retentionSaved);
+  if (focus) focusRetentionChoice();
+}
+
+/** The focus back on the chosen radio once the confirmation, which had it, hides. */
+function focusRetentionChoice(): void {
+  [retentionRadio('never'), retentionRadio('days'), retentionRadio('forever')].find((radio) => radio.checked)?.focus();
 }
 
 async function loadRetention(): Promise<void> {
@@ -900,43 +1000,68 @@ retentionDaysInput.addEventListener('input', () => {
   retentionRadio('days').checked = true;
 });
 
-byId<HTMLFormElement>('retention-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  void saveRetention();
-});
+byId<HTMLFormElement>('retention-form').addEventListener('change', () => onRetentionChange());
+byId<HTMLFormElement>('retention-form').addEventListener('submit', (event) => event.preventDefault());
 
-async function saveRetention(): Promise<void> {
+function onRetentionChange(): void {
   const s = texts;
   if (!s) return;
   clearRetentionError();
   setMessage(retentionStatus, '');
+  retentionConfirm.hidden = true;
+  retentionPending = undefined;
   let wanted: RetentionDays;
   if (retentionRadio('never').checked) wanted = 0;
   else if (retentionRadio('forever').checked) wanted = null;
   else {
     const days = retentionDaysInput.valueAsNumber;
     if (!Number.isInteger(days) || days < 1 || days > MAX_RETENTION_DAYS) {
+      // Nothing saved until it is fixed; the focus stays where the person put it.
       retentionDaysInput.setAttribute('aria-invalid', 'true');
       retentionError.textContent = s.retention.invalid;
       retentionError.hidden = false;
-      retentionDaysInput.focus();
       return;
     }
     wanted = days;
   }
-  retentionSave.disabled = true;
+  if (wanted === retentionSaved) return;
+  if (retentionRank(wanted) < retentionRank(retentionSaved)) {
+    retentionPending = wanted;
+    retentionConfirm.hidden = false;
+    byId('retention-confirm-cancel').focus();
+    return;
+  }
+  void saveRetention(wanted);
+}
+
+byId('retention-confirm-cancel').addEventListener('click', () => cancelRetentionShorten(true));
+
+byId('retention-confirm-ok').addEventListener('click', () => {
+  const wanted = retentionPending;
+  retentionConfirm.hidden = true;
+  retentionPending = undefined;
+  focusRetentionChoice();
+  if (wanted !== undefined) void saveRetention(wanted);
+});
+
+async function saveRetention(wanted: RetentionDays): Promise<void> {
+  const s = texts;
+  if (!s) return;
+  const request = ++retentionRequest;
   try {
     const result = await bridge.history.setRetention(wanted);
+    if (request !== retentionRequest) return;
     if (result.result === 'saved') {
       setMessage(retentionStatus, result.savedLabel ?? s.retention.saved);
     } else {
       setMessage(retentionStatus, s.retention.writeFailed, 'error');
     }
+    // The retention in use after the answer: the new one, or the previous one on a failed write.
     fillRetention(result.retentionDays);
   } catch {
+    if (request !== retentionRequest) return;
     setMessage(retentionStatus, s.retention.writeFailed, 'error');
-  } finally {
-    retentionSave.disabled = false;
+    fillRetention(retentionSaved);
   }
 }
 
@@ -1098,6 +1223,119 @@ darkQuery.addEventListener('change', () => {
   renderThemeControls();
 });
 
+// ---- Configurações · Aparência (spec aparencia-personalizavel FR-UI-44, FR-UI-52…56, FR-UI-62, FR-UI-67) ----------
+// The four attributes of the window go on <html> at once, synchronously, and tokens.css redraws; appearance:set only
+// persists them (and the two pill colours, which the pill gets in its next state). A failed or refused save puts
+// back what main kept, or what was on screen before; only the answer of the latest change counts. A pushed app:status
+// never touches the appearance: it comes in at start and in these answers only (FR-UI-56).
+
+/** Mirrors the lists of src/shared/appearance.ts (TEST-novo-5). */
+const APPEARANCE_LISTS: { readonly [K in keyof Appearance]: readonly Appearance[K][] } = {
+  accent: ['teal', 'azul', 'violeta', 'laranja', 'rosa'],
+  radius: ['retos', 'padrao', 'arredondados'],
+  fontScale: [100, 112, 125],
+  density: ['compacta', 'confortavel'],
+  pillBackground: ['grafite', 'vermelho', 'laranja', 'azul'],
+  pillMeter: ['teal', 'branco', 'vermelho', 'laranja', 'azul'],
+};
+
+/** Mirrors PILL_METER_TO_WHITE of src/shared/appearance.ts (TEST-novo-5). */
+const PILL_METER_TO_WHITE: { readonly [B in PillBackgroundId]: readonly PillMeterId[] } = {
+  grafite: [],
+  vermelho: ['vermelho'],
+  laranja: ['teal', 'vermelho', 'laranja', 'azul'],
+  azul: ['azul'],
+};
+
+/** Mirrors effectivePillMeter of src/shared/appearance.ts (TEST-novo-5). */
+function effectivePillMeter(background: PillBackgroundId, meter: PillMeterId): PillMeterId {
+  return PILL_METER_TO_WHITE[background].includes(meter) ? 'branco' : meter;
+}
+
+const appearanceSelects = {
+  accent: byId<HTMLSelectElement>('a-accent'),
+  radius: byId<HTMLSelectElement>('a-radius'),
+  fontScale: byId<HTMLSelectElement>('a-font-scale'),
+  density: byId<HTMLSelectElement>('a-density'),
+  pillBackground: byId<HTMLSelectElement>('a-pill-background'),
+  pillMeter: byId<HTMLSelectElement>('a-pill-meter'),
+};
+const appearanceStatus = byId<HTMLParagraphElement>('appearance-status');
+/** What the screen shows now (the latest choice, before main answers). */
+let appearanceShown: Appearance | null = null;
+let appearanceRequest = 0;
+
+function fillAppearanceOptions(s: MainWindowStrings): void {
+  const a = s.appearance;
+  const entries = <K extends keyof Appearance>(key: K, names: Record<string, string>): [string, string][] =>
+    APPEARANCE_LISTS[key].map((value) => [String(value), names[String(value)] ?? String(value)]);
+  fillOptions(appearanceSelects.accent, entries('accent', a.accents), 'accent');
+  fillOptions(appearanceSelects.radius, entries('radius', a.radii));
+  fillOptions(appearanceSelects.fontScale, entries('fontScale', a.fontScales));
+  fillOptions(appearanceSelects.density, entries('density', a.densities));
+  fillOptions(appearanceSelects.pillBackground, entries('pillBackground', a.pillBackgrounds), 'pillBg');
+  fillOptions(appearanceSelects.pillMeter, entries('pillMeter', a.pillMeters), 'pillMeter');
+}
+
+/** Synchronous: the four attributes of the window on <html>, and the six values in their rows. */
+function setDocumentAppearance(appearance: Appearance): void {
+  const root = document.documentElement;
+  root.dataset.accent = appearance.accent;
+  root.dataset.radius = appearance.radius;
+  root.dataset.fontScale = String(appearance.fontScale);
+  root.dataset.density = appearance.density;
+  appearanceShown = appearance;
+  for (const key of Object.keys(appearanceSelects) as (keyof Appearance)[]) {
+    appearanceSelects[key].value = String(appearance[key]);
+  }
+  // The meter colour that would get lost on this background is white on the pill; the row says so (FR-UI-67).
+  byId('meter-white').hidden = effectivePillMeter(appearance.pillBackground, appearance.pillMeter) === appearance.pillMeter;
+}
+
+/** The six values of the rows; fontScale back to a number, which is what main accepts. */
+function appearanceFromControls(): Appearance {
+  const v = (key: keyof Appearance) => appearanceSelects[key].value;
+  return {
+    accent: v('accent') as AccentId,
+    radius: v('radius') as RadiusId,
+    fontScale: Number(v('fontScale')) as FontScale,
+    density: v('density') as DensityId,
+    pillBackground: v('pillBackground') as PillBackgroundId,
+    pillMeter: v('pillMeter') as PillMeterId,
+  };
+}
+
+for (const select of Object.values(appearanceSelects)) {
+  select.addEventListener('change', () => {
+    const previous = appearanceShown;
+    if (!previous) return;
+    const next = appearanceFromControls();
+    setDocumentAppearance(next);
+    setMessage(appearanceStatus, '');
+    void persistAppearance(next, previous);
+  });
+}
+
+async function persistAppearance(next: Appearance, previous: Appearance): Promise<void> {
+  const request = ++appearanceRequest;
+  let back: Appearance;
+  try {
+    const result = await bridge.setAppearance(next);
+    if (request !== appearanceRequest || result.ok) return;
+    back = result.appearance;
+  } catch {
+    // Refused without an answer (ipc_rejected): back to what was on screen before this change.
+    if (request !== appearanceRequest) return;
+    back = previous;
+  }
+  setDocumentAppearance(back);
+  const s = texts;
+  if (s) {
+    setMessage(appearanceStatus, s.appearance.writeFailed, 'error');
+    announce(s.appearance.writeFailed);
+  }
+}
+
 // ---- Start ----------------------------------------------------------------------------------------
 
 async function init(): Promise<void> {
@@ -1108,11 +1346,14 @@ async function init(): Promise<void> {
   bridge.history.onChanged(() => reloadVisible());
   texts = await bridge.getStrings();
   applyTexts(texts);
+  fillAppearanceOptions(texts);
   historySearch.placeholder = texts.history.search;
   historySearch.setAttribute('aria-label', texts.history.search);
   currentStatus = await bridge.getStatus();
-  // The saved theme goes on before the window shows, so it never paints in the other one (FR-UI-39).
+  // The saved theme and appearance go on before the window shows, so it never paints another one (FR-UI-39,
+  // aparencia-personalizavel FR-UI-44).
   setDocumentTheme(currentStatus.theme);
+  setDocumentAppearance(currentStatus.appearance);
   renderStatus();
   byId('app').hidden = false;
   // First run opens straight in Configurações, with the focus on the key field (FR-UI-35).

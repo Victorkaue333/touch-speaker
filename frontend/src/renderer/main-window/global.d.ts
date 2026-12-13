@@ -28,6 +28,23 @@ type PillPosition = 'bottom-center' | 'top-center';
 type MicrophoneSource = 'default' | 'custom';
 type ThemePreference = 'system' | 'light' | 'dark';
 type ResolvedTheme = 'light' | 'dark';
+type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa';
+type RadiusId = 'retos' | 'padrao' | 'arredondados';
+type FontScale = 100 | 112 | 125;
+type DensityId = 'compacta' | 'confortavel';
+type PillBackgroundId = 'grafite' | 'vermelho' | 'laranja' | 'azul';
+type PillMeterId = 'teal' | 'branco' | 'vermelho' | 'laranja' | 'azul';
+
+interface Appearance {
+  accent: AccentId;
+  radius: RadiusId;
+  fontScale: FontScale;
+  density: DensityId;
+  pillBackground: PillBackgroundId;
+  pillMeter: PillMeterId;
+}
+
+type AppearanceResult = { ok: true; appearance: Appearance } | { ok: false; code: 'write_failed'; appearance: Appearance };
 
 interface AppStatus {
   groqKey: GroqKeyState;
@@ -39,6 +56,7 @@ interface AppStatus {
   howTo: string[];
   microphone: MicrophoneSource;
   theme: ThemePreference;
+  appearance: Appearance;
 }
 
 type ThemeResult = { ok: true; theme: ThemePreference } | { ok: false; code: 'write_failed'; theme: ThemePreference };
@@ -46,7 +64,6 @@ type ThemeResult = { ok: true; theme: ThemePreference } | { ok: false; code: 'wr
 interface ThemeStrings {
   toDark: string;
   toLight: string;
-  title: string;
   current: string;
   system: string;
   light: string;
@@ -120,8 +137,6 @@ interface MainWindowStrings {
   keySaved: string;
   keyRemoved: string;
   keyHelp: string;
-  settingsPreferences: string;
-  settingsSave: string;
   settingsSaved: string;
   settingsRestartPending: string;
   settingsRestartNow: string;
@@ -133,7 +148,6 @@ interface MainWindowStrings {
   models: Record<TranscriptionModel, string>;
   micDefault: string;
   micCustom: string;
-  loginTitle: string;
   loginItem: string;
   loginItemDevOnly: string;
   loginItemFailed: string;
@@ -149,6 +163,35 @@ interface MainWindowStrings {
   retention: RetentionStrings;
   home: HomeHistoryStrings;
   theme: ThemeStrings;
+  settingsPages: SettingsPagesStrings;
+  appearance: AppearanceStrings;
+}
+
+interface SettingsPagesStrings {
+  general: string;
+  dictation: string;
+  history: string;
+  appearance: string;
+  groupSystem: string;
+  groupWindow: string;
+  groupPill: string;
+}
+
+interface AppearanceStrings {
+  accent: string;
+  radius: string;
+  fontScale: string;
+  density: string;
+  pillBackground: string;
+  pillMeter: string;
+  meterWhite: string;
+  writeFailed: string;
+  accents: Record<AccentId, string>;
+  radii: Record<RadiusId, string>;
+  fontScales: Record<FontScale, string>;
+  densities: Record<DensityId, string>;
+  pillBackgrounds: Record<PillBackgroundId, string>;
+  pillMeters: Record<PillMeterId, string>;
 }
 
 interface HistoryStrings {
@@ -174,7 +217,6 @@ interface HistoryStrings {
 }
 
 interface RetentionStrings {
-  title: string;
   label: string;
   never: string;
   forDays: string;
@@ -183,8 +225,10 @@ interface RetentionStrings {
   forever: string;
   range: string;
   hint: string;
-  save: string;
   saved: string;
+  confirmShorten: string;
+  confirmOk: string;
+  cancel: string;
   writeFailed: string;
   invalid: string;
 }
@@ -306,6 +350,7 @@ interface TouchSpeakerAppApi {
   setLoginItem(enabled: boolean): Promise<LoginItemResult>;
   relaunch(): void;
   setTheme(theme: ThemePreference): Promise<ThemeResult>;
+  setAppearance(appearance: Appearance): Promise<AppearanceResult>;
   /** Spec historico §10 (+ stats, FR-HIST-22). */
   history: HistoryApi;
 }

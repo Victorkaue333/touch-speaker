@@ -2,6 +2,7 @@
 // a bad config must never stop the app from starting.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { type Appearance, DEFAULT_APPEARANCE, readAppearance } from '../shared/appearance';
 import type { RetentionDays, TranscriptionModel } from '../shared/ipc';
 import { isThemePreference, type ThemePreference } from '../shared/theme';
 import { errorName, type FilePort, nodeFilePort, writeFileAtomic } from './atomic-file';
@@ -28,6 +29,11 @@ export interface AppConfig {
    * "dark" is the person's choice, applied with nativeTheme.themeSource. Additive, like history: version stays 1.
    */
   theme: ThemePreference;
+  /**
+   * Spec aparencia-personalizavel §9 (Victor, 10/dez/2026): accent, corners, text size and density of the main
+   * window, and the two colours of the pill. Additive, like history and theme: version stays 1.
+   */
+  appearance: Appearance;
 }
 
 export const MAX_RECORDING_MS = 5 * 60 * 1000;
@@ -49,6 +55,7 @@ export function defaultConfig(platform: NodeJS.Platform): AppConfig {
     sounds: true,
     history: { retentionDays: DEFAULT_RETENTION_DAYS },
     theme: 'system',
+    appearance: { ...DEFAULT_APPEARANCE },
   };
 }
 
@@ -126,6 +133,13 @@ export function normalizeConfig(raw: unknown, warn: Warn, platform: NodeJS.Platf
     }
   }
 
+  // Checked whole, like transcription, pill and history (FR-UI-43, D2): one invalid field → the six defaults.
+  if (raw.appearance !== undefined) {
+    const a = isRecord(raw.appearance) ? readAppearance(raw.appearance) : null;
+    if (a) config.appearance = a;
+    else warn('appearance');
+  }
+
   return config;
 }
 
@@ -137,6 +151,15 @@ export function normalizeConfig(raw: unknown, warn: Warn, platform: NodeJS.Platf
 export function withRetention(raw: RawConfig, retentionDays: RetentionDays): RawConfig {
   const history = isRecord(raw.history) ? raw.history : {};
   return { ...raw, history: { ...history, retentionDays } };
+}
+
+/**
+ * The rewrite of the appearance (aparencia-personalizavel FR-UI-54): only the six fields of `appearance` change —
+ * other keys inside it, every other field, unknown fields and `version` stay.
+ */
+export function withAppearance(raw: RawConfig, appearance: Appearance): RawConfig {
+  const current = isRecord(raw.appearance) ? raw.appearance : {};
+  return { ...raw, appearance: { ...current, ...appearance } };
 }
 
 /** The single-field rewrite of the theme (janela-principal FR-UI-40): only `theme` changes. */
@@ -198,10 +221,10 @@ export type ConfigUpdateResult = { ok: true } | { ok: false; reason: 'invalid_js
 
 /**
  * The single write queue of config.json. Every writer (the preferences of the main window; the history
- * retention of spec historico, FR-HIST-20, through withRetention) goes through `update`, one at a time: each run re-reads the
- * file, changes only its own fields and writes atomically, so no writer erases another (FR-UI-29). A file that
- * is not a JSON object is never overwritten (same rule as FR-HIST-21); a missing file is recreated from the
- * defaults.
+ * retention of spec historico, FR-HIST-20, through withRetention; the theme, withTheme; the appearance,
+ * withAppearance) goes through `update`, one at a time: each run re-reads the file, changes only its own fields
+ * and writes atomically, so no writer erases another (FR-UI-29). A file that is not a JSON object is never
+ * overwritten (same rule as FR-HIST-21); a missing file is recreated from the defaults.
  */
 export class ConfigWriter {
   private tail: Promise<unknown> = Promise.resolve();

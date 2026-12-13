@@ -1,8 +1,10 @@
 /* The main window (spec janela-principal §7, docs/DESIGN.md §6.5). Every colour, font, radius, shadow and
    duration comes from ../tokens.css; no literal colour here and no token of its own (FR-DS-01, FR-DS-18).
    The theme is the system's by default, through prefers-color-scheme in tokens.css (FR-UI-34), or the one picked
-   with the toggle, through data-theme on <html> (FR-UI-39…42). Layout sizes are plain
-   values of this window. No id selectors: ids belong to the script.
+   with the toggle, through data-theme on <html> (FR-UI-39…42). The heights of the controls come from the
+   --ts-control-* tokens and the spaces from --ts-space-*, which the density preset moves (aparencia-personalizavel
+   FR-UI-49); the other sizes — 1px borders, 16px icons, the switch, the checkbox, widths of the layout — are plain
+   values of this window (tokens.test.ts keeps the list). No id selectors: ids belong to the script.
 
    Look: the shadcn/ui style rebuilt in plain CSS (Victor, 18/out/2026) — flat cards with a 1px border and no
    shadow, 36px controls, a filled rounded row for the current nav item. The sidebar is --ts-surface; the current
@@ -102,8 +104,8 @@ body {
 
 .brand-logo {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: var(--ts-control-xs);
+  height: var(--ts-control-xs);
 }
 
 .brand-name {
@@ -140,14 +142,14 @@ body {
   min-width: 0;
 }
 
-/* Square icon button, 36px, ghost: the icon is the boundary; the focus ring is the global :focus-visible. */
+/* Square icon button, 36px (--ts-control-lg), ghost: the icon is the boundary; the focus ring is the global :focus-visible. */
 .icon-button {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--ts-control-lg);
+  height: var(--ts-control-lg);
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--ts-radius-sm);
@@ -175,7 +177,7 @@ body {
   align-items: center;
   gap: var(--ts-space-1) var(--ts-space-2);
   width: 100%;
-  min-height: 36px;
+  min-height: var(--ts-control-lg);
   padding: var(--ts-space-2);
   border: 0;
   border-radius: var(--ts-radius-sm);
@@ -336,7 +338,7 @@ body {
   flex: none;
   width: 16px;
   height: 16px;
-  margin-top: 4px;
+  margin-top: var(--ts-space-1);
 }
 
 /* Ready ("Pronto", key saved): the Lucide check in the accent, next to the text — never colour alone. */
@@ -371,7 +373,7 @@ body {
   flex: none;
   width: 16px;
   height: 16px;
-  margin: 4px 0 0 auto;
+  margin: var(--ts-space-1) 0 0 auto;
   color: var(--ts-text-muted);
   transform: rotate(-90deg);
 }
@@ -450,7 +452,7 @@ body {
   justify-content: center;
   gap: var(--ts-space-2);
   align-self: flex-start;
-  min-height: 36px;
+  min-height: var(--ts-control-lg);
   padding: var(--ts-space-1) var(--ts-space-4);
   border: 1px solid transparent;
   border-radius: var(--ts-radius-sm);
@@ -530,7 +532,7 @@ body {
 input,
 select {
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--ts-control-lg);
   padding: var(--ts-space-1) var(--ts-space-3);
   border: 1px solid var(--ts-border-strong);
   border-radius: var(--ts-radius-sm);
@@ -587,7 +589,7 @@ select {
   justify-content: space-between;
   gap: var(--ts-space-2);
   min-width: 0;
-  min-height: 34px;
+  min-height: var(--ts-control-md);
   padding: 0 var(--ts-space-2) 0 var(--ts-space-3);
   border: 0;
   background: transparent;
@@ -626,6 +628,7 @@ select:open {
 selectedcontent {
   display: flex;
   align-items: center;
+  gap: var(--ts-space-2);
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -656,7 +659,7 @@ option {
   display: flex;
   align-items: center;
   gap: var(--ts-space-2);
-  min-height: 32px;
+  min-height: var(--ts-control-sm);
   padding: 0 var(--ts-space-3) 0 var(--ts-space-2);
   border-radius: var(--ts-radius-sm);
   background: transparent;
@@ -818,9 +821,11 @@ select[aria-invalid='true'] {
   outline-offset: var(--ts-focus-ring-offset);
 }
 
+/* A row of Configurações, "label … value" (aparencia-personalizavel FR-UI-61): the label on the left, the control on
+   the right; its hint and error under the control. */
 .field {
   display: grid;
-  grid-template-columns: minmax(160px, 260px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 280px);
   align-items: center;
   gap: var(--ts-space-1) var(--ts-space-4);
 }
@@ -832,6 +837,7 @@ select[aria-invalid='true'] {
 }
 
 .field .hint {
+  margin: 0;
   color: var(--ts-text-muted);
 }
 
@@ -839,9 +845,29 @@ select[aria-invalid='true'] {
   color: var(--ts-error);
 }
 
+/* Checkbox and switch rows: the box at the right edge, the note under the whole row. */
 .field-check {
-  grid-template-columns: max-content minmax(0, 1fr);
-  justify-content: start;
+  grid-template-columns: minmax(0, 1fr) max-content;
+}
+
+.field-check .hint,
+.field-check .field-error {
+  grid-column: 1 / -1;
+}
+
+.field-label {
+  font-size: var(--ts-font-size-sm);
+  font-weight: var(--ts-font-weight-medium);
+}
+
+.field-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ts-space-2);
+  font-size: var(--ts-font-size-sm);
+  font-weight: var(--ts-font-weight-medium);
 }
 
 .banner {
@@ -857,11 +883,6 @@ select[aria-invalid='true'] {
 
 .banner p {
   margin: 0;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .message {
@@ -898,7 +919,7 @@ select[aria-invalid='true'] {
 }
 
 .button-sm {
-  min-height: 32px;
+  min-height: var(--ts-control-sm);
   padding: var(--ts-space-1) var(--ts-space-3);
 }
 
@@ -969,7 +990,7 @@ select[aria-invalid='true'] {
 .kbd {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: var(--ts-control-lg);
   margin-top: var(--ts-space-1);
   padding: var(--ts-space-1) var(--ts-space-3);
   border: 1px solid var(--ts-border-strong);
@@ -1183,6 +1204,139 @@ select[aria-invalid='true'] {
   font-weight: var(--ts-font-weight-semibold);
 }
 
+/* ---- Configurações in sub-pages (spec aparencia-personalizavel FR-UI-57…62; docs/DESIGN.md §6.5) ----
+   The sub-navigation on the left, one sub-page beside it; each group label sits above its card, and the rows of a
+   card are split by the subtle border. Only the layout pattern was taken as reference (C7). */
+.settings {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ts-space-5);
+}
+
+.subnav-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same look as the sidebar items: hover and current item with different fills, the current one also in weight. */
+.subnav-item {
+  width: 100%;
+  min-height: var(--ts-control-lg);
+  padding: var(--ts-space-1) var(--ts-space-3);
+  border: 0;
+  border-radius: var(--ts-radius-sm);
+  background: transparent;
+  color: var(--ts-text-muted);
+  font: inherit;
+  font-size: var(--ts-font-size-sm);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ts-duration-enter) ease-out,
+    color var(--ts-duration-enter) ease-out;
+}
+
+.subnav-item:hover {
+  background: color-mix(in srgb, var(--ts-hover) 50%, var(--ts-bg));
+  color: var(--ts-text);
+}
+
+.subnav-item[aria-current='page'] {
+  background: var(--ts-hover);
+  color: var(--ts-text);
+  font-weight: var(--ts-font-weight-semibold);
+}
+
+.subpage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-2);
+  min-width: 0;
+}
+
+/* The group label above its card. */
+.group-label {
+  margin: var(--ts-space-3) 0 0;
+  color: var(--ts-text-muted);
+  font-size: var(--ts-font-size-sm);
+  font-weight: var(--ts-font-weight-semibold);
+}
+
+.group-label:first-child {
+  margin-top: 0;
+}
+
+.card-rows {
+  gap: 0;
+  padding-block: var(--ts-space-2);
+}
+
+.card-rows > .field {
+  padding-block: var(--ts-space-3);
+}
+
+.card-rows > .field + .field,
+.card-rows > .message + .field {
+  border-top: 1px solid var(--ts-border);
+}
+
+.card-rows > .message:empty {
+  min-height: 0;
+}
+
+.card-rows > .muted,
+.card-rows > .banner,
+.card-rows > .message:not(:empty) {
+  margin-block: var(--ts-space-2);
+}
+
+/* A row that opens a choice: the chevron points right, and down while its list is open (D9). */
+.card-rows select,
+.card-rows .field > input:not([type='checkbox']) {
+  width: 100%;
+}
+
+.card-rows .select-chevron {
+  transform: rotate(-90deg);
+}
+
+.card-rows select:open .select-chevron {
+  transform: rotate(0deg);
+}
+
+.card-rows .field-check input {
+  justify-self: end;
+}
+
+/* The colour sample before a preset name (FR-UI-62): tokens.css sets the colour from its data-* attribute; the
+   accent shows the fill of the theme on screen. The border keeps it visible on any fill (RISK-016: the name is
+   always there too). */
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--ts-border-strong);
+  border-radius: 50%;
+}
+
+.swatch[data-accent] {
+  background: light-dark(var(--ts-accent-fill-light), var(--ts-accent-fill-dark));
+}
+
+.swatch[data-pill-bg] {
+  background: var(--ts-pill-surface);
+}
+
+.swatch[data-pill-meter] {
+  background: var(--ts-recording);
+}
+
 /* ---- Configurações · Guardar histórico ---- */
 .choices {
   display: flex;
@@ -1236,11 +1390,26 @@ select[aria-invalid='true'] {
   }
 
   .field-check {
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) max-content;
   }
 
+  .field-check .hint,
   .field-check .field-error {
     grid-column: 1 / -1;
+  }
+
+  /* The sub-navigation goes up, in a row above the sub-page (aparencia-personalizavel §7.1). */
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .subnav-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .subnav-item {
+    width: auto;
   }
 
   .howto-compact {

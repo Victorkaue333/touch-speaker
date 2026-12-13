@@ -253,6 +253,10 @@ api.onState((state) => {
   } else {
     resizeAround(() => {
       pillEl.dataset.leaving = 'false';
+      // The two colours the person picked (aparencia-personalizavel FR-UI-65), with the state, in the same frame;
+      // a hiding pill keeps the colours it fades out with. An unknown value matches no block of tokens.css.
+      pillEl.dataset.pillBg = state.pillAppearance.background;
+      pillEl.dataset.pillMeter = state.pillAppearance.meter;
       pillEl.dataset.state = state.state;
       pillEl.dataset.warn = String(Boolean(state.warn));
       // The only notice that follows "listening" is "Cancelado" (Esc): it has no clipboard glyph.

@@ -25,6 +25,7 @@ const CH = {
   historyStats: 'history:stats',
   historyChanged: 'history:changed',
   setTheme: 'theme:set',
+  setAppearance: 'appearance:set',
 } as const;
 
 contextBridge.exposeInMainWorld('touchSpeakerApp', {
@@ -43,6 +44,8 @@ contextBridge.exposeInMainWorld('touchSpeakerApp', {
   relaunch: () => ipcRenderer.send(CH.relaunch),
   // The window changes its own theme first (data-theme, synchronously); this persists and applies it in main.
   setTheme: (theme: unknown) => ipcRenderer.invoke(CH.setTheme, { theme }),
+  // Same model (aparencia-personalizavel FR-UI-52): the window shows the new appearance first; this persists it.
+  setAppearance: (appearance: unknown) => ipcRenderer.invoke(CH.setAppearance, appearance),
   // Payloads are validated in main (src/main/history/ipc.ts); nothing here decides anything.
   history: {
     list: (input: unknown) => ipcRenderer.invoke(CH.historyList, input),

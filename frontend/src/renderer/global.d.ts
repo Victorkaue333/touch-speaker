@@ -11,6 +11,8 @@ interface PillState {
   hint?: string;
   warn?: boolean;
   sounds: boolean;
+  /** Background in use and effective meter colour (aparencia-personalizavel FR-UI-65); tokens.css paints them. */
+  pillAppearance: { background: string; meter: string };
 }
 
 interface RecorderStartPayload {

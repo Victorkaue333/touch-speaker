@@ -5,6 +5,7 @@
 // No `electron` import (TEST-009).
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { APPEARANCE_KEYS, type Appearance, isAppearanceValue } from '../shared/appearance';
 import { EDITABLE_SETTINGS_KEYS } from '../shared/ipc';
 import { isThemePreference, type ThemePreference } from '../shared/theme';
 import { normalizeGroqKey } from './credentials';
@@ -65,6 +66,17 @@ export function asThemeInput(args: readonly unknown[]): { theme: ThemePreference
   const [payload] = args;
   if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, ['theme'])) return null;
   return isThemePreference(payload.theme) ? { theme: payload.theme } : null;
+}
+
+/**
+ * appearance:set — exactly the six fields of aparencia-personalizavel §10, each from its closed list, and nothing
+ * else (FR-UI-53); anything else is dropped (ipc_rejected).
+ */
+export function asAppearanceInput(args: readonly unknown[]): Appearance | null {
+  const [payload] = args;
+  if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, APPEARANCE_KEYS)) return null;
+  if (!APPEARANCE_KEYS.every((key) => isAppearanceValue(key, payload[key]))) return null;
+  return payload as unknown as Appearance; // every key checked just above
 }
 
 /** login-item:set — `{ enabled: boolean }` and nothing else. */

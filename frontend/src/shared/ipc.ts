@@ -5,6 +5,16 @@
 // mirror the types in src/renderer/global.d.ts and src/renderer/main-window/global.d.ts. The three
 // files of each pair change together (docs/Code-Style.md).
 import type { HotkeyName } from '../main/keys';
+import type {
+  AccentId,
+  Appearance,
+  DensityId,
+  FontScale,
+  PillAppearance,
+  PillBackgroundId,
+  PillMeterId,
+  RadiusId,
+} from './appearance';
 import type { ThemePreference } from './theme';
 
 export const Channel = {
@@ -37,6 +47,8 @@ export const Channel = {
   HistoryChanged: 'history:changed',
   // ---- main ⇄ main window, theme (spec janela-principal FR-UI-39…42) ----
   ThemeSet: 'theme:set',
+  // ---- main ⇄ main window, appearance (spec aparencia-personalizavel §10) ----
+  AppearanceSet: 'appearance:set',
 } as const;
 
 export type SessionMode = 'hold' | 'handsfree';
@@ -51,6 +63,11 @@ export interface PillState {
   /** Recording is close to the time limit. */
   warn?: boolean;
   sounds: boolean;
+  /**
+   * The background in use and the effective meter colour, read when the state is sent (spec
+   * aparencia-personalizavel FR-UI-65, FR-UI-67): the pill puts them on its element with the state.
+   */
+  pillAppearance: PillAppearance;
 }
 
 export interface RecorderStartPayload {
@@ -109,7 +126,14 @@ export interface AppStatus {
   microphone: MicrophoneSource;
   /** The theme choice in use (config.json `theme`; FR-UI-39). The renderer resolves "system" itself. */
   theme: ThemePreference;
+  /** The appearance in use (config.json `appearance`; aparencia-personalizavel FR-UI-44). */
+  appearance: Appearance;
 }
+
+/** appearance:set — main writes config.json `appearance`; on failure, `appearance` is the one still in use (FR-UI-55). */
+export type AppearanceResult =
+  | { ok: true; appearance: Appearance }
+  | { ok: false; code: 'write_failed'; appearance: Appearance };
 
 /** theme:set — main writes config.json `theme` and applies it with nativeTheme.themeSource (FR-UI-40). */
 export type ThemeResult = { ok: true; theme: ThemePreference } | { ok: false; code: 'write_failed'; theme: ThemePreference };
@@ -215,8 +239,6 @@ export interface MainWindowStrings {
   keySaved: string;
   keyRemoved: string;
   keyHelp: string;
-  settingsPreferences: string;
-  settingsSave: string;
   settingsSaved: string;
   settingsRestartPending: string;
   settingsRestartNow: string;
@@ -228,7 +250,6 @@ export interface MainWindowStrings {
   models: Record<TranscriptionModel, string>;
   micDefault: string;
   micCustom: string;
-  loginTitle: string;
   loginItem: string;
   loginItemDevOnly: string;
   loginItemFailed: string;
@@ -244,13 +265,43 @@ export interface MainWindowStrings {
   retention: RetentionStrings;
   home: HomeHistoryStrings;
   theme: ThemeStrings;
+  settingsPages: SettingsPagesStrings;
+  appearance: AppearanceStrings;
 }
 
-/** The theme toggle and the "Aparência" card of Configurações (FR-UI-39…42). */
+/** The sub-navigation and group labels of Configurações (spec aparencia-personalizavel FR-UI-57, FR-UI-61, D12). */
+export interface SettingsPagesStrings {
+  general: string;
+  dictation: string;
+  history: string;
+  appearance: string;
+  groupSystem: string;
+  groupWindow: string;
+  groupPill: string;
+}
+
+/** The Aparência sub-page: row labels, preset names, the meter notice and the failure (FR-UI-62, FR-UI-67). */
+export interface AppearanceStrings {
+  accent: string;
+  radius: string;
+  fontScale: string;
+  density: string;
+  pillBackground: string;
+  pillMeter: string;
+  meterWhite: string;
+  writeFailed: string;
+  accents: Record<AccentId, string>;
+  radii: Record<RadiusId, string>;
+  fontScales: Record<FontScale, string>;
+  densities: Record<DensityId, string>;
+  pillBackgrounds: Record<PillBackgroundId, string>;
+  pillMeters: Record<PillMeterId, string>;
+}
+
+/** The theme toggle and the "Tema" row of Configurações › Geral (FR-UI-39…42, aparencia-personalizavel FR-UI-63). */
 export interface ThemeStrings {
   toDark: string;
   toLight: string;
-  title: string;
   current: string;
   system: string;
   light: string;
@@ -284,7 +335,6 @@ export interface HistoryStrings {
 
 /** Fixed texts of the "Guardar histórico" control in Configurações (FR-UI-38, spec historico §7). */
 export interface RetentionStrings {
-  title: string;
   label: string;
   never: string;
   forDays: string;
@@ -293,8 +343,10 @@ export interface RetentionStrings {
   forever: string;
   range: string;
   hint: string;
-  save: string;
   saved: string;
+  confirmShorten: string;
+  confirmOk: string;
+  cancel: string;
   writeFailed: string;
   invalid: string;
 }

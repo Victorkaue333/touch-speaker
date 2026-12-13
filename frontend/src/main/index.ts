@@ -37,7 +37,14 @@ import { HOTKEY_CODES, hotkeysFor } from './keys';
 import { Logger } from './logger';
 import { LoginItem } from './login-item';
 import { MainWindow } from './main-window';
-import { asGroqKeyInput, asLoginItemInput, asSettingsInput, asThemeInput, isEmptyPayload } from './main-window-ipc';
+import {
+  asAppearanceInput,
+  asGroqKeyInput,
+  asLoginItemInput,
+  asSettingsInput,
+  asThemeInput,
+  isEmptyPayload,
+} from './main-window-ipc';
 import { createPermissions } from './permissions';
 import { PillWindow } from './pill-window';
 import { COPY_ONLY_DRIVER, type HookState, pasteDriverFor, selectPlatform, shouldStartHook } from './platform';
@@ -45,6 +52,7 @@ import { IdentityRefiner } from './refine';
 import { SessionController } from './session';
 import { SettingsStore, shouldOpenOnFirstRun } from './settings';
 import { ThemeSetting } from './theme-setting';
+import { AppearanceSetting } from './appearance-setting';
 import { hotkeyNames, mainWindowStrings, strings } from './strings';
 import { GroqTranscriber } from './transcribe/groq';
 import { AppTray } from './tray';
@@ -136,6 +144,9 @@ async function main(): Promise<void> {
     },
     log,
   });
+  // Accent, corners, text and density of the main window and the two colours of the pill (aparencia-personalizavel):
+  // main keeps the choice; the window paints itself and the pill gets its colours in each pill:state.
+  const appearance = new AppearanceSetting({ inUse: config.appearance, writer: configWriter, log });
 
   // Hardening for every web contents (docs/Security-Guide.md §9).
   app.on('web-contents-created', (_event, contents) => {
@@ -254,6 +265,7 @@ async function main(): Promise<void> {
       howTo: [strings.homeHold(keyName, config.holdThresholdMs), strings.homeTap(keyName), strings.homeEsc],
       microphone: config.microphoneDeviceId !== null ? 'custom' : 'default',
       theme: theme.current(),
+      appearance: appearance.current(),
     };
   };
   const pushStatus = () => mainWindow.send(Channel.AppStatus, buildStatus());
@@ -282,6 +294,7 @@ async function main(): Promise<void> {
     },
     log,
     history,
+    pillAppearance: () => appearance.pill(),
     // The window only observes the session; SessionController stays the single owner of its state.
     onRecordingChange: (value) => {
       recording = value;
@@ -448,6 +461,13 @@ async function main(): Promise<void> {
   handleWindow(Channel.ThemeSet, (args): Promise<ThemeResult> => {
     const input = asThemeInput(args);
     return input ? theme.set(input.theme) : rejected(Channel.ThemeSet);
+  });
+
+  // ---- Appearance (aparencia-personalizavel FR-UI-53…55): the six fields through the same queue; the window
+  // already shows the new value, and goes back to the one returned on a failed write.
+  handleWindow(Channel.AppearanceSet, (args) => {
+    const input = asAppearanceInput(args);
+    return input ? appearance.set(input) : rejected(Channel.AppearanceSet);
   });
 
   // ---- History (spec historico §10, FR-HIST-19): same sender check; payloads validated in history/ipc.ts ----

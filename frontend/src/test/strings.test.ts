@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { ErrorCode } from '../main/errors';
+import { APPEARANCE_VALUES } from '../shared/appearance';
 import { errorMessagesFor, hotkeyNamesFor, mainWindowStrings, stringsFor } from '../main/strings';
 
 // TEST-novo-2 — spec distribuicao-windows-macos §14, crit. 28 (FR-MAC-10): on macOS no text says "Windows" or
@@ -62,5 +63,28 @@ describe('texts per system (FR-MAC-10)', () => {
     assert.equal(t.trayHookDown, 'Touch Speaker — teclado indisponível');
     assert.equal(t.trayRetry, 'Tentar de novo');
     assert.equal(stringsFor('win32').trayHookDown, t.trayHookDown);
+  });
+});
+
+// spec aparencia-personalizavel §14 (crit. 16, 20, 21): every preset has its name, and the FR-UI-67 note its text.
+describe('Aparência texts (aparencia-personalizavel)', () => {
+  it('every preset value has a name on both systems, plus the six row labels and the white-meter note', () => {
+    for (const platform of ['win32', 'darwin'] as const) {
+      const a = mainWindowStrings(platform).appearance;
+      const names = {
+        accent: a.accents,
+        radius: a.radii,
+        fontScale: a.fontScales,
+        density: a.densities,
+        pillBackground: a.pillBackgrounds,
+        pillMeter: a.pillMeters,
+      } as Record<keyof typeof APPEARANCE_VALUES, Record<string, string>>;
+      for (const key of Object.keys(APPEARANCE_VALUES) as (keyof typeof APPEARANCE_VALUES)[]) {
+        assert.ok(a[key].length > 0, key);
+        assert.deepEqual(Object.keys(names[key]).sort(), APPEARANCE_VALUES[key].map(String).sort(), key);
+        for (const value of APPEARANCE_VALUES[key]) assert.ok((names[key][String(value)] ?? '').length > 0, `${key} ${value}`);
+      }
+      assert.equal(a.meterWhite, 'Sobre este fundo, o áudio fica branco.');
+    }
   });
 });

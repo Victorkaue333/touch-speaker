@@ -1,6 +1,7 @@
 // Single owner of the dictation session state (spec ditado-por-voz §6):
 // idle → recording → transcribing → inserting → idle, with error/notice messages on the pill.
 import { randomUUID } from 'node:crypto';
+import { DEFAULT_APPEARANCE, type PillAppearance, pillAppearanceOf } from '../shared/appearance';
 import {
   Channel,
   type HistoryEntryStatus,
@@ -45,6 +46,11 @@ export interface SessionDeps {
    * Never throws. Absent → nothing changes.
    */
   history?: HistoryPort;
+  /**
+   * Spec aparencia-personalizavel FR-UI-65: the background and effective meter colour of the pill, read at each
+   * pill:state. Absent → Grafite and Teal, the pill as before.
+   */
+  pillAppearance?: () => PillAppearance;
 }
 
 type State = 'idle' | 'recording' | 'transcribing' | 'inserting';
@@ -307,8 +313,9 @@ export class SessionController implements HotkeyHost {
     this.setPill({ state: 'hidden' });
   }
 
-  private setPill(partial: Omit<PillState, 'mode' | 'sounds'>): void {
-    this.deps.pill.setState({ ...partial, mode: this.mode, sounds: this.deps.config.sounds });
+  private setPill(partial: Omit<PillState, 'mode' | 'sounds' | 'pillAppearance'>): void {
+    const pillAppearance = this.deps.pillAppearance?.() ?? pillAppearanceOf(DEFAULT_APPEARANCE);
+    this.deps.pill.setState({ ...partial, mode: this.mode, sounds: this.deps.config.sounds, pillAppearance });
   }
 
   private clearSessionTimers(): void {

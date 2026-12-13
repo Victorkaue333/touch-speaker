@@ -224,154 +224,206 @@
           <p class="muted" data-text="dictionarySoon"></p>
         </section>
 
-        <!-- Configurações -->
+        <!-- Configurações (spec aparencia-personalizavel FR-UI-57…64): four sub-pages, one at a time, the address never
+             changes; controls in cards under a group label, one "label … value" row each, saved on every change but the
+             Groq key (D6). A row that opens a choice shows the Lucide 1.52.0 chevron-down of the selects, unmodified,
+             turned to point right by CSS (D9); the choice opens in place, in the customizable select. -->
         <section class="section" data-panel="settings" aria-labelledby="settings-title" hidden>
           <h1 class="section-title" id="settings-title" data-text="navSettings" tabindex="-1"></h1>
+          <div class="settings">
+            <nav class="subnav" aria-labelledby="settings-title">
+              <ul class="subnav-list">
+                <li><button type="button" class="subnav-item" data-subpage="general" data-text="settingsPages.general"></button></li>
+                <li><button type="button" class="subnav-item" data-subpage="dictation" data-text="settingsPages.dictation"></button></li>
+                <li><button type="button" class="subnav-item" data-subpage="history" data-text="settingsPages.history"></button></li>
+                <li><button type="button" class="subnav-item" data-subpage="appearance" data-text="settingsPages.appearance"></button></li>
+              </ul>
+            </nav>
 
-          <article class="card" aria-labelledby="settings-key-title">
-            <h2 class="card-title" id="settings-key-title" data-text="homeKey"></h2>
-            <dl class="facts">
-              <dt data-text="keyStateLabel"></dt>
-              <dd id="settings-key-state"></dd>
-            </dl>
-            <form class="stack" id="key-form" novalidate>
-              <label for="key-input" data-text="keyField"></label>
-              <div class="row">
-                <input
-                  id="key-input"
-                  class="key-input"
-                  type="password"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                  aria-describedby="key-help"
-                />
-                <button type="submit" class="button button-primary" id="key-save" data-text="keySave"></button>
+            <!-- Geral: the Groq key (its own "Salvar chave", FR-UI-18), start with the system and the theme (D7). -->
+            <div class="subpage" data-subpage-panel="general">
+              <h2 class="group-label" id="group-key" data-text="homeKey"></h2>
+              <div class="card" role="group" aria-labelledby="group-key">
+                <dl class="facts">
+                  <dt data-text="keyStateLabel"></dt>
+                  <dd id="settings-key-state"></dd>
+                </dl>
+                <form class="stack" id="key-form" novalidate>
+                  <label for="key-input" data-text="keyField"></label>
+                  <div class="row">
+                    <input
+                      id="key-input"
+                      class="key-input"
+                      type="password"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      aria-describedby="key-help"
+                    />
+                    <button type="submit" class="button button-primary" id="key-save" data-text="keySave"></button>
+                  </div>
+                </form>
+                <p class="muted" id="key-help" data-text="keyHelp"></p>
+                <div class="row" id="key-remove-row" hidden>
+                  <button type="button" class="button button-destructive" id="key-remove" data-text="keyRemove"></button>
+                  <button type="button" class="button button-destructive" id="key-confirm" data-text="keyConfirmRemove" hidden></button>
+                  <button type="button" class="button button-ghost" id="key-cancel" data-text="keyCancel" hidden></button>
+                </div>
+                <p class="message" id="key-status" role="status" aria-live="polite"></p>
               </div>
-            </form>
-            <p class="muted" id="key-help" data-text="keyHelp"></p>
-            <div class="row" id="key-remove-row" hidden>
-              <button type="button" class="button button-destructive" id="key-remove" data-text="keyRemove"></button>
-              <button type="button" class="button button-destructive" id="key-confirm" data-text="keyConfirmRemove" hidden></button>
-              <button type="button" class="button button-ghost" id="key-cancel" data-text="keyCancel" hidden></button>
+
+              <h2 class="group-label" id="group-system" data-text="settingsPages.groupSystem"></h2>
+              <div class="card card-rows" role="group" aria-labelledby="group-system">
+                <div class="field field-check">
+                  <label for="login-switch" data-text="loginItem"></label>
+                  <input id="login-switch" type="checkbox" role="switch" aria-describedby="login-note" />
+                  <p class="hint" id="login-note"></p>
+                </div>
+                <p class="message" id="login-status" role="status" aria-live="polite"></p>
+                <!-- The theme in use and "Seguir o sistema" (FR-UI-42); the toggle sits in the sidebar. -->
+                <div class="field">
+                  <span class="field-label" id="theme-label" data-text="theme.current"></span>
+                  <div class="field-value" role="group" aria-labelledby="theme-label">
+                    <span id="theme-current"></span>
+                    <button type="button" class="button button-outline button-sm" id="theme-follow-system" data-text="theme.followSystem"></button>
+                  </div>
+                </div>
+                <p class="message" id="theme-status" role="status" aria-live="polite"></p>
+              </div>
             </div>
-            <p class="message" id="key-status" role="status" aria-live="polite"></p>
-          </article>
 
-          <article class="card" aria-labelledby="prefs-title">
-            <h2 class="card-title" id="prefs-title" data-text="settingsPreferences"></h2>
-            <form class="stack" id="prefs-form" novalidate>
-              <div class="field">
-                <label for="f-hotkey" data-label="hotkey"></label>
-                <!-- Customizable select (appearance: base-select, Chromium 152 of Electron 44): native keyboard and
-                     screen reader; the trigger mirrors the chosen option and carries the Lucide 1.52.0 chevron-down. -->
-                <select id="f-hotkey" data-field="hotkey" aria-describedby="e-hotkey"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
-                <span class="field-error" id="e-hotkey" hidden></span>
-              </div>
-              <div class="field">
-                <label for="f-hold" data-label="holdThresholdMs"></label>
-                <input id="f-hold" data-field="holdThresholdMs" type="number" min="200" max="1500" step="1" aria-describedby="r-hold e-holdThresholdMs" />
-                <span class="hint" id="r-hold" data-text="holdThresholdRange"></span>
-                <span class="field-error" id="e-holdThresholdMs" hidden></span>
-              </div>
-              <div class="field">
-                <label for="f-max" data-label="maxRecordingMs"></label>
-                <input id="f-max" data-field="maxRecordingMs" type="number" min="10" max="300" step="1" aria-describedby="r-max e-maxRecordingMs" />
-                <span class="hint" id="r-max" data-text="maxRecordingRange"></span>
-                <span class="field-error" id="e-maxRecordingMs" hidden></span>
-              </div>
-              <div class="field">
-                <label for="f-language" data-label="language"></label>
-                <input id="f-language" data-field="language" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-describedby="e-language" />
-                <span class="field-error" id="e-language" hidden></span>
-              </div>
-              <div class="field">
-                <label for="f-model" data-label="model"></label>
-                <select id="f-model" data-field="model" aria-describedby="e-model"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
-                <span class="field-error" id="e-model" hidden></span>
-              </div>
-              <div class="field">
-                <label for="f-pill" data-label="pillPosition"></label>
-                <select id="f-pill" data-field="pillPosition" aria-describedby="e-pillPosition"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
-                <span class="field-error" id="e-pillPosition" hidden></span>
-              </div>
-              <div class="field field-check">
-                <input id="f-sounds" data-field="sounds" type="checkbox" aria-describedby="e-sounds" />
-                <label for="f-sounds" data-label="sounds"></label>
-                <span class="field-error" id="e-sounds" hidden></span>
-              </div>
-              <p class="muted" id="prefs-mic"></p>
-              <div class="banner" id="restart-banner" hidden>
-                <p data-text="settingsRestartPending"></p>
-                <button type="button" class="button button-outline" id="restart-now" data-text="settingsRestartNow"></button>
-              </div>
-              <div class="actions">
-                <button type="submit" class="button button-primary" id="prefs-save" data-text="settingsSave"></button>
-              </div>
-              <p class="message" id="prefs-status" role="status" aria-live="polite"></p>
-            </form>
-          </article>
-
-          <!-- "Guardar histórico" (FR-UI-38; spec historico FR-HIST-20, 21): its own save, valid at once, no
-               restart banner. -->
-          <article class="card" aria-labelledby="retention-title">
-            <h2 class="card-title" id="retention-title" data-text="retention.title"></h2>
-            <form class="stack" id="retention-form" novalidate>
-              <fieldset class="choices" aria-describedby="retention-hint">
-                <legend data-text="retention.label"></legend>
-                <div class="choice">
-                  <input type="radio" name="retention" value="never" id="retention-never" />
-                  <label for="retention-never" data-text="retention.never"></label>
+            <!-- Ditado: the seven preferences (FR-UI-26), saved on change; they apply after a restart (FR-UI-31). -->
+            <div class="subpage" data-subpage-panel="dictation" hidden>
+              <h2 class="group-label" id="group-dictation" data-text="settingsPages.dictation"></h2>
+              <form class="card card-rows" id="prefs-form" novalidate aria-labelledby="group-dictation">
+                <div class="field">
+                  <label for="f-hotkey" data-label="hotkey"></label>
+                  <select id="f-hotkey" data-field="hotkey" aria-describedby="e-hotkey"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                  <span class="field-error" id="e-hotkey" hidden></span>
                 </div>
-                <div class="choice">
-                  <input type="radio" name="retention" value="days" id="retention-days" />
-                  <label for="retention-days" data-text="retention.forDays"></label>
-                  <input
-                    id="retention-days-input"
-                    class="days-input"
-                    type="number"
-                    min="1"
-                    max="3650"
-                    step="1"
-                    aria-describedby="retention-range retention-error"
-                  />
-                  <span data-text="retention.daysUnit"></span>
-                  <span class="hint" id="retention-range" data-text="retention.range"></span>
+                <div class="field">
+                  <label for="f-hold" data-label="holdThresholdMs"></label>
+                  <input id="f-hold" data-field="holdThresholdMs" type="number" min="200" max="1500" step="1" aria-describedby="r-hold e-holdThresholdMs" />
+                  <span class="hint" id="r-hold" data-text="holdThresholdRange"></span>
+                  <span class="field-error" id="e-holdThresholdMs" hidden></span>
                 </div>
-                <div class="choice">
-                  <input type="radio" name="retention" value="forever" id="retention-forever" />
-                  <label for="retention-forever" data-text="retention.forever"></label>
+                <div class="field">
+                  <label for="f-max" data-label="maxRecordingMs"></label>
+                  <input id="f-max" data-field="maxRecordingMs" type="number" min="10" max="300" step="1" aria-describedby="r-max e-maxRecordingMs" />
+                  <span class="hint" id="r-max" data-text="maxRecordingRange"></span>
+                  <span class="field-error" id="e-maxRecordingMs" hidden></span>
                 </div>
-              </fieldset>
-              <span class="field-error" id="retention-error" hidden></span>
-              <p class="muted" id="retention-hint" data-text="retention.hint"></p>
-              <div class="actions">
-                <button type="submit" class="button button-primary" id="retention-save" data-text="retention.save"></button>
-              </div>
-              <p class="message" id="retention-status" role="status" aria-live="polite"></p>
-            </form>
-          </article>
-
-          <!-- Aparência (FR-UI-42): the theme in use and "Seguir o sistema"; the toggle sits in the sidebar. -->
-          <article class="card" aria-labelledby="theme-title">
-            <h2 class="card-title" id="theme-title" data-text="theme.title"></h2>
-            <dl class="facts">
-              <dt data-text="theme.current"></dt>
-              <dd id="theme-current"></dd>
-            </dl>
-            <button type="button" class="button button-outline" id="theme-follow-system" data-text="theme.followSystem"></button>
-            <p class="message" id="theme-status" role="status" aria-live="polite"></p>
-          </article>
-
-          <article class="card" aria-labelledby="login-title">
-            <h2 class="card-title" id="login-title" data-text="loginTitle"></h2>
-            <div class="field field-check">
-              <input id="login-switch" type="checkbox" role="switch" aria-describedby="login-note" />
-              <label for="login-switch" data-text="loginItem"></label>
+                <div class="field">
+                  <label for="f-language" data-label="language"></label>
+                  <input id="f-language" data-field="language" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-describedby="e-language" />
+                  <span class="field-error" id="e-language" hidden></span>
+                </div>
+                <div class="field">
+                  <label for="f-model" data-label="model"></label>
+                  <select id="f-model" data-field="model" aria-describedby="e-model"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                  <span class="field-error" id="e-model" hidden></span>
+                </div>
+                <div class="field">
+                  <label for="f-pill" data-label="pillPosition"></label>
+                  <select id="f-pill" data-field="pillPosition" aria-describedby="e-pillPosition"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                  <span class="field-error" id="e-pillPosition" hidden></span>
+                </div>
+                <div class="field field-check">
+                  <label for="f-sounds" data-label="sounds"></label>
+                  <input id="f-sounds" data-field="sounds" type="checkbox" aria-describedby="e-sounds" />
+                  <span class="field-error" id="e-sounds" hidden></span>
+                </div>
+                <p class="muted" id="prefs-mic"></p>
+                <div class="banner" id="restart-banner" hidden>
+                  <p data-text="settingsRestartPending"></p>
+                  <button type="button" class="button button-outline" id="restart-now" data-text="settingsRestartNow"></button>
+                </div>
+                <p class="message" id="prefs-status" role="status" aria-live="polite"></p>
+              </form>
             </div>
-            <p class="muted" id="login-note"></p>
-            <p class="message" id="login-status" role="status" aria-live="polite"></p>
-          </article>
+
+            <!-- Histórico: "Guardar histórico" (FR-UI-38; spec historico FR-HIST-20, 21), saved on change, valid at once;
+                 a shorter period asks first, on the screen itself, like "Apagar tudo" (FR-UI-68). -->
+            <div class="subpage" data-subpage-panel="history" hidden>
+              <h2 class="group-label" id="group-history" data-text="settingsPages.history"></h2>
+              <form class="card" id="retention-form" novalidate aria-labelledby="group-history">
+                <fieldset class="choices" aria-describedby="retention-hint">
+                  <legend data-text="retention.label"></legend>
+                  <div class="choice">
+                    <input type="radio" name="retention" value="never" id="retention-never" />
+                    <label for="retention-never" data-text="retention.never"></label>
+                  </div>
+                  <div class="choice">
+                    <input type="radio" name="retention" value="days" id="retention-days" />
+                    <label for="retention-days" data-text="retention.forDays"></label>
+                    <input
+                      id="retention-days-input"
+                      class="days-input"
+                      type="number"
+                      min="1"
+                      max="3650"
+                      step="1"
+                      aria-describedby="retention-range retention-error"
+                    />
+                    <span data-text="retention.daysUnit"></span>
+                    <span class="hint" id="retention-range" data-text="retention.range"></span>
+                  </div>
+                  <div class="choice">
+                    <input type="radio" name="retention" value="forever" id="retention-forever" />
+                    <label for="retention-forever" data-text="retention.forever"></label>
+                  </div>
+                </fieldset>
+                <span class="field-error" id="retention-error" hidden></span>
+                <p class="muted" id="retention-hint" data-text="retention.hint"></p>
+                <div class="banner banner-danger" id="retention-confirm" role="group" aria-labelledby="retention-confirm-text" hidden>
+                  <p id="retention-confirm-text" data-text="retention.confirmShorten"></p>
+                  <div class="row">
+                    <button type="button" class="button button-ghost" id="retention-confirm-cancel" data-text="retention.cancel"></button>
+                    <button type="button" class="button button-destructive" id="retention-confirm-ok" data-text="retention.confirmOk"></button>
+                  </div>
+                </div>
+                <p class="message" id="retention-status" role="status" aria-live="polite"></p>
+              </form>
+            </div>
+
+            <!-- Aparência: the window (accent, corners, text, density) and the pill (background, meter colour), shown at
+                 once and saved by appearance:set (FR-UI-52, FR-UI-62). The samples are .swatch elements painted by
+                 tokens.css from their data-* attribute. -->
+            <div class="subpage" data-subpage-panel="appearance" hidden>
+              <h2 class="group-label" id="group-window" data-text="settingsPages.groupWindow"></h2>
+              <div class="card card-rows" role="group" aria-labelledby="group-window">
+                <div class="field">
+                  <label for="a-accent" data-text="appearance.accent"></label>
+                  <select id="a-accent" data-appearance="accent"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                </div>
+                <div class="field">
+                  <label for="a-radius" data-text="appearance.radius"></label>
+                  <select id="a-radius" data-appearance="radius"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                </div>
+                <div class="field">
+                  <label for="a-font-scale" data-text="appearance.fontScale"></label>
+                  <select id="a-font-scale" data-appearance="fontScale"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                </div>
+                <div class="field">
+                  <label for="a-density" data-text="appearance.density"></label>
+                  <select id="a-density" data-appearance="density"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                </div>
+              </div>
+              <h2 class="group-label" id="group-pill" data-text="settingsPages.groupPill"></h2>
+              <div class="card card-rows" role="group" aria-labelledby="group-pill">
+                <div class="field">
+                  <label for="a-pill-background" data-text="appearance.pillBackground"></label>
+                  <select id="a-pill-background" data-appearance="pillBackground"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                </div>
+                <div class="field">
+                  <label for="a-pill-meter" data-text="appearance.pillMeter"></label>
+                  <select id="a-pill-meter" data-appearance="pillMeter" aria-describedby="meter-white"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                  <span class="hint" id="meter-white" data-text="appearance.meterWhite" hidden></span>
+                </div>
+              </div>
+              <p class="message" id="appearance-status" role="status" aria-live="polite"></p>
+            </div>
+          </div>
         </section>
       </main>
       <!-- One polite live region for the whole window: "Copiado", "Ditado apagado"… (spec historico §6). -->

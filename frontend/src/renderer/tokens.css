@@ -7,6 +7,8 @@
  *   through the data-theme blocks at the end (janela-principal FR-UI-39…42). All blocks define the same
  *   semantic tokens (FR-DS-02).
  * - Window CSS only uses var(--ts-…); no literal colour outside this file (FR-DS-01).
+ * - Since 10/dez/2026 the main window adds attribute presets (accent, corners, text size, density) and the pill two
+ *   colour presets — the blocks at the end (spec aparencia-personalizavel §8).
  * - src/shared/palette.ts repeats the hex values the main process draws the tray icon with;
  *   src/test/tokens.test.ts fails if the two files diverge or a contrast pair drops below its threshold.
  */
@@ -32,6 +34,19 @@
   --ts-palette-teal: #13a89e;
 }
 
+/* ---- Accent primitives, per theme (spec aparencia-personalizavel §8, FR-UI-45) ----
+ * The theme blocks below point --ts-accent, --ts-accent-fill and --ts-focus at these, and each :root[data-accent]
+ * preset at the end only redefines them: the theme on screen picks the light or the dark three, in every theme
+ * mode, without a selector per preset × theme. These are the Teal of today (the default). */
+:root {
+  --ts-accent-text-light: #0d7a72;
+  --ts-accent-fill-light: #0d7a72;
+  --ts-accent-focus-light: #0d7a72;
+  --ts-accent-text-dark: #45ccc0;
+  --ts-accent-fill-dark: var(--ts-palette-teal);
+  --ts-accent-focus-dark: var(--ts-palette-teal);
+}
+
 /* ---- Base for every window, not colour (spec §9.5) ---- */
 :root {
   --ts-font-sans: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
@@ -52,6 +67,12 @@
   --ts-radius-sm: 6px;
   --ts-radius-md: 10px;
   --ts-radius-pill: 20px;
+  /* Heights of the main window's controls (aparencia-personalizavel T3): buttons, fields and the icon button; the
+     select trigger; options and small buttons; the brand mark. The density presets move them (FR-UI-49). */
+  --ts-control-lg: 36px;
+  --ts-control-md: 34px;
+  --ts-control-sm: 32px;
+  --ts-control-xs: 28px;
   --ts-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
   --ts-duration-enter: 120ms;
   --ts-duration-exit: 160ms;
@@ -74,14 +95,14 @@
   --ts-hover: #f4f4f5; /* D: neutral hover fill */
   --ts-text: var(--ts-palette-black-hole);
   --ts-text-muted: #65656d; /* D: neutral grey */
-  --ts-accent: #0d7a72; /* D: brand teal darkened, same hue — text on white */
-  --ts-accent-fill: #0d7a72; /* D: = accent, white text on it */
+  --ts-accent: var(--ts-accent-text-light); /* D: brand teal darkened, same hue — text on white */
+  --ts-accent-fill: var(--ts-accent-fill-light); /* D: = accent, white text on it */
   --ts-on-accent: #ffffff; /* D: white */
   --ts-secondary-fill: var(--ts-palette-moss-green);
   --ts-on-secondary: var(--ts-palette-black-hole);
   --ts-border: #e4e4e7; /* D: neutral; decorative, no threshold */
   --ts-border-strong: #817f7c; /* D: field and control edge */
-  --ts-focus: #0d7a72; /* D: = accent */
+  --ts-focus: var(--ts-accent-focus-light); /* D: = accent */
   --ts-recording: #0f8a81; /* D: brand teal darkened; graphics only, never text */
   --ts-working: #65656d; /* D: = muted */
   --ts-notice: #567140; /* D: darker Moss Green, same hue */
@@ -102,14 +123,14 @@
     --ts-hover: #464749; /* D: a step above the card; the lightest where muted text still passes */
     --ts-text: #ffffff; /* S */
     --ts-text-muted: #b2b5bb; /* S */
-    --ts-accent: #45ccc0; /* D: brand teal lightened, same hue — text on cards */
-    --ts-accent-fill: var(--ts-palette-teal);
+    --ts-accent: var(--ts-accent-text-dark); /* D: brand teal lightened, same hue — text on cards */
+    --ts-accent-fill: var(--ts-accent-fill-dark);
     --ts-on-accent: var(--ts-palette-black-hole);
     --ts-secondary-fill: var(--ts-palette-slate-green);
     --ts-on-secondary: var(--ts-palette-alabaster);
     --ts-border: #494a4c; /* S: divider; decorative, no threshold */
     --ts-border-strong: #939599; /* D: >= 3:1 on page and card */
-    --ts-focus: var(--ts-palette-teal);
+    --ts-focus: var(--ts-accent-focus-dark);
     --ts-recording: var(--ts-palette-teal);
     --ts-working: var(--ts-palette-candle);
     --ts-notice: #a0c480; /* D: Moss Green lightened, same hue */
@@ -132,14 +153,14 @@
   --ts-hover: #f4f4f5;
   --ts-text: var(--ts-palette-black-hole);
   --ts-text-muted: #65656d;
-  --ts-accent: #0d7a72;
-  --ts-accent-fill: #0d7a72;
+  --ts-accent: var(--ts-accent-text-light);
+  --ts-accent-fill: var(--ts-accent-fill-light);
   --ts-on-accent: #ffffff;
   --ts-secondary-fill: var(--ts-palette-moss-green);
   --ts-on-secondary: var(--ts-palette-black-hole);
   --ts-border: #e4e4e7;
   --ts-border-strong: #817f7c;
-  --ts-focus: #0d7a72;
+  --ts-focus: var(--ts-accent-focus-light);
   --ts-recording: #0f8a81;
   --ts-working: #65656d;
   --ts-notice: #567140;
@@ -155,20 +176,119 @@
   --ts-hover: #464749;
   --ts-text: #ffffff;
   --ts-text-muted: #b2b5bb;
-  --ts-accent: #45ccc0;
-  --ts-accent-fill: var(--ts-palette-teal);
+  --ts-accent: var(--ts-accent-text-dark);
+  --ts-accent-fill: var(--ts-accent-fill-dark);
   --ts-on-accent: var(--ts-palette-black-hole);
   --ts-secondary-fill: var(--ts-palette-slate-green);
   --ts-on-secondary: var(--ts-palette-alabaster);
   --ts-border: #494a4c;
   --ts-border-strong: #939599;
-  --ts-focus: var(--ts-palette-teal);
+  --ts-focus: var(--ts-accent-focus-dark);
   --ts-recording: var(--ts-palette-teal);
   --ts-working: var(--ts-palette-candle);
   --ts-notice: #a0c480;
   --ts-error: #f2a494;
   --ts-pill-surface: #28292b;
   --ts-pill-border: #494a4c;
+}
+
+/* ---- Appearance of the main window (spec aparencia-personalizavel §8, §8.2; Victor, 10/dez/2026) ----
+ * The main window script sets data-accent, data-radius, data-font-scale and data-density on its <html>; the pill
+ * never gets them (FR-UI-51). The defaults (padrao, 100, confortavel) are the :root above, with no block. Accent
+ * presets only redefine the six primitives; each also matches a .swatch with the same attribute, so the sample
+ * next to its name in Configurações › Aparência shows it (main-window.css picks light or dark with light-dark()).
+ * Every value passes the pairs of FR-DS-17 in both themes — tokens.test.ts fails otherwise (FR-UI-46). */
+:root[data-accent='teal'],
+.swatch[data-accent='teal'] {
+  --ts-accent-text-light: #0d7a72;
+  --ts-accent-fill-light: #0d7a72;
+  --ts-accent-focus-light: #0d7a72;
+  --ts-accent-text-dark: #45ccc0;
+  --ts-accent-fill-dark: #13a89e;
+  --ts-accent-focus-dark: #13a89e;
+}
+
+:root[data-accent='azul'],
+.swatch[data-accent='azul'] {
+  --ts-accent-text-light: #1d5fd1;
+  --ts-accent-fill-light: #1d5fd1;
+  --ts-accent-focus-light: #1d5fd1;
+  --ts-accent-text-dark: #8cbaff;
+  --ts-accent-fill-dark: #5b97f5;
+  --ts-accent-focus-dark: #5b97f5;
+}
+
+:root[data-accent='violeta'],
+.swatch[data-accent='violeta'] {
+  --ts-accent-text-light: #6e3fd1;
+  --ts-accent-fill-light: #6e3fd1;
+  --ts-accent-focus-light: #6e3fd1;
+  --ts-accent-text-dark: #c4adff;
+  --ts-accent-fill-dark: #a184f5;
+  --ts-accent-focus-dark: #a184f5;
+}
+
+/* Close to the error colour (RISK-novo-4, accepted by Victor on 10/dez/2026): never the only signal. */
+:root[data-accent='laranja'],
+.swatch[data-accent='laranja'] {
+  --ts-accent-text-light: #b25000;
+  --ts-accent-fill-light: #b25000;
+  --ts-accent-focus-light: #b25000;
+  --ts-accent-text-dark: #ffae5c;
+  --ts-accent-fill-dark: #f08c28;
+  --ts-accent-focus-dark: #f08c28;
+}
+
+:root[data-accent='rosa'],
+.swatch[data-accent='rosa'] {
+  --ts-accent-text-light: #c2185b;
+  --ts-accent-fill-light: #c2185b;
+  --ts-accent-focus-light: #c2185b;
+  --ts-accent-text-dark: #ff9dca;
+  --ts-accent-fill-dark: #f06aa6;
+  --ts-accent-focus-dark: #f06aa6;
+}
+
+/* Corners (D3): the switch (--ts-radius-pill) and the circles stay; the smallest sm keeps sm − 2px at 0. */
+:root[data-radius='retos'] {
+  --ts-radius-sm: 2px;
+  --ts-radius-md: 4px;
+}
+
+:root[data-radius='arredondados'] {
+  --ts-radius-sm: 10px;
+  --ts-radius-md: 16px;
+}
+
+/* Text size (D4): each size × the factor, rounded to the nearest px; never below 12px. */
+:root[data-font-scale='112'] {
+  --ts-font-size-xs: 13px;
+  --ts-font-size-sm: 15px;
+  --ts-font-size-md: 17px;
+  --ts-font-size-lg: 20px;
+  --ts-font-size-xl: 27px;
+}
+
+:root[data-font-scale='125'] {
+  --ts-font-size-xs: 15px;
+  --ts-font-size-sm: 16px;
+  --ts-font-size-md: 19px;
+  --ts-font-size-lg: 23px;
+  --ts-font-size-xl: 30px;
+}
+
+/* Density (D5): controls 4px shorter and spaces × 0.75; the smallest target stays 24px (WCAG 2.5.8). */
+:root[data-density='compacta'] {
+  --ts-space-1: 3px;
+  --ts-space-2: 6px;
+  --ts-space-3: 9px;
+  --ts-space-4: 12px;
+  --ts-space-5: 18px;
+  --ts-space-6: 24px;
+  --ts-control-lg: 32px;
+  --ts-control-md: 30px;
+  --ts-control-sm: 28px;
+  --ts-control-xs: 24px;
 }
 
 /* ---- The pill: graphite in both themes (D14, Victor, 10/dez/2026) ----
@@ -182,4 +302,71 @@
   --ts-working: #efe9d7;
   --ts-notice: #a0c480;
   --ts-error: #f2a494;
+}
+
+/* ---- Colours of the pill (spec aparencia-personalizavel D13, FR-UI-65…67; Victor, 10/dez/2026) ----
+ * pill.ts sets data-pill-bg and data-pill-meter on .pill from pill:state; .pill[…] beats the .pill block above.
+ * The pill stays opaque. Grafite and Teal repeat the pill of before. On the coloured backgrounds, muted text, error
+ * and notice get light tones of their own: the graphite ones drop below 4.5:1 there. Main sends the effective meter
+ * colour (white where the choice would get lost on the background), so there is one block per colour. Each block
+ * also matches a .swatch of Configurações › Aparência. tokens.test.ts checks every pair. */
+.pill[data-pill-bg='grafite'],
+.swatch[data-pill-bg='grafite'] {
+  --ts-pill-surface: #28292b;
+  --ts-pill-border: #494a4c;
+  --ts-text-muted: #b2b5bb;
+  --ts-error: #f2a494;
+  --ts-notice: #a0c480;
+}
+
+.pill[data-pill-bg='vermelho'],
+.swatch[data-pill-bg='vermelho'] {
+  --ts-pill-surface: #8e1b1b;
+  --ts-pill-border: #a83636;
+  --ts-text-muted: #f3c9c4;
+  --ts-error: #ffd3cb;
+  --ts-notice: #d4eebf;
+}
+
+.pill[data-pill-bg='laranja'],
+.swatch[data-pill-bg='laranja'] {
+  --ts-pill-surface: #943c00;
+  --ts-pill-border: #ad5717;
+  --ts-text-muted: #f6d6bd;
+  --ts-error: #ffd9cf;
+  --ts-notice: #dcf0c8;
+}
+
+.pill[data-pill-bg='azul'],
+.swatch[data-pill-bg='azul'] {
+  --ts-pill-surface: #1b4496;
+  --ts-pill-border: #3560b0;
+  --ts-text-muted: #cfdcf5;
+  --ts-error: #ffd7cf;
+  --ts-notice: #d8efc4;
+}
+
+.pill[data-pill-meter='teal'],
+.swatch[data-pill-meter='teal'] {
+  --ts-recording: #13a89e;
+}
+
+.pill[data-pill-meter='branco'],
+.swatch[data-pill-meter='branco'] {
+  --ts-recording: #ffffff;
+}
+
+.pill[data-pill-meter='vermelho'],
+.swatch[data-pill-meter='vermelho'] {
+  --ts-recording: #ff6b6b;
+}
+
+.pill[data-pill-meter='laranja'],
+.swatch[data-pill-meter='laranja'] {
+  --ts-recording: #ff9f43;
+}
+
+.pill[data-pill-meter='azul'],
+.swatch[data-pill-meter='azul'] {
+  --ts-recording: #5ea2ff;
 }

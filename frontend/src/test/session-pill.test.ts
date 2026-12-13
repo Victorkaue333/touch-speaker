@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { DEFAULT_CONFIG } from '../main/config';
 import { messageVisibleMs, SessionController } from '../main/session';
 import { errorMessagesFor, strings } from '../main/strings';
+import type { PillAppearance } from '../shared/appearance';
 import type { PillState } from '../shared/ipc';
 import { RecordingLog } from './history-fakes';
 
 // What the session shows on the pill around messages: how long an error stays, and the "Cancelado" of Esc.
 
-function rig(hasCredentials = () => true) {
+function rig(hasCredentials = () => true, pillAppearance?: () => PillAppearance) {
   const pillStates: PillState[] = [];
   const session = new SessionController({
     config: structuredClone(DEFAULT_CONFIG),
@@ -17,6 +20,7 @@ function rig(hasCredentials = () => true) {
     inserter: { insert: async () => 'inserted' },
     pill: { setState: (s) => pillStates.push(s), send: () => undefined },
     log: new RecordingLog(),
+    ...(pillAppearance ? { pillAppearance } : {}),
   });
   return { session, pillStates };
 }
@@ -104,5 +108,46 @@ describe('a new dictation right after a message', () => {
       ['error', 'listening'],
     );
     session.shutdown();
+  });
+});
+
+// TEST-novo-6 — spec aparencia-personalizavel FR-UI-65 (crit. 26): the colours of the pill go in every pill:state,
+// read when it is sent; no new channel.
+describe('the colours of the pill in pill:state (FR-UI-65)', () => {
+  it('without a reader, every state carries Grafite and Teal — the pill as before', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { session, pillStates } = rig();
+    session.start();
+    session.cancel('escape');
+    t.mock.timers.tick(600);
+    assert.equal(pillStates.length, 3);
+    for (const state of pillStates) assert.deepEqual(state.pillAppearance, { background: 'grafite', meter: 'teal' });
+  });
+
+  it('each state reads the reader when it is sent: a change shows in the next state, the current one is not resent', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let colours: PillAppearance = { background: 'azul', meter: 'branco' };
+    const { session, pillStates } = rig(() => true, () => colours);
+    session.start();
+    assert.deepEqual(pillStates.at(-1)?.pillAppearance, { background: 'azul', meter: 'branco' });
+    colours = { background: 'laranja', meter: 'branco' };
+    assert.equal(pillStates.length, 1, 'a colour change alone sends nothing');
+    session.cancel('escape');
+    assert.deepEqual(
+      pillStates.map((s) => [s.state, s.pillAppearance.background]),
+      [
+        ['listening', 'azul'],
+        ['notice', 'laranja'],
+      ],
+    );
+    session.shutdown();
+  });
+
+  it('the preload of the pill gets no new channel: the colours ride on pill:state', () => {
+    const preload = readFileSync(path.join(__dirname, '..', '..', 'src', 'preload', 'pill.ts'), 'utf8');
+    const channels = [...preload.matchAll(/'([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]).sort();
+    assert.deepEqual(channels, ['pill:state', 'recorder:cancel', 'recorder:error', 'recorder:result', 'recorder:start', 'recorder:started', 'recorder:stop']);
+    const pill = readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', 'pill.ts'), 'utf8');
+    assert.match(pill, /pillEl\.dataset\.pillBg = state\.pillAppearance\.background;\s+pillEl\.dataset\.pillMeter = state\.pillAppearance\.meter;\s+pillEl\.dataset\.state = state\.state;/);
   });
 });
