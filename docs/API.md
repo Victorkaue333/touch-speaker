@@ -18,7 +18,7 @@ Mapa no código: a chamada HTTP está em `src/main/transcribe/groq.ts`, atrás d
 
 ## Estado atual
 
-A Fase 1 está implementada (tarefas T1–T8 da [spec `ditado-por-voz`](spec/features/ditado-por-voz.md), 17/out/2026), conferida em `ed0a1f5`. Em 18/out/2026 entrou no código, ainda não commitado, a [spec `janela-principal`](spec/features/janela-principal.md): o IPC da janela principal e a chave da Groq digitada em Configurações. No mesmo dia entraram, também sem commit, a [spec `historico`](spec/features/historico.md) com a de migração [`historico-dados-v1`](spec/features/historico-dados-v1.md) — os canais `history:*` — e o tema claro/escuro escolhido na janela (FR-UI-39…42 da `janela-principal`) — o canal `theme:set`. A chamada à Groq é coberta por testes com `fetch` simulado; os validadores e a checagem de remetente da janela principal, por TEST-009; os do histórico, por TEST-013; o IPC da pílula só tem verificação manual. `npm test`: 410/410 (10/dez/2026).
+A Fase 1 está implementada (tarefas T1–T8 da [spec `ditado-por-voz`](spec/features/ditado-por-voz.md), 17/out/2026), conferida em `ed0a1f5`. Em 18/out/2026 entrou no código, ainda não commitado, a [spec `janela-principal`](spec/features/janela-principal.md): o IPC da janela principal e a chave da Groq digitada em Configurações. No mesmo dia entraram, também sem commit, a [spec `historico`](spec/features/historico.md) com a de migração [`historico-dados-v1`](spec/features/historico-dados-v1.md) — os canais `history:*` — e o tema claro/escuro escolhido na janela (FR-UI-39…42 da `janela-principal`) — o canal `theme:set`. A chamada à Groq é coberta por testes com `fetch` simulado; os validadores e a checagem de remetente da janela principal, por TEST-009; os do histórico, por TEST-013; o IPC da pílula só tem verificação manual. `npm test`: 484/484 (12/dez/2026).
 
 | Contrato | Entre | Onde no código | Verificação |
 | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ Canais da [spec `janela-principal`](spec/features/janela-principal.md#10-contrat
 | `login-item:set` | janela → main (`invoke`) | `{ enabled: boolean }` → `LoginItemResult` | janela; só `enabled`, booleano (senão `ipc_rejected`); app não empacotado → `unavailable` sem tocar no sistema |
 | `app:relaunch` | janela → main (`send`) | nenhum | janela; nenhum argumento |
 | `theme:set` | janela → main (`invoke`) | `{ theme: 'system' \| 'light' \| 'dark' }` → `ThemeResult` | janela; só `theme`, um dos três valores (senão `ipc_rejected`) — [Tema](#tema-themeset) |
-| `appearance:set` — **planejado** | janela → main (`invoke`) | `{ accent, radius, fontScale, density, pillBackground, pillMeter }` → `AppearanceResult` | janela; exatamente as seis chaves, cada uma na sua lista fechada (senão `ipc_rejected`) — [Aparência](#aparência-appearanceset--planejado). Spec `aparencia-personalizavel` (aprovada): ainda não existe no código |
+| `appearance:set` | janela → main (`invoke`) | `{ accent, radius, fontScale, density, pillBackground, pillMeter }` → `AppearanceResult` | janela; exatamente as seis chaves, cada uma na sua lista fechada (senão `ipc_rejected`) — [Aparência](#aparência-appearanceset). Spec `aparencia-personalizavel`, no código desde 10/dez/2026 (`main/index.ts:468`) |
 | `history:list` | janela → main (`invoke`) | `{ query?, cursor?, limit? }` → `HistoryListResult` | janela; só chaves dessas três, todas opcionais; `query` até 200 caracteres depois do `trim`; `cursor` no formato do main, até 128; `limit` inteiro de 1 a 100 (senão `ipc_rejected`) — [Histórico](#histórico-history) |
 | `history:copy` | janela → main (`invoke`) | `{ id: string }` → `HistoryCopyResult` | janela; só `id`, UUID v4 (senão `ipc_rejected`) |
 | `history:delete` | janela → main (`invoke`) | `{ id: string }` → `HistoryDeleteResult` | janela; só `id`, UUID v4 (senão `ipc_rejected`) |
@@ -252,7 +252,7 @@ interface PillState {
 
 Os textos (`message`, `hint`) vêm prontos do main; o renderer não tem strings próprias. Aparência de cada estado: [`DESIGN.md`](DESIGN.md#72-estados-das-telas).
 
-**Planejado — spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md#10-contrato) (aprovada), FR-UI-65:** o `PillState` ganha `pillAppearance: { background, meter }` — o fundo em uso e a cor do áudio **efetiva** —, lido no main a cada envio; a pílula o põe em `data-pill-bg` e `data-pill-meter` no `.pill` antes de mostrar o estado. Sem canal novo e sem mudança no preload da pílula. Tipos em [Aparência](#aparência-appearanceset--planejado).
+**Cores da pílula — spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md#10-contrato), FR-UI-65 (FATO, 10/dez/2026):** o `PillState` leva `pillAppearance: { background, meter }` (`shared/ipc.ts:70`) — o fundo em uso e a cor do áudio **efetiva** —, lido no main a cada envio (`SessionController.setPill`, `main/session.ts:316-318`, pelo leitor `pillAppearance` de `main/index.ts:297`); a pílula o põe em `data-pill-bg` e `data-pill-meter` no `.pill` antes de mostrar o estado (`renderer/pill.ts:258-259`). Sem leitor (testes), Grafite e Teal. Sem canal novo e sem mudança no preload da pílula. Tipos em [Aparência](#aparência-appearanceset).
 
 | `state` | Quando (`src/main/session.ts`) | `message` e `hint` |
 | --- | --- | --- |
@@ -345,7 +345,7 @@ type ThemeResult =
   | { ok: true; theme: ThemePreference }
   | { ok: false; code: 'write_failed'; theme: ThemePreference };  // theme = o que continua em uso
 
-// PLANEJADO (spec aparencia-personalizavel, aprovada): AppStatus ganha appearance: Appearance — ver "Aparência (appearance:set)"
+// spec aparencia-personalizavel: AppStatus.appearance: Appearance (a aparência em uso) — ver "Aparência (appearance:set)"
 
 interface EditableSettings {
   hotkey: HotkeyName;
@@ -383,7 +383,7 @@ type GroqKeyResult =
 
 **`app:get-strings`, `app:get-status` e `app:status`** — os textos (`mainWindowStrings()`) e o estado que o Início mostra, inclusive o `theme` em uso, lido pela janela ao abrir, antes de mostrar o conteúdo. O `app:status` é empurrado pelo main quando a chave é salva ou removida e quando a gravação começa ou termina, só se a janela existir (`src/main/index.ts:221`, `:236-240`, `:297-300`).
 
-**`settings:get` e `settings:save`** — `settings:get` relê o `config.json` do disco a cada chamada, normalizado e sem registrar `config_invalid_field` (`src/main/settings.ts:134-138`), e relê o item de login do sistema (`src/main/login-item.ts:32-40`). `settings:save` valida os sete campos com o mesmo `normalizeConfig` da abertura — campo inválido → `{ ok: false, code: 'invalid_field', field }` e nada gravado —; senão grava pela fila única `ConfigWriter`, de forma atômica, trocando só os sete campos e preservando `version`, `transcription.provider`, `microphoneDeviceId`, `history.retentionDays`, `theme` e campos desconhecidos (`mergeSettings`, `src/main/settings.ts:81-99`; `ConfigWriter`, `src/main/config.ts`). `config.json` ausente → recriado com os padrões mais os valores da tela; `config.json` que não é objeto JSON → `write_failed`, e o arquivo **não** é sobrescrito. Os valores só valem depois de reiniciar: `restartPending: true` quando o disco fica diferente do que está em uso. A retenção do histórico não passa por este canal (é da spec `historico`); mandá-la aqui é chave a mais → `ipc_rejected`.
+**`settings:get` e `settings:save`** — desde a spec `aparencia-personalizavel` (FR-UI-64, 10/dez/2026) a janela chama o `settings:save` a cada `change` de um campo de Configurações › Ditado, sem botão "Salvar"; vale só a resposta do pedido mais recente, e falha ao gravar devolve à tela os valores salvos. `settings:get` relê o `config.json` do disco a cada chamada, normalizado e sem registrar `config_invalid_field` (`src/main/settings.ts:134-138`), e relê o item de login do sistema (`src/main/login-item.ts:32-40`). `settings:save` valida os sete campos com o mesmo `normalizeConfig` da abertura — campo inválido → `{ ok: false, code: 'invalid_field', field }` e nada gravado —; senão grava pela fila única `ConfigWriter`, de forma atômica, trocando só os sete campos e preservando `version`, `transcription.provider`, `microphoneDeviceId`, `history.retentionDays`, `theme` e campos desconhecidos (`mergeSettings`, `src/main/settings.ts:81-99`; `ConfigWriter`, `src/main/config.ts`). `config.json` ausente → recriado com os padrões mais os valores da tela; `config.json` que não é objeto JSON → `write_failed`, e o arquivo **não** é sobrescrito. Os valores só valem depois de reiniciar: `restartPending: true` quando o disco fica diferente do que está em uso. A retenção do histórico não passa por este canal (é da spec `historico`); mandá-la aqui é chave a mais → `ipc_rejected`.
 
 **`groq-key:set` e `groq-key:remove`** — `groq-key:set` confere o formato (`invalid_format`), a cifra (`encryption_unavailable`, nada gravado), cifra com `safeStorage.encryptString` e grava `groq-key.bin` de forma atômica (`write_failed` se a cifra lançar ou a gravação falhar); sucesso → `{ ok: true, state: 'stored' }`, e a bandeja e o `app:status` se atualizam (`src/main/index.ts:328-343`, `src/main/credentials.ts:95-114`). Não chama a Groq. `groq-key:remove` apaga o `groq-key.bin` e responde o estado que passa a valer — `env` (desenvolvimento com `.env`) ou `none`; falha ao apagar → `write_failed` (`src/main/index.ts:345-355`, `src/main/credentials.ts:117-125`). A chave vale a partir do próximo ditado, sem reiniciar.
 
@@ -400,9 +400,9 @@ Spec `janela-principal` FR-UI-39…42 (pedido do Victor de 18/out/2026). O `conf
 - **Resposta:** `{ ok: true, theme }` com log `theme_changed` (`theme`); gravação que falha → `{ ok: false, code: 'write_failed', theme }`, com o `theme` que continua em uso, log `theme_write_failed` (`name`), e a janela volta a ele e mostra "Não foi possível salvar o tema".
 - O `config.json` ganhou o campo sem mudar o `version` (continua `1`); valor inválido no arquivo → `"system"` com `config_invalid_field` `field: "theme"`.
 
-### Aparência (`appearance:set`) — planejado
+### Aparência (`appearance:set`)
 
-**PLANEJADO — spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md#10-contrato) (aprovada)**, §10 (FR-UI-43…67). Nada disto existe no código ainda: o contrato fica registrado antes da implementação, como pede o gate da spec (T1). Quando entrar, esta seção passa a **FATO**, com as âncoras de código. O campo do `config.json` está em [`DATABASE.md`](DATABASE.md#appearance--planejado).
+**FATO — spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md#10-contrato)**, §10 (FR-UI-43…68), no código desde 10/dez/2026: tipos e listas em `shared/appearance.ts`, validação em `asAppearanceInput` (`main/main-window-ipc.ts:75`), gravação em `AppearanceSetting.set` (`main/appearance-setting.ts:34`), handler em `main/index.ts:468`, ponte em `preload/main-window.ts:48`, tela em `renderer/main-window/main-window.ts` (`setDocumentAppearance`, `persistAppearance`). O campo do `config.json` está em [`DATABASE.md`](DATABASE.md#appearance).
 
 A pessoa ajusta, em Configurações › Aparência, a cor de destaque, os cantos, o tamanho do texto e a densidade da janela principal, e o fundo e a cor do áudio da pílula. No molde do `theme:set`:
 
@@ -414,7 +414,7 @@ A pessoa ajusta, em Configurações › Aparência, a cor de destaque, os cantos
 - **Sem `sessionId`:** como o `theme:set`, o canal não pertence a uma sessão de ditado. O `settings:save` continua com as sete chaves exatas: `appearance` nele é chave a mais → `ipc_rejected`.
 
 ```ts
-// shared/appearance.ts (novo)
+// shared/appearance.ts
 type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa';
 type RadiusId = 'retos' | 'padrao' | 'arredondados';
 type FontScale = 100 | 112 | 125;
@@ -523,7 +523,7 @@ Fonte: `src/shared/ipc.ts:313-419`, espelhado em `src/renderer/main-window/globa
 
 **`history:get-retention`** — nenhum argumento. `{ retentionDays, retentionLabel }` com a retenção **em uso** (`src/main/history/service.ts:246-248`).
 
-**`history:set-retention`** — `{ retentionDays }`, inteiro de 0 a 3650 ou `null` (`asRetentionInput`, `src/main/history/ipc.ts:93-99`). O main regrava **só** `history.retentionDays` no `config.json` pela fila única `ConfigWriter` (`withRetention`, `src/main/config.ts:120-128`): as outras chaves de `history`, os outros campos, os desconhecidos e o `version` ficam como estavam; arquivo temporário + renomeação; `config.json` que não é objeto JSON não é sobrescrito. Gravou → a retenção nova vale na hora, sem reiniciar, com a purga das entradas mais antigas (log `history_retention_changed` com `retention_days` e `purged`; `history:changed` com `reason: 'purged'` se apagou alguma) e `{ result: 'saved', retentionDays, purged, savedLabel }`. Não gravou → log `config_write_failed` (`name`, nível `error`) e `{ result: 'write_failed', retentionDays: <a em uso>, purged: 0, savedLabel: null }` (`src/main/history/service.ts:255-273`).
+**`history:set-retention`** — chamado a cada `change` de "Guardar histórico por" (spec `aparencia-personalizavel` FR-UI-64), sem botão; um prazo menor que o salvo ("Nunca guardar" < dias < "Para sempre") só é enviado depois da confirmação na tela (FR-UI-68) — cancelar não chama o canal. `{ retentionDays }`, inteiro de 0 a 3650 ou `null` (`asRetentionInput`, `src/main/history/ipc.ts:93-99`). O main regrava **só** `history.retentionDays` no `config.json` pela fila única `ConfigWriter` (`withRetention`, `src/main/config.ts:120-128`): as outras chaves de `history`, os outros campos, os desconhecidos e o `version` ficam como estavam; arquivo temporário + renomeação; `config.json` que não é objeto JSON não é sobrescrito. Gravou → a retenção nova vale na hora, sem reiniciar, com a purga das entradas mais antigas (log `history_retention_changed` com `retention_days` e `purged`; `history:changed` com `reason: 'purged'` se apagou alguma) e `{ result: 'saved', retentionDays, purged, savedLabel }`. Não gravou → log `config_write_failed` (`name`, nível `error`) e `{ result: 'write_failed', retentionDays: <a em uso>, purged: 0, savedLabel: null }` (`src/main/history/service.ts:255-273`).
 
 **`history:stats`** — nenhum argumento. Agregado calculado no main, **sem nenhum texto ditado**: para hoje (dia local) e para todo o histórico, as palavras (tokens separados por espaço), o número de ditados e o tempo falado (soma das durações), e a média de palavras por minuto só sobre as entradas com duração maior que zero, arredondada (`null` e `"—"` sem nenhuma). Mesmo `status` do `history:list`; fora de `ok`, os totais vêm zerados e a tela mostra o estado, nunca os zeros (`src/main/history/service.ts:279-324`).
 
@@ -566,7 +566,7 @@ interface HistoryApi {
 - `setGroqKey`, `setLoginItem`, `setTheme`, `history.copy`, `history.delete`, `history.clear` e `history.setRetention` embrulham o argumento em `{ key }`, `{ enabled }`, `{ theme }`, `{ id }`, `{ id }`, `{ confirmed }` e `{ retentionDays }`; `history.list` repassa o objeto como veio. O preload não valida nada (tipo `unknown`): quem valida é o main.
 - A chave vai ao main uma vez, em `setGroqKey`, e nenhuma função a devolve. O texto dos ditados vem só nas respostas do `history.list`, nunca no `history.stats`.
 - O preload da pílula não tem nenhuma destas funções.
-- **Planejado** (spec `aparencia-personalizavel`, aprovada): `setAppearance(appearance)` → `invoke appearance:set`, repassando o objeto como veio — [Aparência](#aparência-appearanceset--planejado).
+- `setAppearance(appearance)` → `invoke appearance:set`, repassando o objeto como veio (spec `aparencia-personalizavel`, `preload/main-window.ts:48`) — [Aparência](#aparência-appearanceset).
 
 ## Códigos de erro
 
@@ -601,7 +601,7 @@ Os códigos que os canais da janela principal devolvem nunca chegam à pílula e
 | `unavailable` | `login-item:set` | app não empacotado (`npm run dev`); o sistema não é tocado | "Disponível no app instalado" |
 | `login_item_failed` | `login-item:set` | `setLoginItemSettings` falhou ou o estado relido não é o pedido; a resposta traz o estado real | "Não foi possível mudar o início automático" |
 | `write_failed` | `theme:set` | gravar o `config.json` falhou, ou o arquivo não é objeto JSON; a resposta traz o `theme` que continua em uso e a janela volta a ele | "Não foi possível salvar o tema" |
-| `write_failed` | `appearance:set` — **planejado** | gravar o `config.json` falhou, ou o arquivo não é objeto JSON; a resposta traz a `appearance` que continua em uso e a janela volta a ela | "Não foi possível salvar a aparência" |
+| `write_failed` | `appearance:set` | gravar o `config.json` falhou, ou o arquivo não é objeto JSON; a resposta traz a `appearance` que continua em uso e a janela volta a ela | "Não foi possível salvar a aparência" |
 | `write_failed` | `history:set-retention` (`result`) | o `config.json` não pôde ser lido como objeto JSON ou a gravação falhou; o arquivo não é sobrescrito e a retenção em uso continua | "Não foi possível salvar — o config.json não pôde ser lido ou gravado" |
 | `not_found` | `history:copy`, `history:delete` (`result`) | a entrada não existe mais (apagada ou vencida pela retenção); o clipboard não é tocado | *(nenhuma — a tela recarrega a lista)* |
 | `unavailable` | `history:copy`, `history:delete`, `history:clear` (`result`); `history:list`, `history:stats` (`status`) | o banco não abriu na abertura do app, ou a leitura ou a gravação falhou agora | "Histórico indisponível — o ditado continua funcionando" (na tela Histórico e nos cards do Início) |

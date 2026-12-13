@@ -173,6 +173,48 @@ nova entra só como token em `tokens.css`, com o par de contraste no `tokens.tes
 próprios (§13) — para esta paleta a regra é obrigatória, porque o verde-azulado, o Moss Green do aviso, o Apricot
 e a terracota podem se confundir para quem não distingue vermelho e verde.
 
+### 3.4 Aparência escolhida pela pessoa (spec `aparencia-personalizavel`, 10/dez/2026)
+
+Em Configurações › Aparência a pessoa escolhe, da janela principal, a **cor de destaque**, os **cantos**, o **tamanho
+do texto** e a **densidade** e, da pílula, o **fundo** e a **cor do áudio** (`config.json` `appearance`,
+[`DATABASE.md`](DATABASE.md#appearance)). Os defaults (Teal, Padrão, 100%, Confortável, Grafite, Teal) desenham a
+janela e a pílula como antes (FR-UI-50). Só presets fechados, todos em `tokens.css`; nenhum valor livre.
+
+- **Cor de destaque** (D1, FR-UI-45, FR-UI-46): os temas apontam `--ts-accent`, `--ts-accent-fill` e `--ts-focus` para
+  seis primitivos (`--ts-accent-text|fill|focus-light|dark`, `tokens.css:41-48`), e cada `:root[data-accent=…]`
+  (`tokens.css:201-250`) redefine só esses seis — vale no claro, no escuro e em "Seguir o sistema". O
+  `--ts-on-accent` não muda. O ícone da bandeja e a marca da barra lateral ficam no teal (FR-UI-51).
+
+| Preset | Claro (texto, preenchimento e foco) | Escuro — texto | Escuro — preenchimento e foco |
+| --- | --- | --- | --- |
+| Teal (default) | `#0D7A72` | `#45CCC0` | `#13A89E` |
+| Azul | `#1D5FD1` | `#8CBAFF` | `#5B97F5` |
+| Violeta | `#6E3FD1` | `#C4ADFF` | `#A184F5` |
+| Laranja | `#B25000` | `#FFAE5C` | `#F08C28` |
+| Rosa | `#C2185B` | `#FF9DCA` | `#F06AA6` |
+
+- **Fundo da pílula** (D13, FR-UI-66): `.pill[data-pill-bg=…]` (`tokens.css:313-347`) troca a superfície e a borda e, nos
+  fundos coloridos, o texto apagado, o erro e o aviso, que ganham tons claros próprios; a pílula continua opaca.
+
+| Fundo | Superfície | Borda | Texto apagado | Erro | Aviso |
+| --- | --- | --- | --- | --- | --- |
+| Grafite (default) | `#28292B` | `#494A4C` | `#B2B5BB` | `#F2A494` | `#A0C480` |
+| Vermelho | `#8E1B1B` | `#A83636` | `#F3C9C4` | `#FFD3CB` | `#D4EEBF` |
+| Laranja | `#943C00` | `#AD5717` | `#F6D6BD` | `#FFD9CF` | `#DCF0C8` |
+| Azul | `#1B4496` | `#3560B0` | `#CFDCF5` | `#FFD7CF` | `#D8EFC4` |
+
+- **Cor do áudio** (FR-UI-67): `.pill[data-pill-meter=…]` (`tokens.css:349-372`) pinta as barras e o ponto de
+  gravação (`--ts-recording`): Teal `#13A89E` (default), Branco `#FFFFFF`, Vermelho `#FF6B6B`, Laranja `#FF9F43`,
+  Azul `#5EA2FF`. A cor **efetiva** é a escolhida, salvo quando ela fica abaixo de 3:1 sobre o fundo ou tem o nome
+  dele: aí é Branco (`effectivePillMeter`, `src/shared/appearance.ts:82-92`) — Vermelho sobre Vermelho; Teal,
+  Vermelho, Laranja e Azul sobre Laranja; Azul sobre Azul. A linha "Cor do áudio" mostra então "Sobre este fundo, o
+  áudio fica branco." O texto branco da pílula e o "transcrevendo" não mudam.
+- **Amostras:** as listas de cor de destaque, fundo e cor do áudio mostram um círculo de 12 px com a cor do preset
+  (`.swatch`, `main-window.css:1320-1338`), que reusa os mesmos blocos de `tokens.css`; o nome do preset vem sempre
+  junto (cor nunca é o único sinal).
+- O `tokens.test.ts` (TEST-novo-4) refaz, por preset e tema, todos os pares do FR-DS-17 com acento e foco; por
+  fundo, texto ≥ 4,5:1 e "transcrevendo" ≥ 3:1; e por fundo × cor efetiva, áudio ≥ 3:1 e diferente do erro.
+
 ## 4. Tipografia
 
 - Fonte: **Inter 4.1**, arquivo variável embutido no app (`src/renderer/fonts/InterVariable.woff2`, licença SIL
@@ -215,6 +257,19 @@ A pílula mantém as suas medidas próprias (altura, padding e os espaços de 10
 | `--ts-shadow-float` | `0 8px 24px rgba(0, 0, 0, 0.35)` |
 | `--ts-duration-enter` / `-exit` | 120 / 160 ms |
 | `--ts-focus-ring` / `--ts-focus-ring-offset` | 2 px sólido em `--ts-focus` / afastado 2 px |
+| `--ts-control-lg` / `-md` / `-sm` / `-xs` | 36 / 34 / 32 / 28 px — alturas de botão, campo e item; lista suspensa; opção e botão pequeno; logo (spec `aparencia-personalizavel` T3) |
+
+**Presets da janela principal** (spec `aparencia-personalizavel` §8.2; `tokens.css:252-291`), no `<html>` só da
+janela principal — a pílula mantém as suas medidas:
+
+| Atributo | Preset | Tokens |
+| --- | --- | --- |
+| `data-radius` | Retos · Padrão (default) · Arredondados | `--ts-radius-sm` / `-md`: 2 / 4 · 6 / 10 · 10 / 16 px; `--ts-radius-pill` e os círculos não mudam |
+| `data-font-scale` | 100% (default) · 112% · 125% | xs/sm/md/lg/xl: 12/13/15/18/24 · 13/15/17/20/27 · 15/16/19/23/30 px — nunca abaixo de 12 px |
+| `data-density` | Compacta · Confortável (default) | Compacta: `--ts-space-1…6` 3/6/9/12/18/24 px e `--ts-control-*` 32/30/28/24 px |
+
+O `main-window.css` só tem px literal de forma (bordas, ícones, pontos, interruptor) e de largura de layout; o resto
+vem dos tokens, e o `tokens.test.ts` recusa px fora da lista permitida.
 
 **Camadas.** A pílula fica acima de tudo, no nível `screen-saver` do `alwaysOnTop`
 (`src/main/pill-window.ts:50`). A janela principal é uma janela comum, no nível normal: quando as duas aparecem
@@ -252,7 +307,9 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
   `:79-82`). A pílula fica centralizada dentro da janela; a janela é transparente, mas a **superfície da pílula
   é opaca**: grafite `#28292B` (`--ts-pill-surface`) com borda `#494A4C`, **nos dois temas** desde 10/dez/2026
   (D14 da spec `design-system`). Até essa data ela tinha a cor `--ts-bg` do tema e, no claro, branca, sumia sobre
-  páginas brancas.
+  páginas brancas. Grafite é o default: desde a spec `aparencia-personalizavel` (10/dez/2026) a pessoa escolhe o
+  fundo (Grafite, Vermelho, Laranja, Azul) e a cor do áudio, que chegam em `pill:state` (`pillAppearance`) e viram
+  `data-pill-bg` e `data-pill-meter` no `.pill` (`src/renderer/pill.ts:258-259`) — §3.4.
 - Tema: a superfície não muda com o tema; dentro dela, texto e cores de estado são sempre os do escuro (bloco
   `.pill` de `tokens.css`, que vence o `:root` e o `data-theme`). O resto do `tokens.css` continua carregado, e a
   pílula segue recebendo a troca de tema sem reiniciar, mas nada nela muda de cor (§12).
@@ -494,9 +551,16 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     regra única (`*`, `*::before`, `*::after` com `transition: none !important`), porque a lista anterior perdia em
     especificidade para `input[type='checkbox']::before` e afins e o visto e a bolinha do interruptor ainda
     deslizavam.
-- **Campos de Configurações** em duas colunas, rótulo (160 a 260 px) e controle; com a janela abaixo de
-  860 px de largura — janela estreita ou escala de texto grande —, o rótulo vai para cima do campo, sem rolagem
-  horizontal (`main-window.css:434-458`, `:491-512`).
+- **Configurações em sub-páginas** (spec `aparencia-personalizavel`, 10/dez/2026, FR-UI-57…64): à esquerda, a
+  sub-navegação Geral · Ditado · Histórico · Aparência (item atual com `aria-current="page"` e o fundo de hover);
+  à direita, uma sub-página por vez (`main-window.css:1210-1262`). Cada sub-página agrupa os controles em cards,
+  com o rótulo do grupo acima do card ("Chave da Groq", "Sistema", "Janela", "Pílula"…) e cada controle numa linha
+  "rótulo … valor" (`.field`, `main-window.css:826-866`; `.card-rows`, `:1275-1318`), separada da seguinte por
+  uma divisória. Nas linhas, a lista suspensa usa o mesmo chevron Lucide, girado para a direita, que aponta para
+  baixo com a lista aberta. Configurações sempre abre em Geral; "Configurar chave" abre Geral no campo da chave, e
+  "Abrir Configurações" do Histórico e de "Ditados recentes" abre Histórico. Com a janela abaixo de 860 px, a
+  sub-navegação vira uma linha acima da sub-página e o rótulo vai para cima do campo, sem rolagem horizontal
+  (`main-window.css:1378`).
 - **Faixa de reinício:** borda `--ts-notice`, raio `--ts-radius-md`, o texto e o botão "Reiniciar agora"
   (`main-window.css:460-473`).
 - **"Estado" e "Chave da Groq"** (10/dez/2026): o **valor** é a linha principal (18 px / 600) e o título do card
@@ -554,14 +618,25 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
   números aparecem quando ele estiver ligado em Configurações" (ou "Histórico indisponível — o ditado continua
   funcionando") no lugar dos blocos, e "Ditados recentes" mostra o aviso da tela Histórico com "Abrir
   Configurações". Com a janela aberta, os dois cards se atualizam a cada ditado (`history:changed`).
-- **Configurações · "Histórico":** "Guardar histórico" com três opções de rádio — "Nunca guardar", "Por [N] dias"
+- **Salvar ao mudar** (FR-UI-64, 10/dez/2026): Geral, Ditado e Histórico não têm botão "Salvar" — cada controle
+  grava no `change` (lista, rádio, caixa, interruptor; no campo de texto ou número, ao sair dele ou com Enter). Só
+  "Salvar chave" continua. Vale a resposta do pedido mais recente; falha ao gravar devolve a tela ao valor salvo.
+- **Configurações › Histórico:** "Guardar histórico" com três opções de rádio — "Nunca guardar", "Por [N] dias"
   (campo de 96 px, "1 a 3650 dias" ao lado; digitar no campo marca a opção) e "Para sempre" —, a frase "Vale na
-  hora, sem reiniciar. Os ditados ficam só neste computador, sem o áudio." e o botão próprio **"Salvar"**
-  (primário), fora de "Salvar preferências" e sem a faixa de reinício. Respostas: "Salvo", "Salvo · 12 ditados mais
-  antigos foram apagados" ou "Não foi possível salvar — o config.json não pôde ser lido ou gravado"; número fora
-  da faixa → "Escolha de 1 a 3650 dias" embaixo, sem enviar.
-- **Configurações · "Aparência"** (FR-UI-42): "Tema: Seguindo o sistema / Claro / Escuro" e o botão "Seguir o
-  sistema" (contorno; desabilitado quando já segue); falha ao gravar → "Não foi possível salvar o tema".
+  hora, sem reiniciar. Os ditados ficam só neste computador, sem o áudio.", sem a faixa de reinício. Um prazo
+  **menor** que o salvo ("Nunca guardar" < dias < "Para sempre") pede confirmação na própria tela antes de gravar
+  (FR-UI-68): faixa de perigo com "Os ditados mais antigos que o novo prazo serão apagados agora. Isso não pode ser
+  desfeito.", "Cancelar" (com o foco) e "Apagar e salvar"; "Cancelar", `Esc` ou sair da sub-página voltam ao prazo
+  salvo sem gravar. Respostas: "Salvo", "Salvo · 12 ditados mais antigos foram apagados" ou "Não foi possível
+  salvar — o config.json não pôde ser lido ou gravado"; número fora da faixa → "Escolha de 1 a 3650 dias"
+  embaixo, sem enviar.
+- **Configurações › Geral · "Tema"** (FR-UI-42, FR-UI-63): no grupo "Sistema", a linha "Tema" com "Seguindo o
+  sistema / Claro / Escuro" e o botão "Seguir o sistema" (contorno; desabilitado quando já segue); falha ao gravar
+  → "Não foi possível salvar o tema".
+- **Configurações › Aparência** (FR-UI-62): grupo "Janela" com "Cor de destaque", "Cantos", "Tamanho do texto" e
+  "Densidade"; grupo "Pílula" com "Fundo da pílula" e "Cor do áudio". Cada escolha vale na hora (otimista) e é
+  gravada pelo `appearance:set`; falha → a tela volta à aparência em uso e mostra "Não foi possível salvar a
+  aparência" (§3.4).
 
 **Seções e estados** (como implementados em 18/out/2026; textos de `mainWindowStrings()`,
 `src/main/strings.ts:57-123`, e de `strings.homeHold`/`homeTap`/`homeEsc`, `:20-23`):
@@ -585,14 +660,15 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 | Configurações · chave | `stored` · `env` · `none` · `unreadable` | Card "Chave da Groq": "Estado: …" com o mesmo texto do Início; campo de senha "Chave da Groq", sem preenchimento automático nem corretor; "Salvar chave"; a ajuda "A chave fica cifrada neste computador e só é usada para falar com a Groq."; "Remover chave" só quando o estado é `stored` |
 | Configurações · chave | salvando · salvo · erro | Campo e botão desabilitados enquanto salva; depois, "Chave salva" ou a mensagem do erro — "Chave em formato inválido — confira se colou a chave inteira", "Este computador não permite guardar a chave com segurança" ou "Não foi possível salvar a chave" —, em `role="status"`. O campo é limpo depois de toda resposta, sucesso ou erro (`src/renderer/main-window/main-window.ts:188-206`) |
 | Configurações · chave | confirmar remoção | "Remover chave" vira "Confirmar remoção" + "Cancelar", na própria tela, sem diálogo nativo; o foco vai para "Cancelar"; `Esc` desfaz a confirmação; depois, "Chave removida" (`src/renderer/main-window/main-window.ts:208-251`) |
-| Configurações · preferências | sem mudanças | Card "Preferências" com os sete campos e os valores do disco: "Tecla de ditado" (lista das 16 teclas pelo nome), "Tempo para segurar (ms)" (dica "200 a 1500"), "Duração máxima da gravação (s)" (dica "10 a 300"), "Idioma (código de duas letras)", "Modelo de transcrição", "Posição da pílula" ("Embaixo, no centro" · "Em cima, no centro") e "Sons"; o microfone em uso só para leitura, com o texto da bandeja; "Salvar preferências" |
-| Configurações · preferências | campo inválido | O campo apontado pelo main fica marcado (`aria-invalid`), com "Valor fora do permitido" embaixo e o foco nele; nada gravado |
-| Configurações · preferências | salvo · reinício pendente | "Preferências salvas"; enquanto o disco difere do que o app usa, a faixa "As mudanças valem depois de reiniciar o app" com "Reiniciar agora" |
-| Configurações · preferências | falha ao gravar | "Não foi possível salvar as configurações"; o arquivo anterior fica intacto |
-| Configurações · início com o sistema | ligado · desligado · falha | Card "Início com o sistema" com o interruptor "Iniciar com o Windows" no estado real do sistema; vale na hora, sem a faixa de reinício; falha → "Não foi possível mudar o início automático" e o interruptor volta ao estado real |
-| Configurações · início com o sistema | em desenvolvimento | Interruptor desabilitado, com "Disponível no app instalado" |
-| Configurações · histórico | salvo · salvando · falha · inválido | Card "Histórico" com "Guardar histórico" (FR-UI-38): as três opções, "Salvar" próprio, vale na hora |
-| Configurações · aparência | seguindo o sistema · claro · escuro · falha | Card "Aparência" com o tema em uso e "Seguir o sistema" (FR-UI-42) |
+| Configurações › Ditado | sem mudanças | Card com os sete campos e os valores do disco: "Tecla de ditado" (lista das 16 teclas pelo nome), "Tempo para segurar (ms)" (dica "200 a 1500"), "Duração máxima da gravação (s)" (dica "10 a 300"), "Idioma (código de duas letras)", "Modelo de transcrição", "Posição da pílula" ("Embaixo, no centro" · "Em cima, no centro") e "Sons"; o microfone em uso só para leitura, com o texto da bandeja; sem botão — cada campo grava no `change` |
+| Configurações › Ditado | campo inválido | O campo apontado pelo main fica marcado (`aria-invalid`), com "Valor fora do permitido" embaixo; o foco fica onde a pessoa está; nada gravado |
+| Configurações › Ditado | salvo · reinício pendente | "Preferências salvas"; enquanto o disco difere do que o app usa, a faixa "As mudanças valem depois de reiniciar o app" com "Reiniciar agora" |
+| Configurações › Ditado | falha ao gravar | "Não foi possível salvar as configurações"; a tela volta aos valores salvos e o arquivo anterior fica intacto |
+| Configurações › Geral · início com o sistema | ligado · desligado · falha | Grupo "Sistema", linha com o interruptor "Iniciar com o Windows" no estado real do sistema; vale na hora, sem a faixa de reinício; falha → "Não foi possível mudar o início automático" e o interruptor volta ao estado real |
+| Configurações › Geral · início com o sistema | em desenvolvimento | Interruptor desabilitado, com "Disponível no app instalado" |
+| Configurações › Histórico | salvo · salvando · falha · inválido · confirmar encurtar | "Guardar histórico" (FR-UI-38): as três opções, gravadas no `change`, vale na hora; prazo menor pede "Apagar e salvar" ou "Cancelar" antes (FR-UI-68) |
+| Configurações › Geral · tema | seguindo o sistema · claro · escuro · falha | Linha "Tema" com o tema em uso e "Seguir o sistema" (FR-UI-42, FR-UI-63) |
+| Configurações › Aparência | default · escolhido · falha | Seis linhas com o preset em uso (com amostra de cor nas três de cor) e, quando a cor do áudio vira branca, "Sobre este fundo, o áudio fica branco."; falha → volta à aparência em uso e "Não foi possível salvar a aparência" |
 | qualquer | tema claro ou escuro | O do sistema por padrão, trocando sozinho com a janela aberta; ou o escolhido no botão de tema, que fica até "Seguir o sistema" (§12) |
 
 As mensagens de salvar ficam em regiões `role="status"` com `aria-live="polite"`
@@ -675,7 +751,7 @@ telas, aparece na tela da janela em foco no Windows, e na do mouse no macOS (§6
 
 A janela principal abre com 960 × 640 px lógicos e não fica menor que 760 × 520 (`src/main/main-window.ts:18-21`).
 A barra lateral tem largura fixa de 232 px (§6.5); o conteúdo rola na vertical, sob o cabeçalho fixo da seção (`main-window.css:105-109`). Um único
-breakpoint, em 860 px de largura, põe os rótulos de Configurações acima dos campos e reduz o padding
+breakpoint, em 860 px de largura, põe a sub-navegação de Configurações numa linha, os rótulos acima dos campos e reduz o padding
 (`main-window.css:358-380`). Com duas telas, abre na tela onde está o mouse; o layout é o mesmo. Escala de 100%
 a 200% no tamanho mínimo, sem rolagem horizontal nem texto cortado na barra lateral, é a meta da spec,
 conferida no roteiro (VJ18).
@@ -823,6 +899,8 @@ foi **revista pelo Victor no mesmo dia**: há um botão claro/escuro na janela p
   segue legível porque todo estado tem glifo e texto. Fora do escopo da Sálvia; o resultado se anota no roteiro
   V-DS-6.
 
+Desde 12/dez/2026 a cor de destaque (§3.4) vale nos dois temas e em "Seguir o sistema": os temas só apontam para os primitivos do acento, e a troca de tema não mexe na escolha.
+
 ## 13. Acessibilidade
 
 Meta: texto ≥ 4,5:1 (WCAG 1.4.3), gráfico e limite de componente ≥ 3:1 (WCAG 1.4.11), nos dois temas e na
@@ -840,6 +918,7 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 | Idioma | `lang="pt-BR"` | `src/renderer/pill.html:2`; `src/renderer/main-window/index.html:2` |
 | Foco e teclado | A pílula nunca recebe foco nem clique, por princípio (C2); o comando é a tecla de ditado, e o menu da bandeja é o menu nativo do Windows. Na janela principal, tudo se opera pelo teclado (Tab, Shift+Tab, Enter, Espaço), com **foco visível** pelo `--ts-focus-ring` em `:focus-visible`; campo inválido recebe o foco; ao trocar de seção, o foco vai para o título dela (`<h1 tabindex="-1">`, desde 10/dez/2026); nas confirmações de remover a chave, "Apagar tudo" e, desde 10/dez/2026, "Apagar" de uma entrada, o foco vai para "Cancelar", e `Esc` desfaz a confirmação — é a única coisa que o `Esc` faz na janela (nunca nada destrutivo), porque ele também cancela um ditado em andamento (RISK-013) | `src/main/pill-window.ts:36`, `:51`; `main-window.css:429-432`; `src/renderer/main-window/main-window.ts:215-251`, `:270` |
 | Escala de tela | 100% a 200%; a janela principal no tamanho mínimo, conferida no VJ18 | §8 |
+| Aparência escolhida | Tamanho do texto 100/112/125% (nunca abaixo de 12 px); todo acento × tema e todo fundo × cor do áudio passam as metas acima, travados no `tokens.test.ts`; o preset aparece pelo nome, a amostra de cor é só reforço; conferência no V-AP-2, V-AP-4 e V-AP-9 | §3.4, §5 |
 
 ## 14. Marca e assets
 
@@ -928,6 +1007,9 @@ conferidos pelo `npm test`. Tela nova de verdade começa por spec ([`docs/templa
 - **Bandeja "pronto" com o hook indisponível** (fechada no código em 18/out/2026 pela FR-PKG-15 da spec
   `distribuicao-windows-macos`; PEND-008): o status vem de `trayStatus` (`src/main/platform.ts`) e diz "teclado
   indisponível" com "Tentar de novo" (§6.3). Falta a conferência VDW-10 (PEND-011).
+- **Linha "Tema" sem chevron** (10/dez/2026, spec `aparencia-personalizavel`): o wireframe do §8 da spec desenha
+  "Tema … >", mas a linha mantém o comportamento da FR-UI-42 — mostra o tema em uso e o botão "Seguir o sistema";
+  a troca claro/escuro continua no botão da barra lateral. A confirmar com o Victor no V-AP.
 
 Corrigidas em 17/out/2026: textos do menu da bandeja (o item de microfone não mostra o nome do dispositivo —
 §6.3); cor do ponto de gravação do ícone da bandeja (na época, vermelho `#F87171`, o valor de `--ts-error`; desde

@@ -232,7 +232,7 @@ cujo caminho contém `touch-speaker`.
 8. **PEND-012 — Conferência da revisão de UX e da paleta de 10/dez/2026.** Revisão de UX da janela principal, da
    pílula e da bandeja e a paleta D13/D14 da spec `design-system` (claro branco puro, escuro cinza neutro, pílula
    grafite), aprovadas pelo Victor e commitadas (`c5cac70`, `bb9acf4`; `npm test` 410/410); falta a conferência na
-   tela (SDD, Apêndice B). A spec `aparencia-personalizavel` foi aprovada no mesmo dia; implementação em andamento.
+   tela (SDD, Apêndice B). A spec `aparencia-personalizavel` foi aprovada no mesmo dia e implementada no código em 12/dez/2026 (T1–T7, `npm test` 484/484, não commitada); falta o roteiro V-AP-1…14 (PEND-013).
 
 ---
 

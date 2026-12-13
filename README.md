@@ -282,7 +282,7 @@ A única integração externa é a Groq: visão da integração (fluxo, nova ten
 -  **Segurança:** `contextIsolation` + `sandbox` nas duas janelas, CSP restrita, permissão de mídia só de áudio e só para a pílula, IPC validado no main (com o remetente conferido), chave da Groq cifrada pelo `safeStorage` (ADR-08)
 -  **Histórico:** SQLite pelo `node:sqlite` que já vem no Electron (SQLite 3.53.4) — nenhuma dependência nova (ADR-09)
 -  **Fonte:** Inter 4.1 embutida (ADR-12), sobre os tokens do design system "Sálvia" (tema claro ou escuro: segue o sistema ou a escolha feita no botão da janela)
-- 🧪 **Qualidade:** `node:test` (410 testes) · TypeScript com `strict` e `noUncheckedIndexedAccess` · typecheck e testes no Windows e no macOS a cada release (GitHub Actions)
+- 🧪 **Qualidade:** `node:test` (484 testes) · TypeScript com `strict` e `noUncheckedIndexedAccess` · typecheck e testes no Windows e no macOS a cada release (GitHub Actions)
 
 `koffi` e `uiohook-napi` trazem binários prontos para win32-x64 e darwin-arm64; os scripts de instalação deles ficam negados no `allowScripts` do `package.json`.
 
@@ -379,14 +379,15 @@ Todo ditado que termina com texto fica guardado **só como texto, neste computad
 - **Histórico:** os ditados por dia, do mais novo para o mais antigo. **Buscar no histórico** acha pelo texto, sem ligar para maiúsculas, acentos e pontuação; **Copiar** põe o texto de novo no clipboard (cole com Ctrl+V); **Apagar** tira um; **Apagar tudo** tira todos, com confirmação.
 - **Configurações → Guardar histórico:** **Nunca guardar**, **Por N dias** (1 a 3650; 30 por padrão) ou **Para sempre**, e **Salvar**. Vale na hora, sem reiniciar; reduzir os dias apaga na hora os ditados mais antigos.
 - **Início:** além de como ditar, os 3 ditados mais recentes (com **Copiar** e **Ver todos**) e **Seu uso** — palavras, ditados e tempo falando, hoje e em todo o histórico, e a média de palavras por minuto.
-- **Tema:** o botão de sol/lua na barra lateral troca entre claro e escuro, e a pílula acompanha; em **Configurações → Aparência**, **Seguir o sistema** volta ao tema do Windows.
+- **Tema:** o botão de sol/lua na barra lateral troca entre claro e escuro, e a pílula acompanha; em **Configurações → Geral**, **Seguir o sistema** volta ao tema do Windows.
+- **Aparência:** em **Configurações → Aparência** você escolhe a cor de destaque, os cantos, o tamanho do texto e a densidade da janela, e o fundo e a cor do áudio da pílula. As outras escolhas de Configurações também valem na hora, sem botão "Salvar" (só a chave da Groq tem o seu).
 
 O texto do histórico nunca vai para o log nem sai do computador. Para apagar tudo à mão, feche o app e apague `touch-speaker.db`, `touch-speaker.db-wal` e `touch-speaker.db-shm` dessa pasta ([Security Guide §11](docs/Security-Guide.md#11-dados-em-disco)).
 
 ### 8️⃣ Verificação
 
 ```powershell
-npm test            # compila e roda os 410 testes
+npm test            # compila e roda os 484 testes
 npm run typecheck   # TypeScript estrito, sem emitir (três programas do tsc)
 ```
 

@@ -1016,34 +1016,34 @@ critérios 4–9), 51 (D: só a janela recebe os quatro atributos; P1: só a pí
 
 ## 16. Impacto na documentação (mesmo trabalho)
 
-- [ ] `docs/CHANGELOG.md` — o quê **e o porquê** (pedido do Victor; aparência da janela e cores da pílula; auto-salvar;
+- [x] `docs/CHANGELOG.md` — o quê **e o porquê** (pedido do Victor; aparência da janela e cores da pílula; auto-salvar;
       padrões visuais sem código de terceiros)
-- [ ] SDD — §4.11 (FR-UI-43…68 e a revisão de FR-UI-26, 28, 31, 35, 36, 38, 42), §0.3 (versão nova), §9 (campo
+- [x] SDD — §4.11 (FR-UI-43…68 e a revisão de FR-UI-26, 28, 31, 35, 36, 38, 42), §0.3 (versão nova), §9 (campo
       `appearance`), §10.1 (`appearance:set` e o `PillState` ampliado), §13 (SCREEN-003 com as sub-páginas), §20.1
       (TEST-novo-1…7 numerados) e o roteiro V-AP-1…14, §23 (eventos de log novos), §25 (acessibilidade: tamanho do
       texto, acento, contraste da pílula), §26.1 (RISK-novo-1…9 numerados), Apêndice B (pendência do roteiro V-AP),
       Apêndice C (critérios 1–30 como AC), §27 (ADR-13 aceita em 10/dez/2026), §29 (a spec na M2, D10)
 - [x] `docs/DECISIONS.md` — sem ADR nova; a ADR-13 passou a **aceita** com o aval do Victor de 10/dez/2026 (feito junto
       com as decisões do §17)
-- [ ] `docs/ENVIRONMENT.md` — N/A, sem variável nova
-- [ ] `docs/API.md` — seção "Aparência (`appearance:set`)", `AppStatus.appearance`, `AppearanceResult`, `setAppearance`
+- [x] `docs/ENVIRONMENT.md` — N/A, sem variável nova
+- [x] `docs/API.md` — seção "Aparência (`appearance:set`)", `AppStatus.appearance`, `AppearanceResult`, `setAppearance`
       no preload, eventos de log; na seção da pílula, `PillState.pillAppearance` — **registrado como planejado em
       10/dez/2026** (gate do §17.1); passa a FATO, com as âncoras de código, na T1/T7
-- [ ] `docs/DATABASE.md` — exemplo do `config.json`, linha de `appearance` (seis subchaves), regra de inválido, o quarto
+- [x] `docs/DATABASE.md` — exemplo do `config.json`, linha de `appearance` (seis subchaves), regra de inválido, o quarto
       gravador da fila (`withAppearance`) — **registrado como planejado em 10/dez/2026** (gate do §17.1); passa a FATO
       na T1/T7
-- [ ] `docs/INTEGRATION.md` — N/A, sem provedor
-- [ ] `docs/DESIGN.md` — §3 (acento por preset e a indireção), §5 (raio, escala e densidade ajustáveis), §6.5
+- [x] `docs/INTEGRATION.md` — N/A, sem provedor
+- [x] `docs/DESIGN.md` — §3 (acento por preset e a indireção), §5 (raio, escala e densidade ajustáveis), §6.5
       (Configurações em sub-páginas, linhas agrupadas, chevron, auto-salvar), §7 (pílula: fundos e cor do áudio, regra de
       substituição), §12 (tema e acento), §13 (acessibilidade)
 - [x] [`design-system`](design-system.md) — nota na D14 (grafite passa a ser o padrão entre quatro fundos, aval do Victor
       de 10/dez/2026, esta spec D13) e no FR-DS-08 (a cor do áudio nunca igual ao erro do fundo) — feito em 10/dez/2026,
       como "revisão prevista" enquanto esta spec não é implementada
-- [ ] [`janela-principal`](janela-principal.md) — nota nos FR revistos (§5.5)
+- [x] [`janela-principal`](janela-principal.md) — nota nos FR revistos (§5.5)
 - [x] `docs/milestones/M2-app-com-interface.md` — a spec na lista da M2 (D10), como proposta e depois aprovada (10/dez/2026)
 - [x] `docs/templates/README.md` — linha no índice de specs (10/dez/2026, aprovada)
 - [ ] `README.md` — só se as capturas de Configurações forem trocadas
-- [ ] `CLAUDE.md` — "Estado atual", a tabela de componentes (janela principal, pílula) e a ADR-13 nas decisões fixas
+- [x] `CLAUDE.md` — "Estado atual", a tabela de componentes (janela principal, pílula) e a ADR-13 nas decisões fixas
       (sai de "ADRs propostas") — a parte da ADR-13 feita em 10/dez/2026; "Estado atual" e a tabela, na T7
 
 ---
@@ -1135,31 +1135,31 @@ Subtarefas:
 
 1. T1 — **Dados e contrato:** `docs/API.md` e `docs/DATABASE.md` primeiro (a parte de documentação fecha o gate,
    §17.1); `shared/appearance.ts` (tipos, listas, `isAppearance`, `effectivePillMeter`), `AppConfig.appearance`,
-   `defaultConfig`, `normalizeConfig` e `withAppearance`; TEST-novo-1. (FR-UI-43, FR-UI-54)
+   `defaultConfig`, `normalizeConfig` e `withAppearance`; TEST-novo-1. (FR-UI-43, FR-UI-54) — **feito (12/dez/2026)**
 2. T2 — **Main e ponte:** `AppearanceSetting` (sem `electron`), `asAppearanceInput`, `Channel.AppearanceSet`, handler por
    `handleWindow` em `index.ts`, `AppStatus.appearance` no `buildStatus`, eventos `appearance_changed` e
    `appearance_write_failed`; `setAppearance` no preload e em `global.d.ts`; TEST-novo-2 e TEST-novo-3. (FR-UI-53,
-   FR-UI-54, FR-UI-55)
+   FR-UI-54, FR-UI-55) — **feito (12/dez/2026)**
 3. T3 — **Medidas para tokens, sem mudança visual:** classificar os px literais de `main-window.css` (**74** no `04ae6a6` e 78 na árvore em
    10/dez/2026, comentários removidos — recontar) — ficam literais os de forma (bordas de 1 px, ícones de 16 px, deslocamentos de
    1–3 px); viram tokens em `tokens.css` as alturas e larguras de controle (36, 34, 32, 28 px…) e o que a densidade deve
    mover; trocar o comentário "sem token próprio" do `main-window.css`; teste que só aceita px literal da lista
-   permitida; V-AP-1. (FR-UI-49, FR-UI-50)
+   permitida; V-AP-1. (FR-UI-49, FR-UI-50) — **feito (12/dez/2026)**
 4. T4 — **Tokens de aparência:** depois da D13/D14 commitadas — indireção pelos seis primitivos de acento nos blocos de tema (§8);
    blocos `:root[data-accent]`, `[data-radius]`, `[data-font-scale]`, `[data-density]` com os valores do §8.2;
    TEST-novo-4 (preset × tema, raio ≥ 0, menor texto ≥ 12 px, bandeja e marca lendo o default). (FR-UI-45, FR-UI-46,
-   FR-UI-47, FR-UI-48, FR-UI-49, FR-UI-51)
+   FR-UI-47, FR-UI-48, FR-UI-49, FR-UI-51) — **feito (12/dez/2026)**
 5. T5 — **Configurações em sub-páginas:** sub-navegação; cards com rótulo de grupo e linhas "rótulo … valor >"
    (chevron Lucide, lista suspensa no lugar); distribuição pela D7; auto-salvar de Geral, Ditado e Histórico pelos
    canais de hoje, com "Salvar chave" mantido (D6) e a confirmação antes de encurtar a retenção (FR-UI-68); entradas da primeira execução, "Configurar chave" e "Abrir
    Configurações"; sub-página Aparência com os quatro controles da janela e os dois da pílula, aplicação otimista,
    rollback e regra do pedido mais recente; atributos postos antes de mostrar `#app`; textos em `strings.ts`;
    TEST-novo-5, TEST-novo-7 e `strings.test.ts`. (FR-UI-44, FR-UI-52, FR-UI-56, FR-UI-57, FR-UI-58, FR-UI-59, FR-UI-60,
-   FR-UI-61, FR-UI-62, FR-UI-63, FR-UI-64, FR-UI-68)
+   FR-UI-61, FR-UI-62, FR-UI-63, FR-UI-64, FR-UI-68) — **feito (12/dez/2026)**
 6. T6 — **Cores da pílula:** depois da D13/D14 commitadas — `pillAppearance` no `PillState` (`shared/ipc.ts`); leitor
    `pillAppearance` em `SessionDeps`, ligado ao `AppearanceSetting` em `index.ts`, e o `setPill` juntando o resultado;
    `data-pill-bg` e `data-pill-meter` no `.pill` em `pill.ts`; blocos `.pill[data-pill-bg]` e `.pill[data-pill-meter]`
    em `tokens.css` com os valores do §8.2; aviso da substituição na linha "Cor do áudio"; TEST-novo-4 (parte da
-   pílula), TEST-novo-6; V-AP-12, V-AP-13. (FR-UI-51, FR-UI-65, FR-UI-66, FR-UI-67)
-7. T7 — **Documentação afetada** (§16), com a numeração definitiva no SDD.
-8. T8 — **Testes + self-review:** `npm run typecheck`, `npm test`, roteiro V-AP-1…14 com o resultado anotado aqui.
+   pílula), TEST-novo-6; V-AP-12, V-AP-13. (FR-UI-51, FR-UI-65, FR-UI-66, FR-UI-67) — **feito (12/dez/2026)**
+7. T7 — **Documentação afetada** (§16), com a numeração definitiva no SDD. — **feito (12/dez/2026)**: no SDD, FR-UI-43…68, TEST-022…028 (TEST-novo-1…7), RISK-041…046 (RISK-novo-1, 2, 4, 6, 7, 8; o 3 fica travado pelo TEST-025, o 5 não colidiu e o 9 foi resolvido na `design-system` e no `DESIGN.md`) e PEND-013.
+8. T8 — **Testes + self-review:** `npm run typecheck`, `npm test`, roteiro V-AP-1…14 com o resultado anotado aqui. — **parcial (12/dez/2026)**: `npm run typecheck` limpo e `npm test` 484/484; o roteiro V-AP-1…14 fica com o Victor (PEND-013). Desvio anotado: a linha "Tema" de Geral mantém o botão "Seguir o sistema" da FR-UI-42, sem o chevron do wireframe (`DESIGN.md` §19).
