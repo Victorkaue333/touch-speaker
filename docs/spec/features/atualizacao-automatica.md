@@ -1,13 +1,13 @@
 # Atualização pelo próprio app — spec
 
-> Criado: 14/dez/2026 · Autor: agente de IA (pesquisa e redação), para revisão do Victor · Status: proposta | **aprovada** | implementada — aprovada pelo Victor em 14/dez/2026 ("termine de subir o que eu lhe pedi, as outras specs que você montou", com as recomendações D1–D16); implementada no código no mesmo dia (T1–T5); falta o roteiro V-UP-1…10 (PEND-016)
+> Criado: 14/dez/2026 · Autor: agente de IA (pesquisa e redação), para revisão do Victor · Status: proposta | **aprovada** | implementada — aprovada pelo Victor em 14/dez/2026 ("termine de subir o que eu lhe pedi, as outras specs que você montou", com as recomendações D1–D16); implementada no código no mesmo dia (T1–T5); falta o roteiro V-UP-1…10 (PEND-016). **Revisão de 14/dez/2026 (D17–D20), aprovada pelo Victor no mesmo dia:** versão nova publicada sozinha a cada push na `main` que muda `frontend/`, número do patch automático, notificação do sistema uma vez por versão e selo "Nova versão" até a pessoa ver, procura a cada 30 min — §19; implementada no mesmo dia (T7–T9); roteiro V-UP-11…16 pendente (PEND-016)
 > Origem: pedido do Victor, transmitido pela orquestração em 14/dez/2026: "quando o Touch Speaker recebeu uma nova
 > atualização, eu subi no GitHub, o local, o do meu computador, já reconhece, para que eu atualize daqui". No mesmo dia,
 > a orquestração acrescentou sugestões de desenho (interruptor, "Pular esta versão", falha silenciosa, verificador
 > próprio, validação do Release) — descritas aqui com palavras próprias, sem código de terceiros.
 > Fase: M2 — pedido do Victor dentro da milestone aberta; **adianta** a "atualização automática" que o PRD põe na Fase 4,
-> sem o "instalador assinado", que continua lá (D12, §0) · Requisitos: FR-PKG-19…39 (D11); NFR-13; BR-021; TEST-038…040;
-> RISK-060…069; PEND-016
+> sem o "instalador assinado", que continua lá (D12, §0) · Requisitos: FR-PKG-19…39 (D11), FR-PKG-40…46 (revisão D17–D20, §19); NFR-13; BR-021; TEST-038…040, TEST-059…060;
+> RISK-060…069, RISK-093…096; PEND-016
 > Contrato: SDD (`docs/spec/spec-driven-development.md`) · Decisões relacionadas: ADR-06, ADR-08, ADR-10, ADR-11,
 > [**ADR-15**](../../DECISIONS.md#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github) (aceita em 14/dez/2026 — D1)
 > Milestone: M2 — [`M2-app-com-interface`](../../milestones/M2-app-com-interface.md)
@@ -34,10 +34,10 @@ uma versão pode ser pulada, e "Procurar agora" sempre funciona. Nada do usuári
 | ADR-05 — sem limpeza por IA | sim | — |
 | ADR-06 — sem backend; o app não é distribuído com chave | sim | Sem servidor próprio: o app lê o Release público do GitHub, sem token (repositório público — D19 da `distribuicao-windows-macos`) |
 | ADR-07 — sala limpa em relação ao Typeless | sim | Nada do estudo de referência foi lido ou usado; o desenho sai do código atual, da documentação pública do GitHub, do Electron e do electron-builder, e do código-fonte publicado do `electron-updater` (lido só para comparar — D1) |
-| ADR-10 — empacotamento com `electron-builder` | sim | O `electron-builder.yml` e o workflow **não mudam** com o D1 recomendado: o Release já traz o instalador de nome fixo (FR-PKG-16) e o `SHA256SUMS.txt` (`.github/workflows/release.yml:98-102`). A ADR-10 continua valendo quanto à dependência ("Sem `electron-updater`"); o parêntese "(sem atualização automática)" passa a ser substituído pela ADR-15 |
+| ADR-10 — empacotamento com `electron-builder` | sim | (Revisão D17/D18: o **workflow muda** — também publica a cada push na `main` que muda `frontend/`, com o número calculado; nomes, `SHA256SUMS.txt` e "Latest" iguais; nota de revisão na ADR-10.) O `electron-builder.yml` e o workflow **não mudam** com o D1 recomendado: o Release já traz o instalador de nome fixo (FR-PKG-16) e o `SHA256SUMS.txt` (`.github/workflows/release.yml:98-102`). A ADR-10 continua valendo quanto à dependência ("Sem `electron-updater`"); o parêntese "(sem atualização automática)" passa a ser substituído pela ADR-15 |
 | ADR-11 — macOS ad-hoc, distribuição por Release público | sim | O macOS fica só com o aviso (D2), justamente porque a assinatura é ad-hoc |
 | C1 Privacidade por padrão | sim, com a ADR-15 | **Segunda saída de rede do app** (hoje só a Groq — `docs/INTEGRATION.md:173`, Security Guide §4): pedidos de leitura públicos ao GitHub, sem dado do usuário. Pode ser desligada (D7). O log ganha só versões, fases, tempos e códigos (FR-PKG-33) |
-| C2 Nunca roubar o foco | sim | Nenhuma janela abre sozinha, nenhum diálogo nativo, nenhuma notificação do sistema; o aviso só aparece onde a pessoa já olha (Início, menu da bandeja, Geral) |
+| C2 Nunca roubar o foco | sim | Nenhuma janela abre sozinha e nenhum diálogo nativo; o aviso aparece onde a pessoa já olha (Início, menu da bandeja, Geral) e — desde a revisão D19 — numa notificação do sistema, uma vez por versão, que não toma o foco (a janela só abre se a pessoa clicar nela) |
 | C3 Nunca digitar lixo | sim | Não toca o texto |
 | C4 Falha visível | **não, em parte** | A falha da procura **automática** (rede, Release inválido) é silenciosa: só log (D13). A falha do que a pessoa **pediu** ("Procurar agora", baixar, instalar) aparece sempre. Exceção para o Victor decidir — tabela abaixo |
 | C5 Provedores trocáveis | sim | Rede, disco e execução do instalador ficam atrás de uma porta (`UpdatePort`); o controlador e a validação do Release são puros (§8) |
@@ -56,7 +56,7 @@ uma versão pode ser pulada, e "Procurar agora" sempre funciona. Nada do usuári
 | O que fura | Por que é necessário | Alternativa rejeitada e por quê | Aval |
 | --- | --- | --- | --- |
 | C8 — adianta da Fase 4 a atualização pelo app | É o pedido do Victor; o app já é distribuído por Release desde a M2 (ADR-11), e sem aviso cada pessoa fica presa na versão que instalou | Esperar a Fase 4: os convidados continuam sem receber correções; "avisar só no README" não chega a quem não abre o GitHub | Victor (D12) |
-| C4 — falha da procura automática só no log | Sem rede, a cada 6 h viraria aviso permanente; a procura automática é um extra, não algo que a pessoa pediu | Mostrar sempre: ruído; mostrar só em Geral: a orquestração sugeriu só log, e "Procurar agora" já dá a resposta visível a quem quer saber (D13) | Victor (D13) |
+| C4 — falha da procura automática só no log | Sem rede, a cada 30 min viraria aviso permanente; a procura automática é um extra, não algo que a pessoa pediu | Mostrar sempre: ruído; mostrar só em Geral: a orquestração sugeriu só log, e "Procurar agora" já dá a resposta visível a quem quer saber (D13) | Victor (D13) |
 
 > A ADR-15 foi aceita pelo Victor em 14/dez/2026, com a spec (§17, D1).
 
@@ -143,7 +143,7 @@ A documentação não diz se a assinatura **ad-hoc** conta como "assinado" para 
 
 ## 2. Objetivo e não-objetivos
 
-**Objetivo:** com o app instalado e a procura ligada, até ~10 s depois de abrir ou a cada 6 h a pessoa vê que saiu
+**Objetivo:** com o app instalado e a procura ligada, até ~10 s depois de abrir ou a cada 30 min a pessoa vê que saiu
 versão nova no Release do GitHub; no Windows atualiza com dois cliques sem sair do app e sem abrir o navegador, só
 executando um instalador cujo SHA-256 bate com o publicado; no macOS chega à página de download com um clique.
 
@@ -215,7 +215,7 @@ do mesmo Release (conferido antes de executar), nunca com a sessão de ditado oc
 | # | Requisito | Origem | Prioridade |
 | --- | --- | --- | --- |
 | FR-PKG-19 | QUANDO o app **empacotado** termina de abrir e `updates.autoCheck` é `true` O SISTEMA DEVE procurar versão nova 10 s depois, sem bloquear a abertura nem o primeiro ditado | Victor 14/dez; D4 | P1 |
-| FR-PKG-20 | ENQUANTO o app empacotado está aberto e `updates.autoCheck` é `true` O SISTEMA DEVE procurar de novo a cada 6 h contadas da última procura terminada, e não procurar com uma procura, um download ou uma instalação em andamento | D4 | P1 |
+| FR-PKG-20 | ENQUANTO o app empacotado está aberto e `updates.autoCheck` é `true` O SISTEMA DEVE procurar de novo a cada 30 min contadas da última procura terminada, e não procurar com uma procura, um download ou uma instalação em andamento | D4 | P1 |
 | FR-PKG-21 | QUANDO o app não está empacotado (`npm run dev`, `npm start`) O SISTEMA NÃO DEVE procurar, baixar nem mostrar nada da atualização além da versão em Geral | D3; `index.ts:73` | P1 |
 | FR-PKG-22 | QUANDO a pessoa clica "Procurar agora" em Configurações › Geral O SISTEMA DEVE procurar na hora — mesmo com a procura automática desligada e mesmo que a versão encontrada tenha sido pulada — e mostrar o resultado na mesma linha: "Procurando…", depois "Você está na versão mais recente", o estado de versão disponível ou o erro | D6, D7, D15 | P1 |
 | FR-PKG-37 | QUANDO a pessoa muda o interruptor "Procurar atualizações automaticamente" em Geral O SISTEMA DEVE gravar `updates.autoCheck` no `config.json` pela fila única de escrita e valer na hora: desligado, cancela a próxima procura agendada; ligado, agenda uma procura em 10 s | D7 | P1 |
@@ -224,7 +224,7 @@ do mesmo Release (conferido antes de executar), nunca com a sessão de ditado oc
 
 | # | Requisito | Origem | Prioridade |
 | --- | --- | --- | --- |
-| FR-PKG-23 | QUANDO a procura acha uma versão **maior** que a instalada e diferente de `updates.skippedVersion` (ou a procura foi "Procurar agora") O SISTEMA DEVE mostrar "Versão X disponível" num card no topo do Início, num item do menu da bandeja e na linha de atualização de Geral — sem abrir janela, sem diálogo nativo, sem notificação do sistema e sem dar foco a nada | D6; C2 | P1 |
+| FR-PKG-23 | QUANDO a procura acha uma versão **maior** que a instalada e diferente de `updates.skippedVersion` (ou a procura foi "Procurar agora") O SISTEMA DEVE mostrar "Versão X disponível" num card no topo do Início, num item do menu da bandeja e na linha de atualização de Geral — sem abrir janela, sem diálogo nativo e sem dar foco a nada; a notificação do sistema é só a do FR-PKG-42 (revisão D19) | D6, D19; C2 | P1 |
 | FR-PKG-24 | O SISTEMA NÃO DEVE baixar o instalador sem a pessoa pedir | D4 | P1 |
 | FR-PKG-38 | QUANDO a pessoa clica "Pular esta versão" (Início, Geral) O SISTEMA DEVE gravar a versão em `updates.skippedVersion`, tirar o aviso do Início e da bandeja e não avisar dessa versão nas procuras automáticas; uma versão **maior** que a pulada volta a avisar | D15 | P2 |
 | FR-PKG-36 | QUANDO Configurações › Geral é mostrada O SISTEMA DEVE exibir a versão instalada ("Versão 0.2.0"), de `app.getVersion()` | D6 | P2 |
@@ -250,7 +250,7 @@ do mesmo Release (conferido antes de executar), nunca com a sessão de ditado oc
 
 | # | Requisito | Origem | Prioridade |
 | --- | --- | --- | --- |
-| FR-PKG-31 | SE a procura **automática** falha (sem rede, resposta que não passa na validação do FR-PKG-35, limite do GitHub) ENTÃO O SISTEMA DEVE só registrar `update_failed` e tentar de novo na próxima janela de 6 h, sem nada no Início, na bandeja ou em Geral; SE falha algo que a pessoa **pediu** ("Procurar agora", baixar, instalar) ENTÃO O SISTEMA DEVE mostrar a mensagem em Geral (e no card, se o pedido veio do card) com "Tentar de novo"; o ditado nunca é afetado | D13; C4 em parte | P1 |
+| FR-PKG-31 | SE a procura **automática** falha (sem rede, resposta que não passa na validação do FR-PKG-35, limite do GitHub) ENTÃO O SISTEMA DEVE só registrar `update_failed` e tentar de novo na próxima janela de 30 min, sem nada no Início, na bandeja ou em Geral; SE falha algo que a pessoa **pediu** ("Procurar agora", baixar, instalar) ENTÃO O SISTEMA DEVE mostrar a mensagem em Geral (e no card, se o pedido veio do card) com "Tentar de novo"; o ditado nunca é afetado | D13; C4 em parte | P1 |
 | FR-PKG-32 | O SISTEMA DEVE aceitar só tag no formato `v<número>.<número>.<número>` (só dígitos e pontos) e oferecer só versão **maior** que a instalada, comparando número a número como inteiros (`0.10.0` > `0.9.9`); tag em outro formato, igual ou menor é tratada como "sem atualização" | coordenação 14/dez; RISK-063 | P1 |
 | FR-PKG-35 | QUANDO lê o Release O SISTEMA DEVE recusar (`invalid_release`) o que não for: `draft` e `prerelease` falsos; os arquivos `Touch-Speaker-Setup-win-x64.exe` (Windows) e `SHA256SUMS.txt` presentes pelo nome exato; `browser_download_url` de cada um **exatamente** `https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/<nome>`; no `SHA256SUMS.txt` (≤ 16 KB), a linha do instalador com hash de exatamente 64 caracteres hexadecimais; instalador com tamanho declarado ≤ 300 MB e download que não passe disso | coordenação 14/dez; RISK-065 | P1 |
 | FR-PKG-33 | QUANDO uma procura, um download ou uma instalação termina O SISTEMA DEVE registrar só metadados: `update_check` (`trigger`: `startup`/`interval`/`manual`, `outcome`: `available`/`none`/`skipped`/`error`, `current`, `latest`, `ms`), `update_download` (`outcome`, `ms`, `bytes`), `update_install` (`mode`: `restart`/`on_quit`, `from`, `to`), `update_failed` (`phase`, `code`, `status` HTTP quando houver); a troca de versão aparece no `app_ready.version` da abertura seguinte — nunca caminho do perfil, conteúdo baixado nem texto | C1; §2.1 | P1 |
@@ -258,9 +258,9 @@ do mesmo Release (conferido antes de executar), nunca com a sessão de ditado oc
 
 **Casos de borda:**
 
-- **Sem rede ao abrir:** falha silenciosa, só log (FR-PKG-31); nova tentativa em 6 h; "Procurar agora" mostra o erro.
+- **Sem rede ao abrir:** falha silenciosa, só log (FR-PKG-31); nova tentativa em 30 min; "Procurar agora" mostra o erro.
 - **Limite de 60 pedidos/h por IP** (rede compartilhada): `403`/`429` do GitHub → `rate_limited`, tratado como falha
-  (FR-PKG-31); a cadência do app gasta ≤ 1 pedido a cada 6 h (NFR-13).
+  (FR-PKG-31); a cadência do app gasta ≤ 1 pedido a cada 30 min (NFR-13).
 - **Release sem `SHA256SUMS.txt`, com arquivo renomeado ou URL de outro repositório:** `invalid_release` (FR-PKG-35);
   nada é baixado.
 - **`SHA256SUMS.txt` de um build e instalador de outro:** hash não bate → arquivo apagado, nada executado (FR-PKG-26;
@@ -288,12 +288,12 @@ do mesmo Release (conferido antes de executar), nunca com a sessão de ditado oc
 
 | Categoria | Requisito (com limiar) | Como se verifica |
 | --- | --- | --- |
-| Rede e repouso (**NFR-13**) | Com a procura ligada, no máximo 1 procura na abertura + 1 a cada 6 h + as pedidas; cada procura = 1 pedido ao `releases/latest` (o `SHA256SUMS.txt` e o instalador só no download pedido); com a procura desligada ou sem empacotar, **zero** pedidos ao GitHub; o NFR-03 (≤ 220 MB e ~0% de CPU em repouso) continua valendo | TEST-038 (cadência com relógio injetado); `main.log` depois de 1 dia aberto (V-UP-8); Gerenciador de Tarefas (V-UP-8) |
+| Rede e repouso (**NFR-13**) | Com a procura ligada, no máximo 1 procura na abertura + 1 a cada 30 min + as pedidas; cada procura = 1 pedido ao `releases/latest` (o `SHA256SUMS.txt` e o instalador só no download pedido); com a procura desligada ou sem empacotar, **zero** pedidos ao GitHub; o NFR-03 (≤ 220 MB e ~0% de CPU em repouso) continua valendo | TEST-038 (cadência com relógio injetado); `main.log` depois de 1 dia aberto (V-UP-8); Gerenciador de Tarefas (V-UP-8) |
 | Ditado intacto | Download em curso não piora `dictation_done.total_ms` além de p50 com download ≤ p50 sem + 150 ms (o limiar provisório do NFR-10) | V-UP-4: 10 ditados durante um download |
 | Privacidade (C1) | Só pedidos de leitura públicos ao GitHub; nenhum dado do usuário; log só com versões, fases, tempos, bytes e códigos | review; `Select-String` no `main.log` (V-UP-9) |
 | Integridade | Nenhum instalador executado sem o SHA-256 bater com o `SHA256SUMS.txt` do mesmo Release, conferido no fim do download e de novo logo antes de executar | TEST-038 (comparação e conferência antes do `spawn`), TEST-040 (validação); V-UP-7 |
 | Segurança Electron | Canal novo validado no main; CSP da janela intacta; `shell.openExternal` só com a URL fixa do FR-PKG-30; instalador executado só da pasta de atualização do app, nunca de caminho vindo da rede ou da janela | TEST-039; review |
-| Foco (C2) | Nada desta feature abre janela, diálogo ou notificação, nem tira o foco do app em foco | V-UP-3 |
+| Foco (C2) | Nada desta feature abre janela ou diálogo, nem tira o foco do app em foco; a notificação do FR-PKG-42 (uma por versão) não toma o foco | V-UP-3, V-UP-12 |
 | Acessibilidade | Card com título e botões com nome; progresso `role="progressbar"` com `aria-valuenow`; "pronta para instalar" anunciado uma vez (`aria-live="polite"`); interruptor com o mesmo controle dos outros de Configurações; tokens existentes (≥ 4,5:1) | review; Narrador no V-UP-3 |
 | Degradação | Falha de atualização nunca fecha o app nem afeta o ditado | TEST-038; V-UP-5 |
 | i18n | N/A — pt-BR em `strings.ts` | — |
@@ -307,7 +307,7 @@ do mesmo Release (conferido antes de executar), nunca com a sessão de ditado oc
 ditar"); linhas "Atualização" e "Procurar atualizações automaticamente" no card "Sistema" de Configurações › Geral
 (`index.html:326`, card `group-system` em `:358`); item no menu da bandeja (`frontend/src/main/tray.ts:111-119`, depois
 da linha de status). Textos em `frontend/src/main/strings.ts`.
-**Onde NÃO aparece:** na pílula, em diálogo nativo, em notificação do sistema, numa janela aberta sozinha.
+**Onde NÃO aparece:** na pílula, em diálogo nativo, numa janela aberta sozinha. A notificação do sistema e o selo "Nova versão" vieram com a revisão D19 (§19.3).
 
 | Estado (`UpdateState`) | Início | Bandeja | Configurações › Geral |
 | --- | --- | --- | --- |
@@ -424,7 +424,7 @@ sequenceDiagram
     participant D as Pasta de atualizacao
     participant I as Instalador NSIS
 
-    M->>G: GET releases/latest (10 s apos abrir, a cada 6 h, ou Procurar agora)
+    M->>G: GET releases/latest (10 s apos abrir, a cada 30 min, ou Procurar agora)
     alt sem rede, limite, Release invalido
         G-->>M: erro ou JSON recusado
         M->>M: log update_failed
@@ -470,16 +470,16 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> disabled: nao empacotado
     [*] --> idle: empacotado
-    idle --> checking: 10 s ou 6 h (autoCheck) ou Procurar agora
-    up_to_date --> checking: 6 h (autoCheck) ou Procurar agora
-    skipped --> checking: 6 h (autoCheck) ou Procurar agora
-    error --> checking: 6 h (autoCheck) ou Tentar de novo
+    idle --> checking: 10 s ou 30 min (autoCheck) ou Procurar agora
+    up_to_date --> checking: 30 min (autoCheck) ou Procurar agora
+    skipped --> checking: 30 min (autoCheck) ou Procurar agora
+    error --> checking: 30 min (autoCheck) ou Tentar de novo
     checking --> up_to_date: versao igual, menor ou formato invalido
     checking --> skipped: versao = skippedVersion (procura automatica)
     checking --> available: versao maior
     checking --> error: falha
     available --> skipped: Pular esta versao
-    available --> checking: 6 h (pode achar uma mais nova)
+    available --> checking: 30 min (pode achar uma mais nova)
     available --> downloading: Baixar e instalar (Windows)
     available --> available: Abrir pagina de download (macOS)
     downloading --> ready: SHA-256 bate
@@ -602,7 +602,7 @@ muda. O `config.json` antigo abre com os defaults.
 
 ```text
 1. o Victor sobe a version, cria a tag v0.2.1; o workflow publica .exe, .dmg, .zip e SHA256SUMS.txt (como hoje)
-2. no PC com a 0.2.0, o app abre (ou passam 6 h), com a procura ligada → GET releases/latest (FR-PKG-19, 20)
+2. no PC com a 0.2.0, o app abre (ou passam 30 min), com a procura ligada → GET releases/latest (FR-PKG-19, 20)
 3. valida (FR-PKG-35), compara (FR-PKG-32), não é a pulada (FR-PKG-38) → aviso no Início, bandeja e Geral (FR-PKG-23)
 4. Windows: "Baixar e instalar" → SHA256SUMS.txt + .exe com progresso (FR-PKG-25) → SHA-256 bate → pronta (FR-PKG-26)
 5. "Reiniciar e atualizar" → sessão livre? sim → confere de novo → encerra → instalador silencioso → app reabre (FR-PKG-27)
@@ -622,7 +622,7 @@ flowchart TD
     B2 --> C0{Procura automatica ligada? - FR-PKG-37}
     C0 -- nao --> C1[/Nada ate Procurar agora - FR-PKG-22/]
     C1 --> C
-    C0 -- sim --> C[Espera 10 s ou 6 h, ou Procurar agora - FR-PKG-19, 20, 22]
+    C0 -- sim --> C[Espera 10 s ou 30 min, ou Procurar agora - FR-PKG-19, 20, 22]
     C --> D{GitHub respondeu e o Release passou na validacao? - FR-PKG-35}
     D -- nao --> D1{Foi Procurar agora?}
     D1 -- sim --> D2[/Geral: Nao foi possivel procurar + Tentar de novo - FR-PKG-31/]
@@ -708,7 +708,7 @@ Outras alternativas:
 | **RISK-063** — tag fora do formato ou comparação de versão errada (texto em vez de número) | Oferecer versão menor (`0.9.9` "maior" que `0.10.0` como texto) ou pré-lançamento | FR-PKG-32: só `vN.N.N` e comparação número a número; TEST-040 com `0.10.0` > `0.9.9` |
 | **RISK-064** — Release apagado, repositório renomeado ou privado | A procura falha para sempre nos apps instalados | Não apagar Releases (regra de rollback da `distribuicao-windows-macos` §15); URL fixa documentada; falha silenciosa (FR-PKG-31) |
 | **RISK-065** — cadeia de fornecimento: quem publicar uma tag no repositório publica uma atualização que todo app aceita — o SHA-256 só prova que o arquivo é o do mesmo Release | Instalador malicioso em todo PC que clicar "Reiniciar e atualizar" | Só o `GITHUB_TOKEN` do job do Release escreve; actions fixadas por commit; URL inicial só do próprio repositório e tag (FR-PKG-35); verificação em duas etapas ativada na conta do GitHub do Victor em 14/dez/2026; a assinatura (FR-PKG-17) fecha de vez. **Mitigado em parte:** a verificação em duas etapas está ativa; **segue aberto, aguardando o Victor**, quem mais tem permissão de escrita no repositório |
-| **RISK-066** — limite de 60 pedidos/h por IP da API do GitHub, e mudança no formato da resposta | Em rede compartilhada, a procura pode falhar com `403`/`429`; um campo renomeado vira `invalid_release` | Cadência de 6 h (NFR-13); falha silenciosa; validação estrita que falha fechada, nunca baixa nada duvidoso |
+| **RISK-066** — limite de 60 pedidos/h por IP da API do GitHub, e mudança no formato da resposta | Em rede compartilhada, a procura pode falhar com `403`/`429`; um campo renomeado vira `invalid_release` | Cadência de 30 min (NFR-13); falha silenciosa; validação estrita que falha fechada, nunca baixa nada duvidoso |
 | **RISK-067** — instalação silenciosa muda as opções do assistente | Início automático ou atalho da área de trabalho somem ou voltam (fura o FR-PKG-07) | Lido no `installer.nsh`: sem a página de opções o início automático não é tocado (`:27-29`, `:78-82`) e o desinstalador antigo com `--updated` não o apaga (`:86-89`); o atalho segue o padrão do `electron-builder` (`createDesktopShortcut: true`, `electron-builder.yml:77`) — confirmar no V-UP-2 |
 | **RISK-068** — reinício no meio de um ditado | Perde o que a pessoa falava | FR-PKG-28; TEST-038 |
 | **RISK-069** — código próprio de download e execução: arquivo parcial, disco cheio, arquivo trocado entre a conferência e a execução, instalador que não inicia | App fecha sem atualizar, ou executa arquivo errado | Download em `.part` renomeado só depois do hash; SHA-256 conferido de novo logo antes do `spawn`; histórico fechado antes do `spawn` (o instalador encerra à força o app que demora); se o `spawn` falha, o app reabre (FR-PKG-27); pasta só do app; tudo testado com porta falsa (TEST-038) |
@@ -723,7 +723,7 @@ Riscos do SDD tocados: **RISK-004** igual (nada nativo, nenhuma dependência); *
 | # | Critério | Verifica |
 | --- | --- | --- |
 | 1 | DADO o app empacotado na 0.2.0, a procura ligada e o Release 0.2.1 QUANDO o app abre ENTÃO em até 15 s o Início mostra "Versão 0.2.1 disponível" e a bandeja o item, sem janela nova nem foco roubado | FR-PKG-19, 23; C2 |
-| 2 | DADO o app aberto há 6 h QUANDO o relógio passa das 6 h ENTÃO acontece uma procura (`update_check` `trigger: "interval"`) | FR-PKG-20 |
+| 2 | DADO o app aberto há 30 min QUANDO o relógio passa dos 30 min ENTÃO acontece uma procura (`update_check` `trigger: "interval"`) | FR-PKG-20 |
 | 3 | DADO `npm run dev` QUANDO o app abre ENTÃO nenhum `update_check` aparece e Geral mostra "(desenvolvimento)" | FR-PKG-21, 36 |
 | 4 | DADO a procura desligada e a versão 0.2.1 pulada QUANDO a pessoa clica "Procurar agora" ENTÃO aparece "Versão 0.2.1 disponível" | FR-PKG-22, 37, 38 |
 | 5 | DADO a procura desligada QUANDO o app fica aberto 1 dia ENTÃO nenhum pedido ao GitHub sai (nenhum `update_check` automático) | FR-PKG-37; NFR-13 |
@@ -745,7 +745,7 @@ Riscos do SDD tocados: **RISK-004** igual (nada nativo, nenhuma dependência); *
 
 | Arquivo | O que cobre |
 | --- | --- |
-| `frontend/src/test/update-controller.test.ts` (**TEST-038**) | `UpdateController` com porta falsa e relógio injetado: 10 s e 6 h (nenhuma procura com `autoCheck` falso, em `downloading`/`waiting`/`installing`), `disabled` sem empacotar, transições do §8.2, pular versão e "Procurar agora" que ignora os dois, adiamento com sessão ocupada liberado só depois da tecla guardada, erro automático (só log) × pedido (visível), conferência de novo antes do `spawn` e app que não fecha se o `spawn` falha, macOS sem `download`/`install`, limpeza da pasta, eventos de log sem texto (FR-PKG-19…31, 33, 36…39) |
+| `frontend/src/test/update-controller.test.ts` (**TEST-038**) | `UpdateController` com porta falsa e relógio injetado: 10 s e 30 min (nenhuma procura com `autoCheck` falso, em `downloading`/`waiting`/`installing`), `disabled` sem empacotar, transições do §8.2, pular versão e "Procurar agora" que ignora os dois, adiamento com sessão ocupada liberado só depois da tecla guardada, erro automático (só log) × pedido (visível), conferência de novo antes do `spawn` e app que não fecha se o `spawn` falha, macOS sem `download`/`install`, limpeza da pasta, eventos de log sem texto (FR-PKG-19…31, 33, 36…39) |
 | `frontend/src/test/release-check.test.ts` (**TEST-040**) | puro, com JSON e `SHA256SUMS.txt` de exemplo: formato `vN.N.N`, comparação número a número (`0.10.0` > `0.9.9`, igual, menor), `draft`/`prerelease`, nome exato dos arquivos, URL só do próprio repositório e tag (outro dono, outro repo, outra tag, `http:`, host diferente → recusa), linha do `SHA256SUMS.txt` com 64 hex (63, 65, não hex, nome diferente → recusa), tamanhos (FR-PKG-32, 35) |
 | `frontend/src/test/update-ipc.test.ts` (**TEST-039**; arquivo próprio em vez de ampliar `main-window-ipc.test.ts` e `config.test.ts`, que outras specs mexiam no mesmo dia) | `update:action` aceito só nas seis formas e com o remetente certo; `AppStatus.update` com a forma do §10; `updates.autoCheck`/`skippedVersion` com default, inválido → `config_invalid_field`, gravados pela fila e relidos (FR-PKG-34, 37, 38) |
 | Roteiro manual **V-UP-1…10** (abaixo) | o que só se vê com dois Releases publicados e o app instalado |
@@ -766,7 +766,7 @@ Riscos do SDD tocados: **RISK-004** igual (nada nativo, nenhuma dependência); *
 6. **V-UP-6 — SmartScreen e antivírus:** anotar se algum aviso aparece quando o instalador silencioso roda (RISK-061).
 7. **V-UP-7 — integridade:** num Release de ensaio (ex.: fork de teste, com o `owner`/`repo` trocados só num build de
    ensaio) com o `SHA256SUMS.txt` adulterado, o download falha e o arquivo some (9); os casos do 16 já ficam no TEST-040.
-8. **V-UP-8 — repouso:** app aberto 1 dia: `update_check` só na abertura e a cada 6 h; memória dentro do NFR-03.
+8. **V-UP-8 — repouso:** app aberto 1 dia: `update_check` só na abertura e a cada 30 min; memória dentro do NFR-03.
 9. **V-UP-9 — log:** `Select-String` no `main.log` (17).
 10. **V-UP-10 — macOS (com o amigo do Victor):** a 0.2.0 instalada à mão; publicada a 0.2.1, o aviso aparece e o botão
     abre a página do Release (13).
@@ -831,16 +831,16 @@ Cada uma com a recomendação marcada; o Victor aceita ou muda.
 | D1 | Como procurar e instalar | **Verificador próprio, sem dependência:** `GET` na API do último Release do próprio repositório, baixa o `SHA256SUMS.txt` e o `.exe` de nome fixo, confere o SHA-256 **antes** de executar (e apaga se não bater), roda o NSIS silencioso. Registrado na **ADR-15** (serviço novo: GitHub). Alternativa avaliada: `electron-updater` 6.8.12 — comparação no §12 | Victor |
 | D2 | macOS | **Só avisar e abrir a página do Release**; nunca baixar nem instalar (assinatura ad-hoc; o Squirrel.Mac exige app assinado). Com Developer ID um dia, liga-se a instalação também no Mac | Victor |
 | D3 | Onde roda | **Só no app empacotado** (`app.isPackaged`); em `npm run dev`, nada | Victor |
-| D4 | Quando procurar e quanto é automático | **Procurar 10 s depois de abrir e a cada 6 h; sem download automático.** Avisa; "Baixar e instalar" com progresso; "Reiniciar e atualizar" (silencioso, reabre). Se baixou e não reiniciou, **instala ao sair** (sem reabrir) | Victor |
+| D4 | Quando procurar e quanto é automático | (Cadência revista pelo **D20**: era 6 h.) **Procurar 10 s depois de abrir e a cada 30 min; sem download automático.** Avisa; "Baixar e instalar" com progresso; "Reiniciar e atualizar" (silencioso, reabre). Se baixou e não reiniciou, **instala ao sair** (sem reabrir) | Victor |
 | D5 | Ditado em curso | **Nunca reiniciar nem instalar com a sessão ocupada**: espera a sessão livre (depois da tecla guardada) e mostra "Atualiza assim que o ditado terminar" | Victor |
-| D6 | Onde aparece | **Card no topo do Início, item no menu da bandeja e linhas em Configurações › Geral** (versão atual, "Procurar agora", interruptor); nunca na pílula, em diálogo ou notificação | Victor |
+| D6 | Onde aparece | **Card no topo do Início, item no menu da bandeja e linhas em Configurações › Geral** (versão atual, "Procurar agora", interruptor); nunca na pílula, em diálogo ou notificação — **revisto pelo D19**: notificação do sistema uma vez por versão e selo até ver | Victor |
 | D7 | Interruptor | **Com interruptor "Procurar atualizações automaticamente", ligado por padrão** (`updates.autoCheck`), valendo na hora: é a segunda saída de rede do app (hoje só a Groq) e mexe na declaração de privacidade do SDD e do `INTEGRATION.md`. "Procurar agora" funciona mesmo desligado | Victor |
-| D8 | Publicação | **Nada muda no build nem no workflow**: o verificador usa os nomes fixos (FR-PKG-16) e o `SHA256SUMS.txt` que o Release já publica. O README ganha as regras "nunca subir arquivo à mão" e "nunca apagar Release" | Victor |
+| D8 | Publicação | (**Revisto pelo D17/D18**: o workflow passa a publicar a cada push na `main` que muda `frontend/`.) **Nada muda no build nem no workflow**: o verificador usa os nomes fixos (FR-PKG-16) e o `SHA256SUMS.txt` que o Release já publica. O README ganha as regras "nunca subir arquivo à mão" e "nunca apagar Release" | Victor |
 | D9 | Versão de entrada | **A 0.1.2 não tem o verificador: a primeira versão com ele (proposta: 0.2.0) é instalada à mão** por todos; daí em diante, pelo app | Victor |
 | D10 | Contrato IPC | **Reusar o push `app:status` com o campo `update`** e criar **um** canal, `update:action` (`invoke`), que também grava o interruptor e a versão pulada pela fila única — o `settings:save` não muda | Victor |
 | D11 | IDs | **`FR-PKG-19…39`**, continuando a área de distribuição, em vez de abrir uma área nova | Victor |
 | D12 | Fase (C8) | **Adiantar para a M2 só a atualização a pedido, sem assinatura**; "instalador assinado" e o resto da Fase 4 ficam onde estão | Victor |
-| D13 | Falha da procura automática (C4) | **Silenciosa, só log** (rede, Release inválido, limite do GitHub); nova tentativa em 6 h. Falha do que a pessoa pediu aparece sempre | Victor |
+| D13 | Falha da procura automática (C4) | **Silenciosa, só log** (rede, Release inválido, limite do GitHub); nova tentativa em 30 min. Falha do que a pessoa pediu aparece sempre | Victor |
 | D14 | Tamanho do download | **Sempre o instalador inteiro (~107 MB)**, sem diferencial — consequência do D1. Se virar problema, volta a comparação com o `electron-updater` | Victor |
 | D15 | Pular versão | **Incluir "Pular esta versão"** (Início e Geral): a versão pulada não avisa mais nas procuras automáticas; uma versão mais nova volta a avisar; "Procurar agora" ignora o pulo e o interruptor | Victor |
 | D16 | Validação do Release | **Estrita, falhando fechada:** URL de download só `https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/<nome>`; hash com exatamente 64 hexadecimais; versão só `vN.N.N` com dígitos; comparação número a número; tamanho ≤ 300 MB | Victor |
@@ -878,3 +878,158 @@ Subtarefas:
    (FR-PKG-22, 23, 25, 26, 34, 36…38).
 5. [x] T5 — Documentação afetada (§16).
 6. [ ] T6 — Testes + self-review feitos em 14/dez/2026 (45 testes: TEST-038…040); **falta o roteiro V-UP-1…10** (PEND-016), que exige publicar a 0.2.0 e a 0.2.1.
+7. [x] T7 — Workflow: Release a cada push na `main` que muda `frontend/**`, número pelo `scripts/next-version.mjs` + TEST-059 (FR-PKG-40, 41).
+8. [x] T8 — Notificação do sistema, selo "Nova versão", `seen`, `update:reveal`, campos `notifiedVersion`/`seenVersion`, procura a cada 30 min + TEST-060 (FR-PKG-20, 42…46).
+9. [ ] T9 — Roteiro V-UP-11…16 (§19.7), com o app instalado e dois Releases automáticos (PEND-016).
+
+---
+
+## 19. Revisão de 14/dez/2026 — versão a cada push, aviso do sistema e selo (D17–D20)
+
+> Pedido do Victor (14/dez/2026): "Toda implementação que eu subir, ele já roda nas releases, a nova versão, e no meu
+> app local já aparece a opção para atualizar, sem precisar mexer nisso. Coloca uma boa notificação, 'a nova
+> atualização chegou'; quando a pessoa entra já visualiza, se não fica lá o badge." As quatro decisões abaixo são
+> respostas dele, no mesmo dia; o que elas não cobriam foi resolvido pelo mais conservador e está marcado como
+> **escolha conservadora**. Revê o D4 (cadência), o D6 (sem notificação) e o D8 (workflow intocado); o resto da spec vale.
+
+### 19.1 Decisões
+
+| # | Questão | Decisão (Victor, 14/dez/2026) |
+| --- | --- | --- |
+| D17 | Gatilho | Todo push na `main` que muda algo em `frontend/**` gera versão nova sozinho. Push só de docs, README ou specs não gera. Pushes seguidos: o build anterior é cancelado (`concurrency` com `cancel-in-progress` só na `main`) e só o último vira versão. A tag `v*` manual continua funcionando como antes |
+| D18 | Número | Sobe sempre o último número (patch): a maior tag `vN.N.N` com o último número + 1, **ou** a versão do `frontend/package.json` quando ela é maior que essa tag (o número do meio, subido à mão pelo Victor). O workflow **não** comita o número de volta na `main`: grava a versão no `package.json` só dentro do build (`npm version <v> --no-git-tag-version --allow-same-version`), cria a tag `v<v>` no commit pelo próprio Release (`gh release create --target`) e publica no mesmo run. Nomes fixos dos instaladores, `SHA256SUMS.txt` e "Latest" iguais aos que o `release-check.ts` espera. Testes falhando → nada publicado |
+| D19 | Aviso no app instalado | Notificação do sistema (`Notification` do Electron) **uma vez por versão**, nunca durante um ditado (espera a sessão livre): título "Nova versão do Touch Speaker", corpo "A versão X chegou. Clique para ver e atualizar." (no Mac, "…Clique para ver e baixar."). Clicar abre a janela principal no Início, onde está o card. Selo "Nova versão" na barra lateral (ponto no acento no item Configurações e o selo no rodapé, sob a versão) e "Novo — …" no item da bandeja, com uma linha na dica do ícone, **até a pessoa ver** a atualização; depois de visto, o selo some mesmo sem atualizar (o card do Início e a linha de Geral continuam). `updates.notifiedVersion` e `updates.seenVersion` no `config.json` (ausentes = nada). Mac: o mesmo aviso e selo (lá só avisa). Só no app empacotado |
+| D20 | Frequência | Procurar a cada **30 min** (era 6 h); continua 10 s depois de abrir e o "Procurar agora". 48 pedidos por dia por app, abaixo do limite de 60/h da API do GitHub sem token |
+
+**Escolhas conservadoras** (pontos que as decisões não cobriam):
+
+- Só a procura **automática** notifica; o "Procurar agora" responde na própria janela, sem notificação.
+- Versão pulada nunca notifica; uma notificação pendente (esperando a sessão livre) cai se a versão deixa de ser
+  oferecida (pulada, ou substituída por outra).
+- "Ver" = a janela visível **e em foco** mostrando o Início com o card de atualização ou Configurações › Geral; também
+  conta agir sobre a versão (baixar, abrir a página, instalar — inclusive pela bandeja). Abrir só o menu da bandeja não
+  conta.
+- O `notifiedVersion` é marcado em memória antes de gravar: uma gravação que falha não repete a notificação no mesmo
+  uso do app (no próximo, sim — uma vez).
+- O ícone da bandeja **não** muda (ícones em revisão por outra frente no mesmo dia): o indicador da bandeja é o texto do
+  item e a dica do ícone.
+- O corpo da notificação não promete "o que mudou": o app não mostra notas de versão (o texto do Release é dado de fora
+  e não é lido). Fica a sugestão do Victor só com "ver e atualizar".
+- Clicar na notificação com o guia de primeiros passos aberto só traz a janela à frente; não tira a pessoa do guia.
+- Push na `main` com o commit já marcado por uma tag `vN.N.N` (empurrada à mão) não publica pelo push — a tag publica.
+- Rodada manual (`workflow_dispatch`) continua só ensaio, sem Release.
+
+### 19.2 Requisitos
+
+| # | Requisito | Origem | Prioridade |
+| --- | --- | --- | --- |
+| FR-PKG-40 | QUANDO um push na `main` muda algum arquivo em `frontend/**` O SISTEMA (workflow `release.yml`) DEVE rodar typecheck e testes no Windows e no macOS, gerar os instaladores e publicar um Release com a versão do FR-PKG-41, marcado como "Latest", com os mesmos nomes fixos (FR-PKG-16) e o `SHA256SUMS.txt`; push sem mudança em `frontend/**` NÃO DEVE rodar; um push mais novo DEVE cancelar a rodada em curso do anterior; SE typecheck, testes ou o pacote falham ENTÃO nada é publicado | D17 | P1 |
+| FR-PKG-41 | O SISTEMA (workflow) DEVE calcular a versão de cada Release automático como a maior tag `vN.N.N` (só dígitos, comparação número a número) com o último número + 1, ou a versão do `package.json` quando ela é maior que essa tag; DEVE gravá-la no `package.json` só dentro do build, nunca num commit; DEVE criar a tag `v<versão>` no commit do push pelo próprio Release, num único `gh release create` com todos os arquivos; e NÃO DEVE publicar pelo push quando o commit já tem uma tag `vN.N.N` | D18 | P1 |
+| FR-PKG-42 | QUANDO uma procura **automática** acha versão disponível (FR-PKG-23) diferente de `updates.notifiedVersion` O SISTEMA DEVE mostrar uma notificação do sistema — "Nova versão do Touch Speaker" / "A versão X chegou. Clique para ver e atualizar." (macOS: "…ver e baixar.") —, uma única vez por versão, e gravar `updates.notifiedVersion`; "Procurar agora", versão pulada e app sem empacotar NÃO DEVEM notificar | D19 | P1 |
+| FR-PKG-43 | ENQUANTO a sessão de ditado não está livre O SISTEMA DEVE adiar a notificação do FR-PKG-42 e mostrá-la na primeira vez que a sessão voltar a ficar livre, se a versão ainda estiver disponível | D19; D5 | P1 |
+| FR-PKG-44 | QUANDO a pessoa clica na notificação O SISTEMA DEVE mostrar a janela principal no Início (criada no Início, ou, já aberta, levada ao Início pelo push `update:reveal`), sem sair do guia de primeiros passos se ele estiver aberto | D19 | P1 |
+| FR-PKG-45 | ENQUANTO há versão oferecida diferente de `updates.seenVersion` O SISTEMA DEVE mostrar o selo: ponto no acento no item Configurações da barra lateral, "Nova versão" sob a versão no rodapé, "Novo — " antes do item da bandeja e "· nova versão disponível" na dica do ícone; QUANDO a janela visível e em foco mostra o Início com o card de atualização ou Configurações › Geral, ou a pessoa baixa, abre a página ou instala, O SISTEMA DEVE gravar `updates.seenVersion` e tirar o selo, mantendo o card e a linha de Geral | D19 | P1 |
+| FR-PKG-46 | QUANDO notifica ou marca como vista O SISTEMA DEVE registrar só `update_notified` (`version`, `shown`) e `update_seen` (`version`) | C1; FR-PKG-33 | P2 |
+
+O **FR-PKG-20** passa a 30 min (D20) e o **FR-PKG-23** deixa de proibir a notificação do sistema (a do FR-PKG-42 é a
+única). **NFR-13** revisto: com a procura ligada, ≤ 1 procura na abertura + 1 a cada 30 min (≤ 48 por dia) + as
+pedidas; desligada ou sem empacotar, zero.
+
+### 19.3 Telas e estados
+
+| Lugar | Com versão oferecida **não vista** | Depois de vista |
+| --- | --- | --- |
+| Notificação do sistema | uma vez por versão, só por procura automática e com a sessão livre; clicar → Início | — |
+| Barra lateral | ponto de 8 px no acento em "Configurações" (também no trilho de ícones) e o selo "Nova versão" (o `.badge` de tom `ok`) sob a versão | nada |
+| Início | o card de sempre (§7) | o card de sempre |
+| Configurações › Geral | a linha de sempre (§7) | a linha de sempre |
+| Bandeja | item "Novo — Baixar e instalar a versão X" (Mac: "Novo — Abrir página de download (versão X)"); dica "Touch Speaker — pronto · nova versão disponível" | item e dica de sempre |
+
+O ícone da bandeja e a pílula não mudam.
+
+```mermaid
+stateDiagram-v2
+    [*] --> sem_aviso
+    sem_aviso --> aguardando: procura automática acha X (X ≠ notifiedVersion)
+    aguardando --> notificado: sessão livre → Notification (grava notifiedVersion)
+    aguardando --> sem_aviso: X pulada ou substituída
+    sem_aviso --> nao_vista: procura acha X (X ≠ seenVersion)
+    notificado --> nao_vista
+    nao_vista --> vista: janela em foco mostra Início com o card ou Geral, ou baixar/abrir página/instalar (grava seenVersion)
+    vista --> nao_vista: versão maior Y
+```
+
+### 19.4 Contrato e dados
+
+- `config.json`: `updates.notifiedVersion` e `updates.seenVersion` — `"N.N.N"` ou `null`, ausentes = `null`; inválido
+  cai em `null` com `config_invalid_field` `updates`. Aditivos; `version` continua 1.
+- `update:action` ganha a ação `seen` (`{ action: 'seen' }`, chaves exatas): marca a versão oferecida como vista; sem
+  versão ou já vista, não grava nada.
+- `AppStatus.update` ganha `unseen: boolean`.
+- Canal novo `update:reveal` (main → janela, sem payload): leva a janela aberta ao Início depois do clique na
+  notificação.
+- `MainWindowTrigger` ganha `update_notification` (`main_window_opened.trigger`).
+- Eventos de log: `update_notified` (`version`, `shown`), `update_seen` (`version`).
+- Workflow: job `version` (saídas `version` e `publish`), `scripts/next-version.mjs` (tags do `git ls-remote` na
+  entrada, versão do `package.json` no argumento).
+
+```mermaid
+flowchart TD
+    P[push na main] --> F{mudou frontend/**?}
+    F -- não --> X[nada roda]
+    F -- sim --> V[job version: maior tag vN.N.N + 1, ou package.json se maior]
+    V --> T{commit já tem tag vN.N.N?}
+    T -- sim --> D[só build, sem Release]
+    T -- não --> B[build Windows e macOS: npm version, typecheck, testes, pacote]
+    B -- falha --> N[nada publicado]
+    B -- ok --> R[gh release create vX --target commit --latest + SHA256SUMS.txt]
+    R --> A[apps instalados acham vX em até 30 min → notificação + selo]
+    P2[push mais novo] -. cancela .-> B
+```
+
+### 19.5 Testes
+
+| Arquivo | O que cobre |
+| --- | --- |
+| `frontend/scripts/next-version.test.mjs` (**TEST-059**) | próxima versão: patch + 1, comparação número a número, `package.json` maior vence, igual ou menor não, só tags `vN.N.N` estritas, sem tag nenhuma, versão ilegível recusada, a linha de comando do workflow (FR-PKG-41) |
+| `frontend/src/test/update-controller.test.ts` (**TEST-060**, bloco "system notification and seen") e `update-ipc.test.ts` | notifica uma vez por versão (e não repete com a gravação falhando), "Procurar agora" não notifica, adia com a sessão ocupada, pendente cai com a versão pulada, pulada e sem empacotar não notificam, `unseen` até `seen`, `seen` grava uma vez, versão vista antes começa vista e a maior volta a não vista, baixar conta como ver, "Novo — " na bandeja, ação `seen` e canal `update:reveal` no contrato, campos novos do `config.json`, 30 min (FR-PKG-20, 42…46) |
+
+### 19.6 Riscos
+
+| Risco | Impacto | Mitigação |
+| --- | --- | --- |
+| **RISK-093** — versão publicada sem roteiro manual: todo push em `frontend/` vira atualização oferecida a todos | um erro que passa no typecheck e nos testes chega a todos os apps instalados em até 30 min | testes no Windows e no macOS antes de publicar; nada é baixado sem a pessoa pedir; correção = outro push (versão maior); o app nunca oferece versão menor. **Aberto** — aceito pelo Victor no D17 |
+| **RISK-094** — ruído de notificação com pushes seguidos | uma notificação por versão; vários pushes no dia → várias | só a última de uma rajada vira versão (cancelamento); uma por versão; só procura automática; nunca no ditado; "Pular esta versão" e o interruptor desligam. Aceito |
+| **RISK-095** — tag manual e push automático para a mesma versão | dois runs tentando o mesmo Release; o segundo falha | regra do README: não criar tag à mão depois de push que muda `frontend/`; o número do meio sobe só editando o `package.json`; o push não publica se o commit já tem tag |
+| **RISK-096** — a notificação do Windows depende do AppUserModelID do atalho do Menu Iniciar (o app usa `com.victoralves.touchspeaker`, o mesmo do `electron-builder.yml`) | sem atalho ou com o Windows em "Não incomodar", a notificação não aparece | o selo e o card continuam; `update_notified.shown` no log; conferir no V-UP-12. Aberto |
+
+O **RISK-065** muda de tamanho: agora todo push na `main` que muda `frontend/` publica uma atualização que todo app
+aceita, sem passo manual — a conta do GitHub (verificação em duas etapas ativa) segue sendo a garantia. O **RISK-066**
+passa a 48 pedidos por dia por app.
+
+### 19.7 Critérios de aceite e roteiro
+
+| # | Critério | Verifica |
+| --- | --- | --- |
+| 19 | DADO um push na `main` só com docs ENTÃO o workflow não roda; DADO um push que muda `frontend/` ENTÃO sai o Release `v<última + 1>` com `.exe`, `.dmg`, `.zip` e `SHA256SUMS.txt`, marcado "Latest" | FR-PKG-40, 41 |
+| 20 | DADO dois pushes seguidos ENTÃO a rodada do primeiro é cancelada e só a do segundo publica | FR-PKG-40 |
+| 21 | DADO o app instalado e um Release novo QUANDO passam até 30 min ENTÃO aparece uma notificação; nas procuras seguintes, nenhuma outra para a mesma versão | FR-PKG-20, 42 |
+| 22 | DADO um ditado em mãos livres quando a versão é achada ENTÃO a notificação só aparece depois de o ditado ser colado | FR-PKG-43 |
+| 23 | DADO a notificação QUANDO a pessoa clica ENTÃO a janela abre no Início com o card; o selo some | FR-PKG-44, 45 |
+| 24 | DADO o selo QUANDO a pessoa não abre a janela ENTÃO ele fica (barra lateral, bandeja) até ela abrir o Início ou Geral | FR-PKG-45 |
+
+Roteiro (app **instalado**; PEND-016):
+
+11. **V-UP-11 — publicação automática:** push só de docs (nada roda); push em `frontend/` (Release novo, "Latest", nomes
+    e `SHA256SUMS.txt` iguais); dois pushes seguidos (19, 20).
+12. **V-UP-12 — notificação no Windows:** com a 0.2.x instalada (que já tem a notificação) e o Bloco de Notas em foco,
+    publicar a próxima: a notificação aparece em até 30 min sem tirar o foco; anotar se aparece com "Não incomodar"
+    (21; RISK-096).
+13. **V-UP-13 — durante o ditado:** ditado em mãos livres no momento da procura (22).
+14. **V-UP-14 — clique e selo:** clicar na notificação (23); numa segunda versão, não clicar e conferir o selo na barra
+    lateral e na bandeja até abrir o Início (24).
+15. **V-UP-15 — macOS:** o mesmo aviso e selo; o botão abre a página.
+16. **V-UP-16 — log:** `update_notified` e `update_seen` só com versão (FR-PKG-46).
+
+A primeira versão que mostra a notificação é a **seguinte** à que a traz: quem está na 0.2.2 vê a versão nova pelo
+card e pela bandeja (como antes), atualiza, e daí em diante recebe a notificação.

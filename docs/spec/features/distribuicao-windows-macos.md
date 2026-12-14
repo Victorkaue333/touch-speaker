@@ -1409,6 +1409,11 @@ e o de documentação (T7, parte do T10). `npm run typecheck` sem erros; `npm te
   e `macos-14`, typecheck + testes antes do build, tag = versão do `package.json`, só `GITHUB_TOKEN`. Diferença
   do texto do T6: o `.exe` também sai do workflow (pedido do Victor), não só do PC dele. *Ainda não rodou:* o
   primeiro ensaio é a primeira vez que os testes e o empacotamento rodam num macOS. D19 fechado.
+  **Revisão de 14/dez/2026** (spec [`atualizacao-automatica`](atualizacao-automatica.md) §19, D17/D18, aval do
+  Victor): o workflow também publica a cada push na `main` que muda `frontend/**`, com a versão calculada por
+  `scripts/next-version.mjs` (maior tag `vN.N.N` + 1, ou a do `package.json` se maior), gravada só dentro do build
+  e com a tag criada no commit pelo próprio Release; um push mais novo cancela a rodada anterior. A tag `v*` manual
+  continua valendo; o `macos-14` virou `macos-15` em 14/dez/2026.
 - [x] **T7** — seção "⬇️ Download" no `README.md` (SmartScreen, Smart App Control, Gatekeeper no 13–14 e no
   15+, Acessibilidade e Microfone e o que fazer a cada versão, tecla Command direito, chave da Groq, log, como
   atualizar e desinstalar, entrada segura, o que sai do computador) e "Como publicar uma versão"; as notas do

@@ -327,6 +327,7 @@ A arquitetura foi estudada por engenharia reversa do Typeless 2.8.2 ([`referenci
 - `scripts/verify-package.mjs` roda como `afterPack` (antes de escrever qualquer artefato) e de novo pelo `npm run verify:package`: falha ao achar arquivo proibido, `.node` dentro do `app.asar`, binário de outro sistema, o prefixo das chaves da Groq, ou ao faltar arquivo obrigatório.
 - O artefato do macOS só é gerado em macOS: **GitHub Actions** (serviço novo, entra por esta ADR), workflow `.github/workflows/release.yml`, disparado por tag `v*` (publica) ou à mão (ensaio, sem publicar), no `windows-latest` e no `macos-15`, com `npm ci`, typecheck, testes, empacotamento e verificação; publica `.exe`, `.dmg`, `.zip` e `SHA256SUMS.txt` num Release, só com o `GITHUB_TOKEN` (escrita só no job do Release); actions fixadas por commit.
 - Sem `electron-updater`. (A atualização pelo próprio app veio depois, com verificador próprio e sem dependência: [ADR-15](#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github).)
+- **Revisão de 14/dez/2026** (spec `atualizacao-automatica` D17, D18, aval do Victor): o workflow também publica a cada **push na `main` que muda `frontend/**`** — job `version` calcula a próxima versão (`scripts/next-version.mjs`: maior tag `vN.N.N` + 1 no último número, ou a do `package.json` se maior), o build grava a versão no `package.json` só dentro dele (`npm version --no-git-tag-version`, nada é comitado de volta), e o Release cria a tag `v<versão>` no commit com `gh release create --target --latest`, num único passo com todos os arquivos; um push mais novo cancela a rodada anterior (`cancel-in-progress` só na `main`); push só de docs não roda. A tag `v*` manual continua valendo. Nomes fixos, `SHA256SUMS.txt` e "Latest" iguais.
 
 **Consequências**
 
@@ -500,7 +501,7 @@ Substitui a decisão fixa "Windows primeiro; nada de macOS/Linux/mobile antes da
 
 **Decisão**
 
-- O app **empacotado** procura versão nova pela API pública do GitHub (`GET https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest`, sem token), 10 s depois de abrir e a cada 6 h, se o interruptor "Procurar atualizações automaticamente" (`updates.autoCheck`, ligado por padrão) estiver ligado; "Procurar agora" funciona sempre. Sem empacotar, nada.
+- O app **empacotado** procura versão nova pela API pública do GitHub (`GET https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest`, sem token), 10 s depois de abrir e a cada 6 h, se o interruptor "Procurar atualizações automaticamente" (`updates.autoCheck`, ligado por padrão) estiver ligado; "Procurar agora" funciona sempre. Sem empacotar, nada. (Cadência revista para **30 min** em 14/dez/2026 — revisão abaixo.)
 - **Verificador próprio, sem dependência nova** (`fetch`, `node:crypto`, `fs`, `child_process`, `shell`): aceita só tag `vN.N.N` maior que a instalada (comparação número a número), arquivos de nome exato com URL **só** do próprio repositório e da própria tag, linha do `SHA256SUMS.txt` com 64 hexadecimais; o que não passa é recusado.
 - Windows: só a pedido, baixa o instalador para `%LOCALAPPDATA%\Touch Speaker\updates\`, confere o SHA-256 contra o `SHA256SUMS.txt` **antes** de executar (apaga se não bater) e de novo logo antes; com a sessão de ditado livre, encerra sessão, hook e histórico, inicia o NSIS com `--updated /S --force-run` e sai (se o instalador não inicia, o app reabre); se a pessoa sair com o instalador pronto, instala ao sair, sem reabrir. Nunca pede elevação.
 - macOS: só avisa e abre a página do último Release no navegador; nunca baixa nem instala.
@@ -511,11 +512,18 @@ Substitui a decisão fixa "Windows primeiro; nada de macOS/Linux/mobile antes da
 
 - Positivas: quem instalou recebe as correções sem o Victor avisar um por um; nenhuma dependência nem mudança de build; a lógica de validação fica pura e testável; a procura pode ser desligada.
 - Negativas: segunda saída de rede do app (o GitHub vê o IP de quem procura, a cada 6 h); sem assinatura, a conta do GitHub do Victor é a única garantia de que a atualização é dele (RISK-065); download sempre inteiro (~107 MB); código próprio de download e execução a manter (RISK-069); o macOS continua manual (RISK-062); não se sabe como o SmartScreen trata o instalador sem assinatura iniciado em silêncio (RISK-061).
-- Alternativas rejeitadas: `electron-updater` (comparação na spec §12); só avisar e abrir o link também no Windows (não atualiza "daqui"); Squirrel.Windows (outro formato de instalador); serviço de atualização de terceiros; download automático sem pedir; notificação do sistema (C2).
+- Alternativas rejeitadas: `electron-updater` (comparação na spec §12); só avisar e abrir o link também no Windows (não atualiza "daqui"); Squirrel.Windows (outro formato de instalador); serviço de atualização de terceiros; download automático sem pedir; notificação do sistema (C2) — esta última revista em 14/dez/2026 (abaixo).
+
+**Revisão de 14/dez/2026** (spec `atualizacao-automatica` §19, D17–D20, aval do Victor no mesmo dia)
+
+- **Publicação:** todo push na `main` que muda `frontend/**` vira um Release com a próxima versão (ADR-10, revisão do mesmo dia) — a decisão "nada muda no workflow" desta ADR deixa de valer; o contrato que o app lê (nomes fixos, `SHA256SUMS.txt`, `releases/latest`) não muda.
+- **Cadência:** 10 s depois de abrir e a cada **30 min** (era 6 h): até 48 pedidos por dia por app, abaixo dos 60/h do GitHub sem token.
+- **Aviso:** notificação do sistema (`Notification`) **uma vez por versão**, só da procura automática, nunca durante um ditado; clicar abre a janela no Início. Não toma o foco (C2 continua). Selo "Nova versão" na barra lateral e "Novo — " na bandeja até a janela mostrar a versão; `updates.notifiedVersion` e `updates.seenVersion` no `config.json`.
+- **Consequência nova:** sem passo manual, todo push que muda o app é uma atualização oferecida a todos (RISK-065 maior, RISK-093); o download continua só a pedido.
 
 **Implementação** (14/dez/2026)
 
 - `src/main/release-check.ts` — o que é um Release válido (URL exata do repositório e da tag, `draft`/`prerelease`, tamanhos), a linha do `SHA256SUMS.txt` e a comparação de versão; puro (TEST-040).
-- `src/main/update-controller.ts` — `UpdateController`, dono do estado da atualização (só em memória): cadência de 10 s e 6 h, "Procurar agora", pular versão, download com SHA-256, adiamento com a sessão ocupada, instalar ao reiniciar ou ao sair; puro, com porta, relógio e timers injetados (TEST-038).
+- `src/main/update-controller.ts` — `UpdateController`, dono do estado da atualização (só em memória): cadência de 10 s e 6 h (30 min desde a revisão), "Procurar agora", pular versão, download com SHA-256, adiamento com a sessão ocupada, instalar ao reiniciar ou ao sair; puro, com porta, relógio e timers injetados (TEST-038).
 - `src/main/update-port.ts` — a porta real: `fetch` com timeout, pasta `%LOCALAPPDATA%\Touch Speaker\updates\` (ao lado do histórico, nunca no perfil Roaming), `.part` com SHA-256 em streaming, `spawn` destacado, `shell.openExternal` da URL fixa.
 - `src/main/index.ts` liga tudo (só empacotado); `config.json` ganha `updates.autoCheck` e `updates.skippedVersion`; canal `update:action` e `AppStatus.update` (TEST-039); card no Início, linhas em Configurações › Geral e item na bandeja.
