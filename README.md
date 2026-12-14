@@ -426,27 +426,31 @@ Detalhes do empacotamento em [`docs/ENVIRONMENT.md` — Empacotar e publicar](do
 
 ## 📦 Como publicar uma versão
 
-Para o Victor. O workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) faz o resto no GitHub Actions, sem segredo nenhum (só o `GITHUB_TOKEN`).
+Para o Victor. O workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) faz tudo no GitHub Actions, sem segredo nenhum (só o `GITHUB_TOKEN`).
 
-1. Atualize a `"version"` em `frontend/package.json` (por exemplo, `0.1.0` → `0.2.0`), registre a versão no [`docs/CHANGELOG.md`](docs/CHANGELOG.md), faça o commit e o push no `main`. Para a primeira versão, a `0.1.0` já está no `package.json`.
-2. Crie a tag com o **mesmo número** e envie:
+**Automático, a cada push** (desde 14/dez/2026 — spec [`atualizacao-automatica`](docs/spec/features/atualizacao-automatica.md) §19): todo push no `main` que muda algo em `frontend/` vira uma versão nova, sem mexer em nada.
 
-   ```powershell
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
+1. Faça o commit e o push no `main`, como sempre. Push só de docs, README ou specs **não** gera versão.
+2. O workflow pega a maior tag `vN.N.N` e sobe o **último** número (`v0.2.2` → `v0.2.3`), roda typecheck e testes no Windows e no macOS, gera o `.exe`, o `.dmg` e o `.zip` e publica o Release `v0.2.3` como "Latest", com o `SHA256SUMS.txt`. A versão vai para o `package.json` só dentro do build — nada é comitado de volta, então o seu próximo push não conflita.
+3. Em até 30 minutos, o app instalado acha a versão nova, mostra a notificação "Nova versão do Touch Speaker" e o selo "Nova versão"; a pessoa atualiza pelo card do Início, por Configurações › Geral ou pela bandeja.
 
-   (No Git Bash ou no PowerShell 7, numa linha só: `git tag v0.1.0 && git push origin v0.1.0`.)
-3. Acompanhe em **Actions → Release**: typecheck e testes no Windows e no macOS, o `.exe` (Windows) e o `.dmg` + `.zip` (Mac arm64, assinatura ad-hoc), a verificação do pacote e o Release com o `SHA256SUMS.txt`. Se a tag não for igual à versão do `package.json`, o build para.
-4. Passe o link [github.com/Victorkaue333/touch-speaker/releases/latest](https://github.com/Victorkaue333/touch-speaker/releases/latest). O repositório é público: o Release também é, e qualquer pessoa com o link baixa.
+Pushes seguidos: a rodada do anterior é cancelada e só o último vira versão. Se os testes falharem, nada é publicado — corrija e dê outro push.
 
-**Ensaio sem publicar:** Actions → Release → **Run workflow** gera os mesmos arquivos como artefatos da execução, sem criar Release — bom para testar um build do Mac antes da tag. Errou a tag e ninguém pode ter atualizado ainda? Apague o Release e a tag no GitHub (`git push origin :refs/tags/v0.1.0` e `git tag -d v0.1.0`), corrija e crie de novo.
+**Subir o número do meio** (ex.: `0.2.x` → `0.3.0`): mude a `"version"` em `frontend/package.json` para `0.3.0` e dê push. Como `0.3.0` é maior que a última tag, essa vira a versão; os pushes seguintes vão para `0.3.1`, `0.3.2`… **Não crie a tag à mão** nesse caso: o push já publica, e uma tag manual da mesma versão faria duas rodadas disputarem o mesmo Release (RISK-095).
+
+**Rodada que falhou por causa do GitHub** (não dos testes): em **Actions → Release**, abra a rodada e use **Re-run all jobs** — a versão é calculada de novo.
+
+**Manual, por tag** (continua funcionando como antes): com a `"version"` do `frontend/package.json` do commit num número ainda sem tag, crie a tag com o mesmo número e envie (`git tag v0.3.0` e `git push origin v0.3.0`); a tag tem de ser igual à versão do `package.json`, senão o build para. Como todo push que muda `frontend/` já publica, a tag manual fica para casos raros; um push no `main` cujo commit já tem tag `vN.N.N` não publica de novo.
+
+Passe o link [github.com/Victorkaue333/touch-speaker/releases/latest](https://github.com/Victorkaue333/touch-speaker/releases/latest). O repositório é público: o Release também é, e qualquer pessoa com o link baixa.
+
+**Ensaio sem publicar:** Actions → Release → **Run workflow** gera os mesmos arquivos como artefatos da execução, sem criar Release — bom para testar um build do Mac. Errou a tag e ninguém pode ter atualizado ainda? Apague o Release e a tag no GitHub (`git push origin :refs/tags/v0.1.0` e `git tag -d v0.1.0`), corrija e crie de novo.
 
 **Regras da atualização pelo app** (spec [`atualizacao-automatica`](docs/spec/features/atualizacao-automatica.md), ADR-15): os apps instalados leem o último Release e só executam o instalador cujo SHA-256 bate com o `SHA256SUMS.txt` do mesmo Release — por isso:
 
 - **Nunca suba arquivo à mão** no Release: o `SHA256SUMS.txt` é gerado pelo workflow junto com os instaladores, e um arquivo trocado faz o download falhar.
 - **Nunca apague um Release publicado** para "voltar" uma versão: o app nunca oferece versão menor. Corrija publicando uma versão **maior** (ex.: `0.2.2`).
-- Só tags `vN.N.N` (sem `-beta`) são oferecidas. Quem tem escrita no repositório publica uma atualização que os apps aceitam: proteja a conta do GitHub (RISK-065).
+- Só tags `vN.N.N` (sem `-beta`) são oferecidas. Quem tem escrita no repositório publica uma atualização que os apps aceitam — e, desde 14/dez/2026, **todo push em `frontend/` no `main` é uma atualização**: proteja a conta do GitHub (RISK-065, RISK-093).
 
 ---
 

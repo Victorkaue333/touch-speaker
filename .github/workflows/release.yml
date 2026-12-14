@@ -1,5 +1,11 @@
-# Build and release of Touch Speaker (spec distribuicao-windows-macos T6, D3, D6; ADR-10).
+# Build and release of Touch Speaker (spec distribuicao-windows-macos T6, D3, D6; ADR-10; spec atualizacao-automatica
+# D17, D18).
 #
+# - Push to main that changes frontend/** (D17): the same builds and a Release of its own, with the next version —
+#   the highest vN.N.N tag with the last number + 1, or the version of package.json when that is higher (D18,
+#   scripts/next-version.mjs). The version goes into package.json only inside the build (never committed back), and
+#   the tag v<version> is created on the pushed commit by the Release itself. A newer push cancels the run of the
+#   previous one (concurrency); tests failing publish nothing. Pushes of docs only do not run this.
 # - Push of a tag v* (e.g. v0.1.0): builds the Windows installer (.exe) on windows-latest and the macOS app
 #   (.dmg + .zip, Apple Silicon only, ad-hoc signature — D2, D4) on macos-15, after typecheck and tests, and
 #   publishes both in a GitHub Release with SHA256SUMS.txt.
@@ -12,6 +18,8 @@ name: Release
 
 on:
   push:
+    branches: [main]
+    paths: ['frontend/**']
     tags: ['v*']
   workflow_dispatch:
 
@@ -20,11 +28,43 @@ permissions:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  # Only the branch: the last push to main wins; a tag run always finishes.
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 
 jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      publish: ${{ steps.next.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Tag push: the tag itself (checked against package.json in build). Push to main: the next version (D18),
+      # unless the commit already has a vN.N.N tag (a tag pushed by hand for it) — then nothing is published here.
+      - id: next
+        working-directory: frontend
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tags="$(git ls-remote --tags --refs origin 'v*')"
+          version="$(printf '%s\n' "$tags" | node scripts/next-version.mjs "$(node -p "require('./package.json').version")")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && ! printf '%s\n' "$tags" | grep -q "^$GITHUB_SHA"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Version: $version"
+
   build:
     name: Build (${{ matrix.label }})
+    needs: version
     strategy:
       fail-fast: true
       matrix:
@@ -67,6 +107,11 @@ jobs:
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
 
       - run: npm ci
+      # Push to main: the computed version, only inside this build (D18) — the app, the installer and the Release
+      # agree on it; nothing is committed back.
+      - name: Version of this build
+        if: github.ref_type != 'tag'
+        run: npm version "${{ needs.version.outputs.version }}" --no-git-tag-version --allow-same-version
       - run: npm run typecheck
       - run: npm test
 
@@ -84,8 +129,8 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, build]
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -104,9 +149,10 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
           cat > notes.md <<EOF
-          Touch Speaker ${GITHUB_REF_NAME} — ditado por voz: segure uma tecla, fale e o texto aparece no cursor.
+          Touch Speaker ${TAG} — ditado por voz: segure uma tecla, fale e o texto aparece no cursor.
 
           - **Windows 10/11 (x64):** baixe o \`.exe\` e execute. O instalador não é assinado: no aviso "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
           - **macOS 13 ou mais novo, Mac com Apple Silicon (M1 ou mais novo):** baixe o \`.dmg\` e arraste o Touch Speaker para Aplicativos. Na primeira abertura de cada versão: botão direito → **Abrir** (macOS 13–14) ou Ajustes do Sistema → Privacidade e Segurança → **Abrir Mesmo Assim** (macOS 15 ou mais novo). Depois, permita **Acessibilidade** e **Microfone**.
@@ -114,8 +160,12 @@ jobs:
 
           Passo a passo: https://github.com/${GITHUB_REPOSITORY}#download · Conferir os arquivos: \`SHA256SUMS.txt\`.
           EOF
-          gh release create "$GITHUB_REF_NAME" artifacts/* \
+          # One call with every file: a Release never exists without SHA256SUMS.txt. On a push to main, the tag is
+          # created here on the pushed commit (a tag made by GITHUB_TOKEN starts no other run).
+          if [ "$GITHUB_REF_TYPE" = tag ]; then target=(--verify-tag); else target=(--target "$GITHUB_SHA"); fi
+          gh release create "$TAG" artifacts/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Touch Speaker $GITHUB_REF_NAME" \
+            --title "Touch Speaker $TAG" \
             --notes-file notes.md \
-            --verify-tag
+            --latest \
+            "${target[@]}"
