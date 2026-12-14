@@ -192,6 +192,8 @@ janela e a pílula como antes (FR-UI-50). Só presets fechados, todos em `tokens
 | Violeta | `#6E3FD1` | `#C4ADFF` | `#A184F5` |
 | Laranja | `#B25000` | `#FFAE5C` | `#F08C28` |
 | Rosa | `#C2185B` | `#FF9DCA` | `#F06AA6` |
+| Verde-limão (14/dez/2026) | `#4F7A0A` | `#B9E46C` | `#8FC93A` |
+| Âmbar (14/dez/2026) | `#8A5A00` | `#F5CC6A` | `#E0A526` |
 
 - **Fundo da pílula** (D13, FR-UI-66): `.pill[data-pill-bg=…]` (`tokens.css:313-347`) troca a superfície e a borda e, nos
   fundos coloridos, o texto apagado, o erro e o aviso, que ganham tons claros próprios; a pílula continua opaca.
@@ -600,11 +602,47 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
   vai para cima do campo, sem rolagem horizontal (`main-window.css:1458`).
 - **Faixa de reinício:** borda `--ts-notice`, raio `--ts-radius-md`, o texto e o botão "Reiniciar agora"
   (`main-window.css:460-473`).
-- **"Estado" e "Chave da Groq"** (10/dez/2026): o **valor** é a linha principal (18 px / 600) e o título do card
-  vira rótulo (13 px / 500, `--ts-text-muted`). Pronto ("Pronto", chave salva ou do `.env`): o `check` da Lucide
-  em `--ts-accent` ao lado do texto. A linha da chave é um **botão** de largura inteira (hover `--ts-hover`, anel
-  de foco, nome acessível "Chave da Groq" + o estado) com o `chevron-down` das listas girado para a direita, que
-  abre Configurações com o foco no campo da chave — o mesmo destino de "Configurar chave".
+- **Passe visual de 14/dez/2026** (pedido do Victor, com capturas de um app parecido só como referência de ideia —
+  nada de texto, mascote ou cor copiado). Sem canal IPC, campo de `config.json` nem dependência novos:
+  - **Saudação no Início:** o título vira "Bom dia" (5h–11h), "Boa tarde" (12h–17h) ou "Boa noite", pela hora local
+    (`greetingFor`), e a linha embaixo diz como ditar — "Segure {tecla}, fale e solte: o texto aparece onde estiver
+    o cursor.", com a tecla desenhada como tecla (`.kbd-inline`). "Início" continua o nome do item na barra lateral.
+  - **Card "Pronto para ditar"** (`#home-state-card`), no lugar dos antigos "Como ditar", "Estado" e "Chave da
+    Groq": o `mic` da Lucide num círculo `--ts-hover` em `--ts-accent`; o título é o estado — "Pronto para ditar"
+    com o `check` em `--ts-accent`, "Ouvindo…", "Falta a chave da Groq" (aviso) ou "A tecla de ditado não está
+    funcionando — reinicie o app" (erro), com a borda, o glifo e a cor do item abaixo —, a linha do microfone, a
+    tecla de ditado num `<kbd>` à direita e as três linhas de "Como ditar" (segurar, tocar, `Esc`). "Configurar
+    chave" continua no card quando falta a chave.
+  - **"Configuração"** (rótulo de grupo) com quatro cards 2 × 2 (`.setup-card`), cada um um **botão** com ícone,
+    título, nota e um selo (`.badge`, contorno e palavra, nunca só cor): **Chave da Groq** (`key-round`; nota = o
+    estado da chave — "Salva no app", "Vinda do .env…", "Falta a chave da Groq", "A chave salva não pôde ser
+    lida…"; selo "Pronta" ou "Falta") → Configurações › Geral no campo da chave; **Histórico**
+    (`rotate-ccw-clock`; nota = a retenção do `history:stats`; selo "Ligado", "Desligado" ou "Indisponível") →
+    Configurações › Histórico; **Comandos de pontuação** (`pilcrow`) e **Legenda ao vivo** (`captions`), lidos do
+    `settings:get` (selos "Ligada"/"Desligada" e "Ligada"/"Opcional"; com reinício pendente a nota diz "As
+    mudanças valem depois de reiniciar o app", porque o valor mostrado é o salvo) → Configurações › Ditado, no
+    interruptor. Nome acessível = título + selo; a nota é a descrição. "Seu uso" e "Ditados recentes" ficam
+    embaixo, como antes.
+  - **Selo de estado ao vivo** (`#status-chip`, um só, `role="status"` + `aria-live="polite"`), no canto direito da
+    linha do título de toda seção: "Pronto" (ponto `--ts-text-muted`), "Ouvindo" (ponto `--ts-recording`),
+    "Colado" com o `check` em `--ts-accent` por 4 s depois de um ditado colado, "Falta a chave" (`--ts-notice`,
+    triângulo) e "Tecla com problema" (`--ts-error`, triângulo). Só muda (e só fala) quando o estado muda. "Colado"
+    vem do `history:changed` `saved`: a janela lê o `status` da entrada mais nova (nunca o texto) e só o mostra se
+    for `inserted` — **com o histórico desligado ele não aparece**. Não há "Transcrevendo" nem
+    erro do ditado: a janela não recebe esses estados (moram na sessão). Verde = o acento: não há token de
+    sucesso, e o verde de `--ts-notice` aqui quer dizer aviso.
+  - **Card do provedor** no pé da barra lateral (`.sidebar-status`), depois de Configurações: "Groq · nuvem" e o
+    selo "Pronto" ou "Falta a chave"; some no trilho de ícones.
+  - **Histórico em mestre-detalhe** com a janela a partir de 900 px de largura (`matchMedia`) e entradas na tela: o
+    script põe `data-split` na seção, o corpo deixa de rolar e as duas colunas (2fr / 3fr) rolam cada uma. À
+    esquerda, cada linha é um **botão** (`.entry-pick`) com hora, duração, aviso de colagem e duas linhas do texto;
+    a escolhida tem a borda de 2 px `--ts-accent-fill`, `aria-current="true"` e é a única parada de `Tab` da lista (as outras
+    têm `tabindex="-1"`), para o `Tab` seguinte chegar a "Copiar" do detalhe. À direita, o dia como título e a
+    entrada inteira, com "Copiar" e "Apagar" (que pede confirmação, como antes). Setas ↑/↓ movem o foco e a
+    escolha entre as linhas; a entrada que sai (apagada, expirada, fora da busca) passa a escolha para a que ficou
+    no lugar — a mesma regra do foco depois de "Apagar". Abaixo de 900 px, ou sem entradas, as duas camadas viram
+    `display: contents` e o Histórico é o de antes. Busca, "Apagar tudo", "Carregar mais", carregando/falha e a
+    retenção não mudaram.
 - **Destaque nunca só por cor:** card em aviso ou em erro ganha a **borda**, o **glifo** — o triângulo de
   alerta, a mesma forma do erro da pílula, em SVG inline (`src/renderer/main-window/index.html:84`, `:92`) — e
   o **texto** do estado na cor do destaque: `--ts-notice` no aviso, `--ts-error` no erro
@@ -680,15 +718,15 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 
 | Seção | Estado | O que aparece |
 | --- | --- | --- |
-| Início | pronto | Card **"Como ditar"**: "Tecla de ditado" com o nome em pt-BR da tecla em uso (ex.: "Ctrl direito") e três linhas — "Segure {tecla} por {ms} ms ou mais, fale e solte: o texto aparece no cursor.", "Toque rápido em {tecla}: grava com as mãos livres até o próximo toque." e "Esc cancela a gravação." Card **"Estado"**: "Pronto" e a linha do microfone ("Microfone: padrão do Windows" ou "Microfone: definido no config.json"). Card **"Chave da Groq"**: "Salva no app" ou "Vinda do .env de desenvolvimento" |
-| Início | ouvindo | O card "Estado" passa a "Ouvindo…" enquanto a sessão grava e volta sozinho, sem reabrir a janela |
-| Início | sem chave | Card "Estado" em aviso: "Falta a chave da Groq". Card "Chave da Groq" em aviso: "Falta a chave da Groq" e o botão **"Configurar chave"**, que abre Configurações com o foco no campo da chave |
-| Início | chave ilegível | Como "sem chave", com "A chave salva não pôde ser lida — salve de novo" no card da chave |
-| Início | tecla indisponível | Card "Estado" em erro: "A tecla de ditado não está funcionando — reinicie o app". O card "Estado" segue a precedência tecla indisponível → ouvindo → falta a chave → pronto (`src/renderer/main-window/main-window.ts:142-156`) |
+| Início | pronto | Título "Bom dia"/"Boa tarde"/"Boa noite" e a linha "Segure {tecla}, fale e solte…" (14/dez/2026). Card **"Pronto para ditar"**: o estado com o `check`, a linha do microfone ("Microfone: padrão do Windows" ou "Microfone: definido no config.json"), a tecla de ditado num `<kbd>` (ex.: "Ctrl direito") e as três linhas — "Segure {tecla} por {ms} ms ou mais, fale e solte: o texto aparece no cursor.", "Toque rápido em {tecla}: grava com as mãos livres até o próximo toque." e "Esc cancela a gravação." **"Configuração"**: Chave da Groq ("Salva no app" ou "Vinda do .env de desenvolvimento", selo "Pronta"), Histórico, Comandos de pontuação e Legenda ao vivo com seus selos. Selo do cabeçalho: "Pronto" |
+| Início | ouvindo | O card passa a "Ouvindo…" e o selo do cabeçalho a "Ouvindo" enquanto a sessão grava; voltam sozinhos, sem reabrir a janela. Depois de um ditado colado (com o histórico ligado), o selo mostra "Colado" por 4 s |
+| Início | sem chave | Card em aviso: "Falta a chave da Groq" e o botão **"Configurar chave"**, que abre Configurações com o foco no campo da chave. Card "Chave da Groq" de "Configuração" com o selo "Falta"; selo do cabeçalho e card da barra lateral "Falta a chave" |
+| Início | chave ilegível | Como "sem chave", com "A chave salva não pôde ser lida — salve de novo" como nota do card "Chave da Groq" |
+| Início | tecla indisponível | Card em erro: "A tecla de ditado não está funcionando — reinicie o app"; selo do cabeçalho "Tecla com problema". Precedência tecla indisponível → ouvindo → falta a chave → (colado) → pronto (`renderStatus` e `renderChip` em `src/renderer/main-window/main-window.ts`) |
 | Início | com histórico | Cards **"Seu uso"** (palavras, ditados e tempo falando de hoje e de todo o histórico; "Palavras/min") e **"Ditados recentes"** (3 mais recentes com "Copiar" e "Ver todos") — FR-UI-15, FR-HIST-22…26 |
 | Início | sem ditados guardados | "Seu uso" com zeros e "—" na média; "Ditados recentes": "Nenhum ditado guardado ainda", sem "Ver todos" |
 | Início | histórico desligado · indisponível | Os dois cards com o aviso no lugar dos números e da lista; "Abrir Configurações" no de recentes quando desligado |
-| Histórico | lista | Busca, "Apagar tudo", grupos por dia, "Copiar"/"Apagar" por entrada, "Carregar mais", retenção no rodapé |
+| Histórico | lista | Busca, "Apagar tudo", grupos por dia, "Copiar"/"Apagar" por entrada, "Carregar mais", retenção no rodapé; com a janela a partir de 900 px (14/dez/2026), a lista à esquerda e o ditado escolhido inteiro à direita, com "Copiar" e "Apagar" |
 | Histórico | vazio · sem resultado · desligado · indisponível | As frases do bloco acima, nunca uma lista vazia sem explicação (FR-HIST-11) |
 | Histórico | confirmar "Apagar tudo" · falhas de gravação | Faixa de confirmação em dois passos; faixa de aviso com o número de ditados não guardados |
 | Histórico | carregando · falha ao carregar | "Carregando o histórico…" enquanto não há lista; "Não foi possível carregar o histórico" com "Tentar de novo" (10/dez/2026) |
@@ -845,9 +883,9 @@ Touch Speaker", "Abrir pasta de configuração", "Sair". A janela principal não
 | Fonte | Como carrega | Onde aparece |
 | --- | --- | --- |
 | SVG inline próprio | Dois glifos de 16 px escritos em `src/renderer/pill.html:22-23` (triângulo de alerta; prancheta) | Pílula, estados `error` e `notice` |
-| SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html` (cards `#home-state-card` e `#home-key-card`) | Janela principal, cards "Estado" e "Chave da Groq" em aviso ou erro (no estado pronto, o `check` da Lucide, abaixo) |
+| SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html` (card `#home-state-card`; e o `<template id="icon-alert">`, clonado no selo de estado e nos avisos das entradas) | Janela principal, card "Pronto para ditar" e selo de estado em aviso ou erro (no estado pronto, o `check` da Lucide, abaixo) |
 | SVG inline próprio | A marca do logo (quadrado com microfone), de `docs/assets/logo.svg`, nas cores do README (`src/renderer/main-window/index.html:21-33`) | Topo da barra lateral da janela principal (§6.5, §14) |
-| **Lucide 1.52.0** (licença ISC), SVG inline | Dezoito ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, desde 12/dez/2026 os do botão da barra lateral, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
+| **Lucide 1.52.0** (licença ISC), SVG inline | Vinte e um ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, desde 12/dez/2026 os do botão da barra lateral, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
 | Desenho em código | Glifo de microfone calculado pixel a pixel (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) e da janela principal (32 px) |
 
 **Lucide.** É a biblioteca de ícones que o shadcn/ui usa, com licença ISC. Entrou em 18/out/2026, a pedido do
@@ -866,15 +904,18 @@ repositório oficial na tag [`1.52.0`](https://github.com/lucide-icons/lucide/tr
 | "Copiar" (Histórico e Início) | `copy` | `icons/copy.svg` (`ea80e566c7a12628a447cb53179b19aea4f60b9143e2becd0d0f20bf260e5718`) |
 | "Apagar" e "Apagar tudo" | `trash` (F) — na 1.52.0 não existe mais `trash-2` | `icons/trash.svg` (`27299f69ad7c6272be64b1b8e2d48cbd6dcf0ef0d4f92827a1affa945c91700e`) |
 | Busca do Histórico | `search` (F) | `icons/search.svg` (`283d371c2e433817bb9c0c8310caa6c77fa4177c0f4f1168d9c83b97af7389dc`) |
-| "Copiado", opção escolhida das listas e, desde 10/dez/2026, "Estado" e "Chave da Groq" prontos | `check` (F) | `icons/check.svg` (`7f33acc9a77a61659531044525fc008edebe215bf4dcf1c789c8674ad3277db0`) |
+| "Copiado", opção escolhida das listas, o card "Pronto para ditar" pronto e, desde 14/dez/2026, o "Colado" do selo de estado | `check` (F) | `icons/check.svg` (`7f33acc9a77a61659531044525fc008edebe215bf4dcf1c789c8674ad3277db0`) |
 | "Ver todos" | `arrow-right` (F) | `icons/arrow-right.svg` (`288397fdb73bb4f783cf9eabb726ff47357df1d4e3f1201dd748090579f108b9`) |
 | "Seu uso": Palavras | `whole-word` | `icons/whole-word.svg` (`765a70faebbdb145e029040ec777d58e8ce7536fc2db395d91822421ce55ebe4`) |
-| "Seu uso": Ditados | `mic` | `icons/mic.svg` (`9b940cd735d1ffa270ba670c4e677d9a09400f3fa81d6b3f405b12a3b67a59a8`) |
+| "Seu uso": Ditados e, desde 14/dez/2026, o card "Pronto para ditar" | `mic` | `icons/mic.svg` (`9b940cd735d1ffa270ba670c4e677d9a09400f3fa81d6b3f405b12a3b67a59a8`) |
 | "Seu uso": Tempo falando | `clock` (F) | `icons/clock.svg` (`e9d3e3acf4d1c280fcf8092293439dc0a4756a908ceb859de144b12451cd1cb9`) |
 | "Seu uso": Palavras/min (era "Média de palavras por minuto" até 10/dez/2026) | `gauge` | `icons/gauge.svg` (`d7710543a5085c5a61d0bbac1da8b89ef28e541b38ed739357991dff33d475b5`) |
-| Gatilho das listas suspensas e, desde 10/dez/2026, a linha "Chave da Groq" do Início (girado para a direita por CSS, `path` intacto) | `chevron-down` (F) | `icons/chevron-down.svg` (`66ea878e72ed3488bb3b464c39dfdccee8d1f78e560dccea40e5e12da0e87e87`) |
+| Gatilho das listas suspensas e, desde 14/dez/2026, os cards de "Configuração" do Início (girado para a direita por CSS, `path` intacto) | `chevron-down` (F) | `icons/chevron-down.svg` (`66ea878e72ed3488bb3b464c39dfdccee8d1f78e560dccea40e5e12da0e87e87`) |
 | Botão da barra lateral, aberta: "Recolher barra lateral" (12/dez/2026) | `panel-left-close` | `icons/panel-left-close.svg` (`8f5b1fc9255e60f212379e8e315087a2f0a595a639ad2fb25c255dc3295c4e7d`) |
 | Botão da barra lateral, recolhida: "Abrir barra lateral" (12/dez/2026) | `menu` | `icons/menu.svg` (`af6491988ac1ba30dc5414f485bc48713e957e1edb0fbef4a0dd8691c3c21598`) |
+| Início · "Configuração": Chave da Groq (14/dez/2026); o card Histórico usa o `rotate-ccw-clock` da barra lateral | `key-round` | `icons/key-round.svg` (`f8cdea843754ed360e36b04bf6aa2c2b3610935dd39ffc685a36c4d0a05be248`) |
+| Início · "Configuração": Comandos de pontuação (14/dez/2026) | `pilcrow` | `icons/pilcrow.svg` (`23a80c0bba874b7b6c9a8cee0651ea72b189cbe4ae826e6539a3344cfb85b1d8`) |
+| Início · "Configuração": Legenda ao vivo (14/dez/2026) | `captions` | `icons/captions.svg` (`37c4e3ed84224b7d07ee6f5b0f51cc2c5d17e8bf80f86c48059cdcc747607a55`) |
 
 (F) = na lista dos ícones derivados do Feather, cobertos pela parte MIT do mesmo `LICENSE` (abaixo).
 

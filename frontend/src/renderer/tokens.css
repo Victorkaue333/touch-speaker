@@ -249,6 +249,28 @@
   --ts-accent-focus-dark: #f06aa6;
 }
 
+/* Verde-limão and Âmbar: added on 14/dez/2026 at Victor's request. The lime sits near the notice green and the amber
+   near laranja (like RISK-novo-4): neither is ever the only signal — every state also has its glyph and its text. */
+:root[data-accent='lima'],
+.swatch[data-accent='lima'] {
+  --ts-accent-text-light: #4f7a0a;
+  --ts-accent-fill-light: #4f7a0a;
+  --ts-accent-focus-light: #4f7a0a;
+  --ts-accent-text-dark: #b9e46c;
+  --ts-accent-fill-dark: #8fc93a;
+  --ts-accent-focus-dark: #8fc93a;
+}
+
+:root[data-accent='ambar'],
+.swatch[data-accent='ambar'] {
+  --ts-accent-text-light: #8a5a00;
+  --ts-accent-fill-light: #8a5a00;
+  --ts-accent-focus-light: #8a5a00;
+  --ts-accent-text-dark: #f5cc6a;
+  --ts-accent-fill-dark: #e0a526;
+  --ts-accent-focus-dark: #e0a526;
+}
+
 /* Corners (D3): the switch (--ts-radius-pill) and the circles stay; the smallest sm keeps sm − 2px at 0. */
 :root[data-radius='retos'] {
   --ts-radius-sm: 2px;

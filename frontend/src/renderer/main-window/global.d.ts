@@ -28,7 +28,7 @@ type PillPosition = 'bottom-center' | 'top-center';
 type MicrophoneSource = 'default' | 'custom';
 type ThemePreference = 'system' | 'light' | 'dark';
 type ResolvedTheme = 'light' | 'dark';
-type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa';
+type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa' | 'lima' | 'ambar';
 type RadiusId = 'retos' | 'padrao' | 'arredondados';
 type FontScale = 100 | 112 | 125;
 type DensityId = 'compacta' | 'confortavel';
@@ -168,6 +168,7 @@ interface MainWindowStrings {
   history: HistoryStrings;
   retention: RetentionStrings;
   home: HomeHistoryStrings;
+  status: WindowStatusStrings;
   theme: ThemeStrings;
   settingsPages: SettingsPagesStrings;
   appearance: AppearanceStrings;
@@ -250,6 +251,32 @@ interface HomeHistoryStrings {
   spoken: string;
   wordsPerMinute: string;
   off: string;
+  greetingMorning: string;
+  greetingAfternoon: string;
+  greetingEvening: string;
+  /** "{tecla}" is replaced by the hotkey, drawn as a key cap. */
+  subtitle: string;
+  heroReady: string;
+  setupTitle: string;
+  voiceCommandsNote: string;
+  liveCaptionNote: string;
+}
+
+interface WindowStatusStrings {
+  ready: string;
+  listening: string;
+  pasted: string;
+  noKey: string;
+  hookDown: string;
+  keyReady: string;
+  keyMissing: string;
+  historyOn: string;
+  historyOff: string;
+  unavailable: string;
+  featureOn: string;
+  featureOff: string;
+  optional: string;
+  provider: string;
 }
 
 type HistoryEntryStatus = 'inserted' | 'copied' | 'failed';

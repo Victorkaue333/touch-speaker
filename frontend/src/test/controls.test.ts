@@ -104,12 +104,130 @@ describe('main window UX fixes (docs/DESIGN.md §6.5)', () => {
     assert.doesNotMatch(/\.subnav\s*\{[^}]*\}/.exec(css)?.[0] ?? '', /overflow/);
   });
 
-  it('Estado and Chave da Groq: the check when ready, and the key row is a button to Configurações', () => {
-    assert.match(script, /setTone\(stateCard, 'ok'\);\s*byId\('home-state'\)\.textContent = s\.stateReady;/);
-    assert.match(script, /setTone\(byId\('home-key-card'\), noKey \? 'warning' : 'ok'\);/);
-    assert.equal([...html.matchAll(/class="glyph glyph-ok"/g)].length, 2);
-    assert.match(html, /<button type="button" class="state state-link" id="home-key-link" aria-labelledby="home-key-title home-key">/);
-    assert.match(script, /byId\('home-key-link'\)\.addEventListener\('click', openKeySettings\);/);
+  // 14/dez/2026: "Pronto para ditar" took the place of the Como ditar, Tecla and Estado cards; the key state went to
+  // the Chave da Groq card of "Configuração".
+  it('"Pronto para ditar": the state as its title, with the check when ready, the hotkey cap and the Como ditar lines', () => {
+    assert.match(script, /setTone\(stateCard, 'ok'\);\s*byId\('home-state'\)\.textContent = s\.home\.heroReady;/);
+    assert.equal([...html.matchAll(/class="glyph glyph-ok"/g)].length, 1);
+    const hero = html.slice(html.indexOf('id="home-state-card"'), html.indexOf('</article>', html.indexOf('id="home-state-card"')));
+    for (const id of ['home-state', 'home-mic', 'home-hotkey', 'home-howto', 'home-configure']) assert.ok(hero.includes(`id="${id}"`), id);
+    assert.match(hero, /<kbd class="kbd" id="home-hotkey" aria-describedby="home-hotkey-label"><\/kbd>/);
+  });
+});
+
+// Início redrawn (Victor, 14/dez/2026; docs/DESIGN.md §6.5): greeting, "Configuração", the chip and the sidebar card.
+describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)', () => {
+  it('the greeting follows the local hour: Bom dia 5–11, Boa tarde 12–17, Boa noite otherwise', () => {
+    const greeting = rendererFunction<(home: unknown, hour: number) => string>('greetingFor');
+    const home = { greetingMorning: 'Bom dia', greetingAfternoon: 'Boa tarde', greetingEvening: 'Boa noite' };
+    const at = (hours: number[]) => hours.map((h) => greeting(home, h));
+    assert.deepEqual(at([5, 11]), ['Bom dia', 'Bom dia']);
+    assert.deepEqual(at([12, 17]), ['Boa tarde', 'Boa tarde']);
+    assert.deepEqual(at([18, 23, 0, 4]), ['Boa noite', 'Boa noite', 'Boa noite', 'Boa noite']);
+    assert.match(html, /<p class="section-subtitle" id="home-subtitle"><\/p>/);
+    assert.match(script, /s\.home\.subtitle\.split\('\{tecla\}'\)/);
+  });
+
+  it('"Configuração": four cards, each a button named by its title and badge, described by its note', () => {
+    for (const name of ['key', 'history', 'voice', 'caption']) {
+      assert.match(
+        html,
+        new RegExp(`<button type="button" class="setup-card" id="setup-${name}" aria-labelledby="setup-${name}-title setup-${name}-badge" aria-describedby="setup-${name}-note">`),
+        name,
+      );
+    }
+    assert.match(css, /\.setup-grid\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+    assert.match(script, /renderSetupCard\('key', noKey \? 'warning' : 'ok', keyText\(s, status\.groqKey\)/);
+    assert.match(script, /byId\('setup-key'\)\.addEventListener\('click', openKeySettings\);/);
+    assert.match(script, /byId\('setup-history'\)\.addEventListener\('click', openRetentionSettings\);/);
+    // The switches come from settings:get apart from Seu uso, so a failure there never blanks the usage card.
+    assert.match(script, /void loadSetupSwitches\(s, request\);\s*let stats: HistoryStatsView;/);
+    const home = html.slice(html.indexOf('data-panel="home"'), html.indexOf('</section>', html.indexOf('class="card card-wide card-usage"')));
+    assert.ok(home.indexOf('id="setup-key"') < home.indexOf('card-usage') && home.indexOf('card-usage') < home.indexOf('id="recent-list"'));
+  });
+
+  function chipRig(status: Record<string, unknown>, prelude = '') {
+    const writes: string[] = [];
+    const el = (id: string) => ({
+      dataset: {} as Record<string, string>,
+      set textContent(value: string) {
+        writes.push(`${id}=${value}`);
+      },
+      replaceChildren: () => undefined,
+    });
+    const nodes: Record<string, ReturnType<typeof el>> = {};
+    const byId = (id: string) => (nodes[id] ??= el(id));
+    const texts = { status: { ready: 'Pronto', listening: 'Ouvindo', pasted: 'Colado', noKey: 'Falta a chave', hookDown: 'Tecla com problema' } };
+    const render = rendererFunction<() => void>(
+      'renderChip',
+      {
+        texts,
+        currentStatus: status,
+        byId,
+        missingKey: (st: { groqKey: string }) => st.groqKey === 'none' || st.groqKey === 'unreadable',
+        ICONS: { check: {}, alert: {} },
+        iconFrom: () => ({}),
+      },
+      `let pastedUntil = 0; let chipShown = ''; ${prelude}`,
+    );
+    return { render, writes, chip: () => byId('status-chip').dataset.state };
+  }
+
+  it('the chip: hotkey down, listening, no key, pasted for a moment, else ready; a repeated state is not spoken again', () => {
+    const ready = { keyboardHook: true, recording: false, groqKey: 'stored' };
+    let rig = chipRig(ready);
+    rig.render();
+    rig.render();
+    assert.equal(rig.chip(), 'ready');
+    assert.deepEqual(rig.writes, ['status-chip-text=Pronto'], 'the live region changes once');
+    rig = chipRig({ ...ready, keyboardHook: false, recording: true });
+    rig.render();
+    assert.equal(rig.chip(), 'error');
+    rig = chipRig({ ...ready, recording: true }, 'pastedUntil = Date.now() + 60000;');
+    rig.render();
+    assert.equal(rig.chip(), 'listening', 'a new dictation wins over the last "Colado"');
+    rig = chipRig({ ...ready, groqKey: 'unreadable' });
+    rig.render();
+    assert.equal(rig.chip(), 'warning');
+    rig = chipRig(ready, 'pastedUntil = Date.now() + 60000;');
+    rig.render();
+    assert.equal(rig.chip(), 'pasted');
+    assert.match(html, /<p class="status-chip" id="status-chip" role="status" aria-live="polite" data-state="ready">/);
+    assert.equal([...html.matchAll(/class="status-chip"/g)].length, 1, 'one chip, one live region');
+  });
+
+  it('"Colado" only when the entry just saved was pasted; its text is never read', async () => {
+    const run = async (entry: Record<string, unknown> | undefined) => {
+      let rendered = 0;
+      const note = rendererFunction<() => Promise<void>>(
+        'notePasted',
+        {
+          bridge: { history: { list: async () => ({ entries: entry ? [entry] : [] }) } },
+          renderChip: () => void rendered++,
+          window: { setTimeout: () => 0 },
+          PASTED_VISIBLE_MS: 4000,
+        },
+        'let pastedUntil = 0;',
+      );
+      await note();
+      return rendered;
+    };
+    const now = new Date().toISOString();
+    assert.equal(await run({ status: 'inserted', createdAt: now }), 1);
+    assert.equal(await run({ status: 'copied', createdAt: now }), 0);
+    assert.equal(await run({ status: 'failed', createdAt: now }), 0);
+    assert.equal(await run(undefined), 0);
+    const note = /async function notePasted\(\)[\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.doesNotMatch(note, /\.text\b/);
+    assert.match(script, /if \(payload\?\.reason === 'saved'\) void notePasted\(\);/);
+  });
+
+  it('the provider card sits at the foot of the sidebar, after Configurações, and hides in the icon rail', () => {
+    const sidebar = html.slice(html.indexOf('<nav class="sidebar"'), html.indexOf('</nav>', html.indexOf('nav-footer')));
+    assert.ok(sidebar.indexOf('nav-footer') < sidebar.indexOf('class="sidebar-status"'));
+    assert.match(sidebar, /<span class="badge" id="sidebar-status-badge"><\/span>/);
+    const rail = /@container \(max-width: 160px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    assert.match(rail, /\.sidebar-status\s*\{\s*display: none;/);
   });
 });
 

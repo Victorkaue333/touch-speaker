@@ -487,7 +487,7 @@ A pessoa ajusta, em Configurações › Aparência, a cor de destaque, os cantos
 
 ```ts
 // shared/appearance.ts
-type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa';
+type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa' | 'lima' | 'ambar'; // lima e ambar: 14/dez/2026
 type RadiusId = 'retos' | 'padrao' | 'arredondados';
 type FontScale = 100 | 112 | 125;
 type DensityId = 'compacta' | 'confortavel';

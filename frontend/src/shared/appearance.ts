@@ -4,7 +4,7 @@
 // effectivePillMeter (a classic script cannot import); TEST-novo-5 compares the copies, and tokens.test.ts checks
 // the substitution table against the colours of tokens.css (FR-UI-67).
 
-export type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa';
+export type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa' | 'lima' | 'ambar';
 export type RadiusId = 'retos' | 'padrao' | 'arredondados';
 export type FontScale = 100 | 112 | 125;
 export type DensityId = 'compacta' | 'confortavel';
@@ -27,7 +27,8 @@ export interface PillAppearance {
   meter: PillMeterId;
 }
 
-export const ACCENTS: readonly AccentId[] = ['teal', 'azul', 'violeta', 'laranja', 'rosa'];
+// 'lima' (Verde-limão) and 'ambar' (Âmbar): added on 14/dez/2026 at Victor's request.
+export const ACCENTS: readonly AccentId[] = ['teal', 'azul', 'violeta', 'laranja', 'rosa', 'lima', 'ambar'];
 export const RADII: readonly RadiusId[] = ['retos', 'padrao', 'arredondados'];
 export const FONT_SCALES: readonly FontScale[] = [100, 112, 125];
 export const DENSITIES: readonly DensityId[] = ['compacta', 'confortavel'];

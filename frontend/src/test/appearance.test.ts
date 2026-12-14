@@ -30,7 +30,7 @@ const CUSTOM: Appearance = { accent: 'violeta', radius: 'arredondados', fontScal
 describe('shared/appearance.ts guards', () => {
   it('the six closed lists of §9, with the defaults of D2 in them', () => {
     assert.deepEqual([...APPEARANCE_KEYS], ['accent', 'radius', 'fontScale', 'density', 'pillBackground', 'pillMeter']);
-    assert.deepEqual(APPEARANCE_VALUES.accent, ['teal', 'azul', 'violeta', 'laranja', 'rosa']);
+    assert.deepEqual(APPEARANCE_VALUES.accent, ['teal', 'azul', 'violeta', 'laranja', 'rosa', 'lima', 'ambar']);
     assert.deepEqual(APPEARANCE_VALUES.radius, ['retos', 'padrao', 'arredondados']);
     assert.deepEqual(APPEARANCE_VALUES.fontScale, [100, 112, 125]);
     assert.deepEqual(APPEARANCE_VALUES.density, ['compacta', 'confortavel']);

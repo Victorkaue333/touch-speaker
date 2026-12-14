@@ -272,6 +272,25 @@ body {
     justify-content: center;
     padding-inline: 0;
   }
+
+  .sidebar-status {
+    display: none;
+  }
+}
+
+/* The provider card at the foot of the sidebar (14/dez/2026): where the audio goes and whether the key is there. */
+.sidebar-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ts-space-1) var(--ts-space-2);
+  margin-top: var(--ts-space-2);
+  padding: var(--ts-space-2) var(--ts-space-3);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-md);
+  color: var(--ts-text-muted);
+  font-size: var(--ts-font-size-sm);
 }
 
 /* ---- Content ---- */
@@ -281,11 +300,76 @@ body {
    beside (or, when narrow, under) its sub-navigation. The scroll areas span to the window edge, with the padding
    inside them, so the scrollbar sits at the edge and no focus ring is clipped; what they hold keeps 880px at most. */
 .content {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+/* The live state chip (14/dez/2026), on the title row of every section, at the right: a dot for Pronto and Ouvindo,
+   the check for Colado, the warning glyph otherwise — never colour alone. "Colado" is in the accent: there is no
+   success colour of its own (the notice green means a warning here). */
+.status-chip {
+  position: absolute;
+  top: var(--ts-space-5);
+  right: var(--ts-space-6);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ts-space-2);
+  min-height: var(--ts-control-sm);
+  margin: 0;
+  padding: 0 var(--ts-space-3);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-pill);
+  background: var(--ts-bg);
+  color: var(--ts-text-muted);
+  font-size: var(--ts-font-size-sm);
+  font-weight: var(--ts-font-weight-medium);
+  white-space: nowrap;
+}
+
+.status-chip[data-state='ready']::before,
+.status-chip[data-state='listening']::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ts-text-muted);
+  content: '';
+}
+
+.status-chip[data-state='listening'] {
+  color: var(--ts-text);
+}
+
+.status-chip[data-state='listening']::before {
+  background: var(--ts-recording);
+}
+
+.status-chip[data-state='pasted'] {
+  border-color: var(--ts-accent-fill);
+  color: var(--ts-accent);
+}
+
+.status-chip[data-state='warning'] {
+  border-color: var(--ts-notice);
+  color: var(--ts-notice);
+}
+
+.status-chip[data-state='error'] {
+  border-color: var(--ts-error);
+  color: var(--ts-error);
+}
+
+.status-chip-icon {
+  display: inline-flex;
+}
+
+.status-chip-icon:empty {
+  display: none;
 }
 
 .section {
@@ -301,6 +385,14 @@ body {
   flex: none;
   max-width: 880px;
   margin: var(--ts-space-6) var(--ts-space-6) var(--ts-space-4);
+}
+
+/* Início: the line under the greeting, the hotkey in it as a small key cap. */
+.section > .section-subtitle {
+  flex: none;
+  max-width: 880px;
+  margin: calc(-1 * var(--ts-space-2)) var(--ts-space-6) var(--ts-space-4);
+  color: var(--ts-text-muted);
 }
 
 .section-head {
@@ -383,13 +475,7 @@ body {
   border-color: var(--ts-error);
 }
 
-/* Estado and Chave da Groq: the value is the primary line (18px / 600), the card title a muted label above it. */
-.card-label {
-  color: var(--ts-text-muted);
-  font-size: var(--ts-font-size-sm);
-  font-weight: var(--ts-font-weight-medium);
-}
-
+/* The state line of "Pronto para ditar": the value (18px / 600) with its glyph. */
 .state {
   display: flex;
   align-items: flex-start;
@@ -414,42 +500,11 @@ body {
   color: var(--ts-accent);
 }
 
-/* The Chave da Groq row is a button to Configurações, with a chevron; the whole row is the target. */
-.state-link {
-  width: calc(100% + 2 * var(--ts-space-2));
-  margin: calc(-1 * var(--ts-space-2));
-  padding: var(--ts-space-2);
-  border: 0;
-  border-radius: var(--ts-radius-sm);
-  background: transparent;
-  color: var(--ts-text);
-  font: inherit;
-  font-size: var(--ts-font-size-lg);
-  font-weight: var(--ts-font-weight-semibold);
-  line-height: 1.35;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--ts-duration-enter) ease-out;
-}
-
-.state-link:hover {
-  background: var(--ts-hover);
-}
-
-.state-link-chevron {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: var(--ts-space-1) 0 0 auto;
-  color: var(--ts-text-muted);
-  transform: rotate(-90deg);
-}
-
 .card[data-tone='warning'] .state {
   color: var(--ts-notice);
 }
 
-.card[data-tone='warning'] .glyph {
+.card[data-tone='warning'] .glyph:not(.glyph-ok) {
   display: block;
   fill: var(--ts-notice);
 }
@@ -458,7 +513,7 @@ body {
   color: var(--ts-error);
 }
 
-.card[data-tone='error'] .glyph {
+.card[data-tone='error'] .glyph:not(.glyph-ok) {
   display: block;
   fill: var(--ts-error);
 }
@@ -1029,28 +1084,157 @@ select[aria-invalid='true'] {
   text-align: center;
 }
 
-/* ---- Início · "Como ditar", compact, the hotkey highlighted ---- */
-.card-compact {
-  padding: var(--ts-space-4) var(--ts-space-5);
+/* ---- Início · "Pronto para ditar" (14/dez/2026): the mic in the accent, the state as the title, the hotkey as a key
+   cap on the right, then the "Como ditar" lines. ---- */
+.hero {
+  gap: var(--ts-space-4);
 }
 
-.howto-compact {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+.hero-head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ts-space-3) var(--ts-space-6);
+  gap: var(--ts-space-3) var(--ts-space-4);
 }
 
-.howto-key {
+.hero-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ts-control-lg);
+  height: var(--ts-control-lg);
+  border-radius: 50%;
+  background: var(--ts-hover);
+  color: var(--ts-accent);
+}
+
+.hero-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.hero-heading {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: var(--ts-space-1);
+  min-width: 0;
+}
+
+.hero-key {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--ts-space-1);
 }
 
-.howto-compact .howto {
+.hero .howto {
   color: var(--ts-text-muted);
   font-size: var(--ts-font-size-sm);
+}
+
+/* ---- Início · Configuração: four status cards, 2 × 2, each a button to its place in Configurações ---- */
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-2);
+}
+
+.setup .group-label {
+  margin: 0;
+}
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ts-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-card {
+  display: flex;
+  align-items: center;
+  gap: var(--ts-space-3);
+  width: 100%;
+  height: 100%;
+  padding: var(--ts-space-4);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-md);
+  background: var(--ts-card);
+  color: var(--ts-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ts-duration-enter) ease-out;
+}
+
+.setup-card:hover {
+  background: var(--ts-hover);
+}
+
+.setup-icon,
+.setup-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ts-text-muted);
+}
+
+.setup-chevron {
+  transform: rotate(-90deg);
+}
+
+.setup-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--ts-space-1);
+  min-width: 0;
+}
+
+.setup-title {
+  font-size: var(--ts-font-size-sm);
+  font-weight: var(--ts-font-weight-semibold);
+}
+
+.setup-note {
+  color: var(--ts-text-muted);
+  font-size: var(--ts-font-size-sm);
+}
+
+/* A state badge (cards of Configuração, the sidebar card): outline, its word always written — never colour alone. */
+.badge {
+  flex: none;
+  padding: 1px var(--ts-space-2);
+  border: 1px solid var(--ts-border-strong);
+  border-radius: var(--ts-radius-pill);
+  color: var(--ts-text-muted);
+  font-size: var(--ts-font-size-xs);
+  font-weight: var(--ts-font-weight-medium);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge:empty {
+  display: none;
+}
+
+.badge[data-tone='ok'] {
+  border-color: var(--ts-accent-fill);
+  color: var(--ts-accent);
+}
+
+.badge[data-tone='warning'] {
+  border-color: var(--ts-notice);
+  color: var(--ts-notice);
+}
+
+.badge[data-tone='error'] {
+  border-color: var(--ts-error);
+  color: var(--ts-error);
 }
 
 /* A key cap: the text colour on the page background, a strong edge and a deeper bottom edge. */
@@ -1070,6 +1254,15 @@ select[aria-invalid='true'] {
   font-weight: var(--ts-font-weight-semibold);
   line-height: 1.2;
   white-space: nowrap;
+}
+
+/* The key cap inside a sentence (the line under the greeting). */
+.kbd-inline {
+  min-height: 0;
+  margin: 0 var(--ts-space-1);
+  padding: 0 var(--ts-space-2);
+  border-bottom-width: 2px;
+  font-size: var(--ts-font-size-sm);
 }
 
 /* ---- Início · Seu uso ---- */
@@ -1271,6 +1464,89 @@ select[aria-invalid='true'] {
   font-weight: var(--ts-font-weight-semibold);
 }
 
+/* ---- Histórico · master-detail (14/dez/2026): main-window.ts sets data-split on the section when the window is
+   900px wide or more and there are entries. Then the body stops scrolling and its two columns scroll each on their
+   own, the list on the left and the chosen dictation on the right; narrower, both wrappers vanish from the layout
+   (display: contents) and the list is the one of before. ---- */
+.history-split,
+.history-master {
+  display: contents;
+}
+
+.history-master > * {
+  flex-shrink: 0;
+}
+
+.section[data-split] .section-body {
+  overflow: hidden;
+}
+
+.section[data-split] .history-split {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--ts-space-4);
+  min-height: 0;
+}
+
+/* Each column keeps 4px of room inside its scroll edge for the focus rings. */
+.section[data-split] .history-master {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-4);
+  min-height: 0;
+  padding: var(--ts-space-1);
+  overflow-y: auto;
+}
+
+.history-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-2);
+  min-height: 0;
+  padding: var(--ts-space-1);
+  overflow-y: auto;
+}
+
+/* A row of the list: time, duration, notice and two lines of the text; the chosen one has the accent edge, and its
+   dictation shows beside it. */
+.entry-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-1);
+  width: 100%;
+  padding: var(--ts-space-3) var(--ts-space-4);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-md);
+  background: var(--ts-card);
+  color: var(--ts-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--ts-duration-enter) ease-out,
+    border-color var(--ts-duration-enter) ease-out;
+}
+
+.entry-pick:hover {
+  background: var(--ts-hover);
+}
+
+.entry-pick[aria-current='true'] {
+  border-color: var(--ts-accent-fill);
+  box-shadow: inset 0 0 0 1px var(--ts-accent-fill);
+}
+
+.entry-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 /* ---- Configurações in sub-pages (spec aparencia-personalizavel FR-UI-57…62; docs/DESIGN.md §6.5) ----
    The sub-navigation on the left, one sub-page beside it; each group label sits above its card, and the rows of a
    card are split by the subtle border. Only the layout pattern was taken as reference (C7). */
@@ -1468,6 +1744,14 @@ select[aria-invalid='true'] {
     padding-inline: var(--ts-space-5);
   }
 
+  .section > .section-subtitle {
+    margin-inline: var(--ts-space-5);
+  }
+
+  .status-chip {
+    right: var(--ts-space-5);
+  }
+
   .field {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1508,10 +1792,6 @@ select[aria-invalid='true'] {
 
   .subnav-item {
     width: auto;
-  }
-
-  .howto-compact {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

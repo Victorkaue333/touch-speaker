@@ -384,6 +384,8 @@ describe('contrast pairs of §9.4 B (FR-DS-17)', () => {
     { fg: '--ts-text-muted', bg: '--ts-hover', min: TEXT_MIN_CONTRAST },
     { fg: '--ts-accent', bg: '--ts-hover', min: TEXT_MIN_CONTRAST },
     { fg: '--ts-error', bg: '--ts-hover', min: TEXT_MIN_CONTRAST },
+    // 14/dez/2026: the warning badge of a hovered "Configuração" card and the paste notice of a hovered Histórico row.
+    { fg: '--ts-notice', bg: '--ts-hover', min: TEXT_MIN_CONTRAST },
     // The main window's destructive button: its text on the error fill (docs/DESIGN.md §6.5).
     { fg: '--ts-on-accent', bg: '--ts-error', min: TEXT_MIN_CONTRAST },
     // The pill: text, timer, hint, error and notice are text; dot, bars and dots are graphics.

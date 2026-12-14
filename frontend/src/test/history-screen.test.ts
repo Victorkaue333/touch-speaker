@@ -236,3 +236,57 @@ describe('section change moves the focus to the section title (WCAG 2.4.3), neve
     assert.match(script, /showSection\(first, false\);/);
   });
 });
+
+// Master-detail Histórico (Victor, 14/dez/2026; docs/DESIGN.md §6.5): list and chosen dictation side by side when the
+// window is at least 900px wide and there are entries; the layout of before otherwise.
+describe('Histórico in master-detail when the window is wide', () => {
+  const css = readFileSync(path.join(DIR, 'main-window.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('the split needs the width and entries; narrow, both wrappers vanish and the list is the one of before', () => {
+    assert.match(script, /const historySplitQuery = window\.matchMedia\('\(min-width: 900px\)'\);/);
+    assert.match(script, /const split = historySplitQuery\.matches && historyEntries\.length > 0;/);
+    assert.match(script, /currentList\.append\(split \? pickItem\(entry\) : entryItem\(s, entry, false\)\);/);
+    assert.match(css, /\.history-split,\s*\.history-master\s*\{\s*display: contents;/);
+    assert.match(css, /\.section\[data-split\] \.section-body\s*\{\s*overflow: hidden;/);
+    assert.match(css, /\.section\[data-split\] \.history-split\s*\{[^}]*display: grid;/);
+    assert.match(css, /\.section\[data-split\] \.history-master\s*\{[^}]*overflow-y: auto;/);
+    assert.match(css, /\.history-detail\s*\{[^}]*overflow-y: auto;/);
+    // Both columns are scroll areas a new section starts at the top of.
+    assert.match(script, /querySelectorAll<HTMLElement>\('\.section-body, \.subpage, \.history-master, \.history-detail'\)/);
+    const body = html.slice(html.indexOf('<div class="section-body">', html.indexOf('data-panel="history"')));
+    assert.ok(body.indexOf('id="history-list"') < body.indexOf('id="history-detail"'));
+    assert.match(html, /<section class="history-detail" id="history-detail" aria-labelledby="history-detail-day" hidden>/);
+  });
+
+  it('a row is a button with the entry id, so the focus after a delete lands on the row in its place', () => {
+    const pick = /function pickItem\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.match(pick, /pick\.type = 'button';/);
+    assert.match(pick, /pick\.dataset\.entryId = entry\.id;/);
+    assert.match(pick, /pick\.setAttribute\('aria-current', 'true'\)/);
+    assert.match(pick, /pick\.addEventListener\('click', \(\) => selectEntry\(entry\.id\)\);/);
+    // One tab stop in the list: Tab goes from the chosen row straight to the detail's Copiar.
+    assert.match(pick, /pick\.tabIndex = entry\.id === selectedEntryId \? 0 : -1;/);
+    assert.match(script, /pick\.tabIndex = pick\.dataset\.entryId === id \? 0 : -1;/);
+  });
+
+  it('the choice passes to the entry in the place of one gone, the same rule as the focus; a new search starts on the first', () => {
+    assert.match(script, /selectedEntryId = focusTargetAfterDelete\(drawnEntryIds, selectedEntryId \?\? '', ids\);/);
+    const target = rendererFunction<(before: string[], gone: string, after: string[]) => string | null>('focusTargetAfterDelete');
+    assert.equal(target(['a', 'b', 'c'], 'b', ['a', 'c']), 'c');
+    assert.equal(target(['a', 'b'], 'b', ['x', 'y']), 'x');
+    assert.equal(target([], '', ['a']), 'a');
+  });
+
+  it('the detail shows the chosen entry with Copiar and Apagar (asking first); choosing another closes that confirmation', () => {
+    const detail = /function renderHistoryDetail\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.match(detail, /replaceChildren\(\.\.\.\(entry \? \[entryItem\(s, entry, false\)\] : \[\]\)\)/);
+    assert.match(detail, /detail\.hidden = !entry;/);
+    const select = /function selectEntry\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.match(select, /cancelEntryDelete = null;/);
+  });
+
+  it('Up and Down move the focus and the choice along the rows', () => {
+    assert.match(script, /if \(event\.key !== 'ArrowDown' && event\.key !== 'ArrowUp'\) return;/);
+    assert.match(script, /next\.focus\(\);\s*selectEntry\(next\.dataset\.entryId\);/);
+  });
+});

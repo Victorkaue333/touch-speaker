@@ -146,7 +146,7 @@ Aparência da janela principal (cor de destaque, cantos, tamanho do texto, densi
 | Campo | Tipo | Default | Valores aceitos |
 | --- | --- | --- | --- |
 | `appearance` | objeto | as seis subchaves abaixo, nos defaults (a janela e a pílula de hoje) | objeto com as seis subchaves |
-| `appearance.accent` | string | `"teal"` | `teal`, `azul`, `violeta`, `laranja`, `rosa` — cor de destaque da janela principal |
+| `appearance.accent` | string | `"teal"` | `teal`, `azul`, `violeta`, `laranja`, `rosa`, `lima`, `ambar` (os dois últimos desde 14/dez/2026) — cor de destaque da janela principal |
 | `appearance.radius` | string | `"padrao"` | `retos`, `padrao`, `arredondados` — cantos da janela principal |
 | `appearance.fontScale` | inteiro (percentual) | `100` | `100`, `112`, `125` — tamanho do texto da janela principal |
 | `appearance.density` | string | `"confortavel"` | `compacta`, `confortavel` — densidade da janela principal |

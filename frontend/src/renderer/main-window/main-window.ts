@@ -53,8 +53,11 @@ const navButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.nav
 const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-panel]'));
 const subnavButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.subnav-item[data-subpage]'));
 const subpagePanels = Array.from(document.querySelectorAll<HTMLElement>('[data-subpage-panel]'));
-/** The scroll areas: the body of each section and each sub-page of Configurações (their headers never scroll). */
-const scrollAreas = Array.from(document.querySelectorAll<HTMLElement>('.section-body, .subpage'));
+/**
+ * The scroll areas: the body of each section, each sub-page of Configurações and, in the master-detail Histórico,
+ * its two columns (their headers never scroll).
+ */
+const scrollAreas = Array.from(document.querySelectorAll<HTMLElement>('.section-body, .subpage, .history-master, .history-detail'));
 const keyInput = byId<HTMLInputElement>('key-input');
 const keySave = byId<HTMLButtonElement>('key-save');
 const keyRemove = byId<HTMLButtonElement>('key-remove');
@@ -237,13 +240,43 @@ for (const button of subnavButtons) {
   });
 }
 
-// ---- Início (FR-UI-11…14) -------------------------------------------------------------------------
+// ---- Início (FR-UI-11…14; redrawn on 14/dez/2026, docs/DESIGN.md §6.5) -----------------------------
+
+function missingKey(status: AppStatus): boolean {
+  return status.groqKey === 'none' || status.groqKey === 'unreadable';
+}
+
+/** Bom dia from 5:00, Boa tarde from 12:00, Boa noite from 18:00 — the local hour. */
+function greetingFor(home: HomeHistoryStrings, hour: number): string {
+  if (hour >= 5 && hour < 12) return home.greetingMorning;
+  if (hour >= 12 && hour < 18) return home.greetingAfternoon;
+  return home.greetingEvening;
+}
+
+/** The title of Início greets by the hour; the line under it says how to dictate, the hotkey as a key cap. */
+function renderGreeting(s: MainWindowStrings, keyName: string): void {
+  byId('home-title').textContent = greetingFor(s.home, new Date().getHours());
+  const [before = '', after = ''] = s.home.subtitle.split('{tecla}');
+  byId('home-subtitle').replaceChildren(before, element('kbd', 'kbd kbd-inline', keyName), after);
+}
+
+type SetupCard = 'key' | 'history' | 'voice' | 'caption';
+
+/** One status card of "Configuração": the note under its title and the badge, the tone on the badge. */
+function renderSetupCard(name: SetupCard, tone: Tone, note: string, badge: string): void {
+  byId(`setup-${name}-note`).textContent = note;
+  const pill = byId(`setup-${name}-badge`);
+  pill.textContent = badge;
+  setTone(pill, tone);
+}
 
 function renderStatus(): void {
   const s = texts;
   const status = currentStatus;
   if (!s || !status) return;
-  byId('home-hotkey').textContent = s.hotkeyNames[status.hotkey];
+  const keyName = s.hotkeyNames[status.hotkey];
+  byId('home-hotkey').textContent = keyName;
+  renderGreeting(s, keyName);
   byId('home-howto').replaceChildren(
     ...status.howTo.map((line) => {
       const item = document.createElement('li');
@@ -252,7 +285,7 @@ function renderStatus(): void {
     }),
   );
 
-  const noKey = status.groqKey === 'none' || status.groqKey === 'unreadable';
+  const noKey = missingKey(status);
   const stateCard = byId('home-state-card');
   if (!status.keyboardHook) {
     setTone(stateCard, 'error');
@@ -265,13 +298,17 @@ function renderStatus(): void {
     byId('home-state').textContent = s.stateNoKey;
   } else {
     setTone(stateCard, 'ok');
-    byId('home-state').textContent = s.stateReady;
+    byId('home-state').textContent = s.home.heroReady;
   }
   byId('home-mic').textContent = status.microphone === 'custom' ? s.micCustom : s.micDefault;
-
-  setTone(byId('home-key-card'), noKey ? 'warning' : 'ok');
-  byId('home-key').textContent = keyText(s, status.groqKey);
   byId('home-configure').hidden = !noKey;
+
+  // Configuração · Chave da Groq (the four key states stay as its note) and the provider card of the sidebar.
+  renderSetupCard('key', noKey ? 'warning' : 'ok', keyText(s, status.groqKey), noKey ? s.status.keyMissing : s.status.keyReady);
+  const provider = byId('sidebar-status-badge');
+  provider.textContent = noKey ? s.status.noKey : s.status.ready;
+  setTone(provider, noKey ? 'warning' : 'ok');
+  renderChip();
 
   // Configurações · chave
   byId('settings-key-state').textContent = keyText(s, status.groqKey);
@@ -280,20 +317,74 @@ function renderStatus(): void {
   if (!canRemove) cancelRemove();
 }
 
-// "Configurar chave" and the Chave da Groq row both open Configurações › Geral on the key field (FR-UI-59).
+// ---- Status chip (14/dez/2026): the live state at the top right of every section ---------------------
+// Only what the window already receives: app:status (hotkey, recording, key) and history:changed for "Colado". There
+// is no "Transcrevendo" nor dictation error here: the window does not get them (they live in the session).
+
+const PASTED_VISIBLE_MS = 4000;
+let pastedUntil = 0;
+let chipShown = '';
+
+function renderChip(): void {
+  const s = texts;
+  const status = currentStatus;
+  if (!s || !status) return;
+  if (status.recording) pastedUntil = 0; // a new dictation: the last "Colado" no longer applies
+  let state: 'ready' | 'listening' | 'pasted' | 'warning' | 'error' = 'ready';
+  let text = s.status.ready;
+  if (!status.keyboardHook) [state, text] = ['error', s.status.hookDown];
+  else if (status.recording) [state, text] = ['listening', s.status.listening];
+  else if (missingKey(status)) [state, text] = ['warning', s.status.noKey];
+  else if (Date.now() < pastedUntil) [state, text] = ['pasted', s.status.pasted];
+  // Each app:status redraws Início; the live region only changes (and speaks) when the state does.
+  if (`${state} ${text}` === chipShown) return;
+  chipShown = `${state} ${text}`;
+  byId('status-chip').dataset.state = state;
+  const icon = state === 'pasted' ? ICONS.check : state === 'warning' || state === 'error' ? ICONS.alert : null;
+  byId('status-chip-icon').replaceChildren(...(icon ? [iconFrom(icon)] : []));
+  byId('status-chip-text').textContent = text;
+}
+
+/**
+ * history:changed "saved" comes right after a dictation ends: the newest entry's status (never its text) says whether
+ * it was pasted.
+ */
+async function notePasted(): Promise<void> {
+  try {
+    const [newest] = (await bridge.history.list({ limit: 1 })).entries;
+    if (newest?.status !== 'inserted') return;
+  } catch {
+    return;
+  }
+  pastedUntil = Date.now() + PASTED_VISIBLE_MS;
+  renderChip();
+  window.setTimeout(renderChip, PASTED_VISIBLE_MS);
+}
+
+// "Configurar chave" and the Chave da Groq card both open Configurações › Geral on the key field (FR-UI-59).
 function openKeySettings(): void {
   showSection('settings', false);
   keyInput.focus();
 }
 
-// "Abrir Configurações" of Histórico and of "Ditados recentes": the Histórico sub-page (FR-UI-60).
+// "Abrir Configurações" of Histórico and of "Ditados recentes", and the Histórico card: the Histórico sub-page (FR-UI-60).
 function openRetentionSettings(): void {
   showSection('settings');
   showSubpage('history');
 }
 
+/** The Pontuação and Legenda cards: Configurações › Ditado, on their switch. */
+function openDictationSettings(field: HTMLInputElement): void {
+  showSection('settings', false);
+  showSubpage('dictation');
+  field.focus();
+}
+
 byId('home-configure').addEventListener('click', openKeySettings);
-byId('home-key-link').addEventListener('click', openKeySettings);
+byId('setup-key').addEventListener('click', openKeySettings);
+byId('setup-history').addEventListener('click', openRetentionSettings);
+byId('setup-voice').addEventListener('click', () => openDictationSettings(voiceCommandsInput));
+byId('setup-caption').addEventListener('click', () => openDictationSettings(liveCaptionInput));
 
 // ---- Configurações · chave da Groq (FR-UI-18…22) ---------------------------------------------------
 
@@ -574,12 +665,8 @@ function entryItem(s: MainWindowStrings, entry: HistoryEntry, compact: boolean):
   if (compact) meta.append(element('span', undefined, entry.dayLabel));
   meta.append(element('span', undefined, entry.timeLabel));
   if (!compact) meta.append(element('span', undefined, entry.durationLabel));
-  if (entry.statusLabel) {
-    const notice = element('span', 'entry-status');
-    notice.dataset.status = entry.status;
-    notice.append(iconFrom(ICONS.alert), element('span', undefined, entry.statusLabel));
-    meta.append(notice);
-  }
+  const notice = statusNotice(entry);
+  if (notice) meta.append(notice);
 
   const actions = element('div', 'entry-actions');
   const copy = element('button', 'button button-ghost button-sm');
@@ -592,6 +679,15 @@ function entryItem(s: MainWindowStrings, entry: HistoryEntry, compact: boolean):
   head.append(meta, actions);
   item.append(head, element('p', 'entry-text', entry.text));
   return item;
+}
+
+/** "Não colado…" or "A colagem falhou" with the warning glyph; null for a pasted entry. */
+function statusNotice(entry: HistoryEntry): HTMLSpanElement | null {
+  if (!entry.statusLabel) return null;
+  const notice = element('span', 'entry-status');
+  notice.dataset.status = entry.status;
+  notice.append(iconFrom(ICONS.alert), element('span', undefined, entry.statusLabel));
+  return notice;
 }
 
 /** Undoes the open "Apagar" confirmation of an entry (one at a time), putting the focus back on its "Apagar". */
@@ -802,7 +898,6 @@ function renderHistory(s: MainWindowStrings, result: HistoryListResult): void {
   cancelEntryDelete = null; // a redrawn list has no confirmation open
   const toolbar = byId('history-toolbar');
   const openSettings = byId('history-open-settings');
-  const list = byId('history-list');
   let stateText: string | null = null;
   if (result.status === 'unavailable') stateText = s.history.unavailable;
   else if (result.status === 'disabled') stateText = s.history.disabled;
@@ -815,11 +910,96 @@ function renderHistory(s: MainWindowStrings, result: HistoryListResult): void {
   openSettings.hidden = result.status !== 'disabled';
   historyMore.hidden = result.status !== 'ok' || result.nextCursor === null;
   byId('history-retention').textContent = result.status === 'ok' ? result.retentionLabel : '';
-  list.replaceChildren(...dayGroups(s, historyEntries));
+  renderHistoryList(s);
 }
 
-/** Entries grouped by local day, newest first, each group with its ready label (FR-HIST-09). */
-function dayGroups(s: MainWindowStrings, entries: HistoryEntry[]): HTMLElement[] {
+// ---- Histórico · master-detail (14/dez/2026, docs/DESIGN.md §6.5) -------------------------------------
+// A window at least 900px wide with entries on screen shows the list on the left — each row a button with the time,
+// duration, notice and the start of the text — and the chosen dictation whole on the right, with Copiar and Apagar.
+// Narrower, the list is the one of before. Up and Down move between the rows.
+
+const historySplitQuery = window.matchMedia('(min-width: 900px)');
+/** The chosen entry of the master-detail list, and the ids drawn last (to find the one in the place of one gone). */
+let selectedEntryId: string | null = null;
+let drawnEntryIds: string[] = [];
+
+function renderHistoryList(s: MainWindowStrings): void {
+  const split = historySplitQuery.matches && historyEntries.length > 0;
+  panels.find((panel) => panel.dataset.panel === 'history')?.toggleAttribute('data-split', split);
+  const ids = historyEntries.map((entry) => entry.id);
+  // The choice stays; one gone (deleted, expired, out of a new search) passes to the entry now in its place, as the
+  // focus does after a delete (the same function), else to the first.
+  if (selectedEntryId === null || !ids.includes(selectedEntryId)) selectedEntryId = focusTargetAfterDelete(drawnEntryIds, selectedEntryId ?? '', ids);
+  drawnEntryIds = ids;
+  byId('history-list').replaceChildren(...dayGroups(s, historyEntries, split));
+  renderHistoryDetail(s, split);
+}
+
+/** The chosen dictation whole, under its day, with the actions of an entry (deleteControls asks first). */
+function renderHistoryDetail(s: MainWindowStrings, split: boolean): void {
+  const detail = byId('history-detail');
+  const entry = split ? historyEntries.find((e) => e.id === selectedEntryId) : undefined;
+  if (detail.dataset.entryId !== entry?.id) detail.scrollTop = 0;
+  if (entry) detail.dataset.entryId = entry.id;
+  else delete detail.dataset.entryId;
+  detail.hidden = !entry;
+  byId('history-detail-day').textContent = entry?.dayLabel ?? '';
+  byId('history-detail-entry').replaceChildren(...(entry ? [entryItem(s, entry, false)] : []));
+}
+
+/** A row of the master list; choosing it shows the dictation beside it. */
+function pickItem(entry: HistoryEntry): HTMLLIElement {
+  const item = element('li');
+  const pick = element('button', 'entry-pick');
+  pick.type = 'button';
+  pick.dataset.entryId = entry.id; // focusAfterDelete finds the row by it
+  // One tab stop for the whole list (the chosen row), so Tab reaches the detail's Copiar and Apagar next; ↑/↓ move.
+  pick.tabIndex = entry.id === selectedEntryId ? 0 : -1;
+  if (entry.id === selectedEntryId) pick.setAttribute('aria-current', 'true');
+  const meta = element('span', 'entry-meta');
+  meta.append(element('span', undefined, entry.timeLabel), element('span', undefined, entry.durationLabel));
+  const notice = statusNotice(entry);
+  if (notice) meta.append(notice);
+  pick.append(meta, element('span', 'entry-preview', entry.text));
+  pick.addEventListener('click', () => selectEntry(entry.id));
+  item.append(pick);
+  return item;
+}
+
+function selectEntry(id: string): void {
+  const s = texts;
+  if (!s || id === selectedEntryId) return;
+  selectedEntryId = id;
+  cancelEntryDelete = null; // the confirmation open in the detail goes with it
+  for (const pick of byId('history-list').querySelectorAll<HTMLButtonElement>('.entry-pick')) {
+    pick.tabIndex = pick.dataset.entryId === id ? 0 : -1;
+    if (pick.dataset.entryId === id) pick.setAttribute('aria-current', 'true');
+    else pick.removeAttribute('aria-current');
+  }
+  renderHistoryDetail(s, true);
+}
+
+// Up and Down move the focus, and the choice, to the row above or below, across the day groups.
+byId('history-list').addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const picks = Array.from(byId('history-list').querySelectorAll<HTMLButtonElement>('.entry-pick'));
+  const at = picks.findIndex((pick) => pick === document.activeElement);
+  const next = at < 0 ? undefined : picks[at + (event.key === 'ArrowDown' ? 1 : -1)];
+  if (!next?.dataset.entryId) return;
+  event.preventDefault();
+  next.focus();
+  selectEntry(next.dataset.entryId);
+});
+
+// Crossing the width redraws the list in the other layout, from the entries already on screen (no new request).
+historySplitQuery.addEventListener('change', () => {
+  if (!texts) return;
+  cancelEntryDelete = null;
+  renderHistoryList(texts);
+});
+
+/** Entries grouped by local day, newest first, each group with its ready label (FR-HIST-09); rows of the master list when `split`. */
+function dayGroups(s: MainWindowStrings, entries: HistoryEntry[], split: boolean): HTMLElement[] {
   const groups: HTMLElement[] = [];
   let currentKey = '';
   let currentList: HTMLUListElement | null = null;
@@ -834,7 +1014,7 @@ function dayGroups(s: MainWindowStrings, entries: HistoryEntry[]): HTMLElement[]
       group.append(title, currentList);
       groups.push(group);
     }
-    currentList.append(entryItem(s, entry, false));
+    currentList.append(split ? pickItem(entry) : entryItem(s, entry, false));
   }
   return groups;
 }
@@ -900,6 +1080,9 @@ async function loadHome(): Promise<void> {
   const s = texts;
   if (!s) return;
   const request = ++homeRequest;
+  if (currentStatus) renderGreeting(s, s.hotkeyNames[currentStatus.hotkey]);
+  // Apart from the cards below, so a failed settings:get never blanks Seu uso.
+  void loadSetupSwitches(s, request);
   let stats: HistoryStatsView;
   let recent: HistoryListResult;
   try {
@@ -909,7 +1092,34 @@ async function loadHome(): Promise<void> {
   }
   if (request !== homeRequest) return;
   renderUsage(s, stats);
+  renderSetupHistory(s, stats);
   renderRecent(s, recent);
+}
+
+/** Configuração · Histórico: on (with the retention), off, or unavailable. */
+function renderSetupHistory(s: MainWindowStrings, stats: HistoryStatsView): void {
+  if (stats.status === 'ok') renderSetupCard('history', 'ok', stats.retentionLabel, s.status.historyOn);
+  else if (stats.status === 'disabled') renderSetupCard('history', 'normal', stats.retentionLabel, s.status.historyOff);
+  else renderSetupCard('history', 'warning', s.history.unavailable, s.status.unavailable);
+}
+
+/**
+ * Configuração · Pontuação por voz and Legenda ao vivo: the values saved in config.json (settings:get). They apply
+ * after a restart (FR-UI-31): while one is pending, the note says so instead.
+ */
+async function loadSetupSwitches(s: MainWindowStrings, request: number): Promise<void> {
+  let view: SettingsView;
+  try {
+    view = await bridge.getSettings();
+  } catch {
+    return;
+  }
+  if (request !== homeRequest) return;
+  const note = (text: string) => (view.restartPending ? s.settingsRestartPending : text);
+  const voice = view.values.voiceCommands;
+  renderSetupCard('voice', voice ? 'ok' : 'normal', note(s.home.voiceCommandsNote), voice ? s.status.featureOn : s.status.featureOff);
+  const caption = view.values.liveCaption;
+  renderSetupCard('caption', caption ? 'ok' : 'normal', note(s.home.liveCaptionNote), caption ? s.status.featureOn : s.status.optional);
 }
 
 function renderUsage(s: MainWindowStrings, stats: HistoryStatsView): void {
@@ -1243,7 +1453,7 @@ darkQuery.addEventListener('change', () => {
 
 /** Mirrors the lists of src/shared/appearance.ts (TEST-novo-5). */
 const APPEARANCE_LISTS: { readonly [K in keyof Appearance]: readonly Appearance[K][] } = {
-  accent: ['teal', 'azul', 'violeta', 'laranja', 'rosa'],
+  accent: ['teal', 'azul', 'violeta', 'laranja', 'rosa', 'lima', 'ambar'],
   radius: ['retos', 'padrao', 'arredondados'],
   fontScale: [100, 112, 125],
   density: ['compacta', 'confortavel'],
@@ -1396,7 +1606,10 @@ async function init(): Promise<void> {
     currentStatus = next;
     renderStatus();
   });
-  bridge.history.onChanged(() => reloadVisible());
+  bridge.history.onChanged((payload) => {
+    if (payload?.reason === 'saved') void notePasted();
+    reloadVisible();
+  });
   texts = await bridge.getStrings();
   applyTexts(texts);
   fillAppearanceOptions(texts);

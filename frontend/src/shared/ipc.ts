@@ -323,6 +323,7 @@ export interface MainWindowStrings {
   history: HistoryStrings;
   retention: RetentionStrings;
   home: HomeHistoryStrings;
+  status: WindowStatusStrings;
   theme: ThemeStrings;
   settingsPages: SettingsPagesStrings;
   appearance: AppearanceStrings;
@@ -422,6 +423,34 @@ export interface HomeHistoryStrings {
   spoken: string;
   wordsPerMinute: string;
   off: string;
+  /** Início redrawn (14/dez/2026): greeting by the hour, the hero card and "Configuração". */
+  greetingMorning: string;
+  greetingAfternoon: string;
+  greetingEvening: string;
+  /** "{tecla}" is replaced by the hotkey, drawn as a key cap. */
+  subtitle: string;
+  heroReady: string;
+  setupTitle: string;
+  voiceCommandsNote: string;
+  liveCaptionNote: string;
+}
+
+/** The live state of the main window (14/dez/2026): the header chip, the badges of the cards, the sidebar card. */
+export interface WindowStatusStrings {
+  ready: string;
+  listening: string;
+  pasted: string;
+  noKey: string;
+  hookDown: string;
+  keyReady: string;
+  keyMissing: string;
+  historyOn: string;
+  historyOff: string;
+  unavailable: string;
+  featureOn: string;
+  featureOff: string;
+  optional: string;
+  provider: string;
 }
 
 // ---- History (spec historico §10) -------------------------------------------------------------------

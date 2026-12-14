@@ -213,6 +213,33 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       spoken: 'Tempo falando',
       wordsPerMinute: 'Palavras/min',
       off: 'O histórico está desligado — os ditados recentes e os números aparecem quando ele estiver ligado em Configurações',
+      // Início redesenhado (14/dez/2026, docs/DESIGN.md §6.5): saudação pela hora, card "Pronto para ditar" e "Configuração".
+      greetingMorning: 'Bom dia',
+      greetingAfternoon: 'Boa tarde',
+      greetingEvening: 'Boa noite',
+      // {tecla} vira a tecla de ditado, desenhada como tecla.
+      subtitle: 'Segure {tecla}, fale e solte: o texto aparece onde estiver o cursor.',
+      heroReady: 'Pronto para ditar',
+      setupTitle: 'Configuração',
+      voiceCommandsNote: 'Vírgula, ponto final e nova linha ditados',
+      liveCaptionNote: 'A pílula mostra o que você fala, enquanto fala',
+    },
+    // Estado ao vivo da janela (14/dez/2026): o selo no canto do cabeçalho, os selos dos cards e o card da barra lateral.
+    status: {
+      ready: 'Pronto',
+      listening: 'Ouvindo',
+      pasted: 'Colado',
+      noKey: 'Falta a chave',
+      hookDown: 'Tecla com problema',
+      keyReady: 'Pronta',
+      keyMissing: 'Falta',
+      historyOn: 'Ligado',
+      historyOff: 'Desligado',
+      unavailable: 'Indisponível',
+      featureOn: 'Ligada',
+      featureOff: 'Desligada',
+      optional: 'Opcional',
+      provider: 'Groq · nuvem',
     },
     // Tema claro / escuro (janela-principal FR-UI-39…42; decisão do Victor de 18/out/2026).
     theme: {
@@ -245,7 +272,8 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       pillMeter: 'Cor do áudio',
       meterWhite: 'Sobre este fundo, o áudio fica branco.',
       writeFailed: 'Não foi possível salvar a aparência',
-      accents: { teal: 'Teal', azul: 'Azul', violeta: 'Violeta', laranja: 'Laranja', rosa: 'Rosa' },
+      // Verde-limão e Âmbar: acréscimo de 14/dez/2026, pedido do Victor.
+      accents: { teal: 'Teal', azul: 'Azul', violeta: 'Violeta', laranja: 'Laranja', rosa: 'Rosa', lima: 'Verde-limão', ambar: 'Âmbar' },
       radii: { retos: 'Retos', padrao: 'Padrão', arredondados: 'Arredondados' },
       fontScales: { 100: '100%', 112: '112%', 125: '125%' },
       densities: { compacta: 'Compacta', confortavel: 'Confortável' },

@@ -603,6 +603,15 @@ conferida contra os valores de referência do `tokens.test.ts`: `#222222` sobre 
 | `laranja` | | escuro | `#ffae5c` | `#f08c28` | `#f08c28` | 5,08 | 6,43 | 4,00 |
 | `rosa` | Rosa | claro | `#c2185b` | `#c2185b` | `#c2185b` | 5,34 | 5,87 | 5,87 |
 | `rosa` | | escuro | `#ff9dca` | `#f06aa6` | `#f06aa6` | 4,84 | 5,54 | 3,45 |
+| `lima` | Verde-limão | claro | `#4f7a0a` | `#4f7a0a` | `#4f7a0a` | 4,64 | 5,10 | 5,10 |
+| `lima` | | escuro | `#b9e46c` | `#8fc93a` | `#8fc93a` | 6,37 | 8,02 | 4,99 |
+| `ambar` | Âmbar | claro | `#8a5a00` | `#8a5a00` | `#8a5a00` | 5,39 | 5,93 | 5,93 |
+| `ambar` | | escuro | `#f5cc6a` | `#e0a526` | `#e0a526` | 6,08 | 7,26 | 4,52 |
+
+> **Acréscimo de 14/dez/2026, pedido do Victor:** Verde-limão (`lima`) e Âmbar (`ambar`) entram na lista (agora sete
+> presets), pelo mesmo método e com os mesmos pares — o TEST-novo-4 cobre os dois, porque percorre `ACCENTS`. O
+> Verde-limão fica perto do verde de aviso (`--ts-notice`) e o Âmbar perto do Laranja, como o RISK-novo-4: nenhum estado
+> depende só da cor (glifo e texto sempre juntos).
 
 Teal é o acento de hoje (D12 da `design-system`), sem mudança. As margens mais curtas são o texto sobre o `--ts-hover`
 no escuro (4,69 a 4,84) e o foco sobre o card no escuro (3,36 a 4,00). O Laranja fica perto do erro — RISK-novo-4.
@@ -683,7 +692,7 @@ reiniciar (FR-UI-29, FR-UI-31), e as cores valem na hora pelo `appearance:set`.
 | Onde | Campo | Tipo | Default | Faixa válida e o que acontece se for inválido |
 | --- | --- | --- | --- | --- |
 | `config.json` | `appearance` | objeto | `{ "accent": "teal", "radius": "padrao", "fontScale": 100, "density": "confortavel", "pillBackground": "grafite", "pillMeter": "teal" }` (D2) | não-objeto → os seis defaults + `config_invalid_field` `field: "appearance"` |
-| `config.json` | `appearance.accent` | string | `"teal"` | `teal`, `azul`, `violeta`, `laranja`, `rosa` (D1); inválido → os seis defaults + aviso |
+| `config.json` | `appearance.accent` | string | `"teal"` | `teal`, `azul`, `violeta`, `laranja`, `rosa`, `lima`, `ambar` (D1; os dois últimos acrescentados em 14/dez/2026); inválido → os seis defaults + aviso |
 | `config.json` | `appearance.radius` | string | `"padrao"` | `retos`, `padrao`, `arredondados` (D3); idem |
 | `config.json` | `appearance.fontScale` | inteiro (percentual) | `100` | `100`, `112`, `125` (D4); idem |
 | `config.json` | `appearance.density` | string | `"confortavel"` | `compacta`, `confortavel` (D5); idem |
@@ -766,7 +775,7 @@ pílula e uma ordem a garantir entre dois envios) e `webContents.insertCSS` ou a
 
 ```ts
 // shared/appearance.ts (novo) — listas da D1, D3, D4, D5 e D13 (valores no §8.2)
-type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa';
+type AccentId = 'teal' | 'azul' | 'violeta' | 'laranja' | 'rosa' | 'lima' | 'ambar'; // lima e ambar: 14/dez/2026
 type RadiusId = 'retos' | 'padrao' | 'arredondados';
 type FontScale = 100 | 112 | 125;
 type DensityId = 'compacta' | 'confortavel';
@@ -1069,7 +1078,7 @@ esclarecimento fica aberto. Os detalhes que a redação acrescentou ao detalhar 
 
 | # | Questão | Decisão (aval do Victor 10/dez/2026) |
 | --- | --- | --- |
-| D1 | Presets de cor de destaque: quantos, nome, ID e valores por tema | **Cinco:** Teal (`teal`, o acento de hoje, padrão), Azul (`azul`), Violeta (`violeta`), Laranja (`laranja`) e Rosa (`rosa`), cada um com texto, preenchimento e foco no claro e no escuro, **derivados e verificados por contraste** contra a paleta D13/D14 (tabela e razões no §8.2). **Nenhum preset muda o `--ts-on-accent`**. O Laranja fica perto do erro: **risco aceito, o Laranja fica — confirmado (aval do Victor 10/dez/2026)** (RISK-novo-4) |
+| D1 | Presets de cor de destaque: quantos, nome, ID e valores por tema | **Cinco:** Teal (`teal`, o acento de hoje, padrão), Azul (`azul`), Violeta (`violeta`), Laranja (`laranja`) e Rosa (`rosa`), cada um com texto, preenchimento e foco no claro e no escuro, **derivados e verificados por contraste** contra a paleta D13/D14 (tabela e razões no §8.2). **Nenhum preset muda o `--ts-on-accent`**. O Laranja fica perto do erro: **risco aceito, o Laranja fica — confirmado (aval do Victor 10/dez/2026)** (RISK-novo-4) · **Acréscimo de 14/dez/2026, pedido do Victor:** Verde-limão (`lima`) e Âmbar (`ambar`), sete presets ao todo (§8.2) |
 | D2 | Defaults e nome da densidade de hoje | Defaults = a janela de hoje: `teal`, `padrao` (6 e 10 px), `100`, `confortavel`; a densidade de hoje se chama **"Confortável"**. Da pílula (D13): `grafite` e `teal`, a pílula de hoje |
 | D3 | Presets de cantos e valores | **Retos** (`retos`, 2 e 4 px), **Padrão** (`padrao`, 6 e 10 px, hoje) e **Arredondados** (`arredondados`, 10 e 16 px) para `--ts-radius-sm` e `--ts-radius-md`; `--ts-radius-pill` (interruptor) fica fora (§8.2) |
 | D4 | Fatores do tamanho do texto e menor tamanho | **100%, 112% e 125%** (sem 90%); cada tamanho × fator, arredondado ao px inteiro (meio para cima); o menor tamanho é 12 px (§8.2) |
