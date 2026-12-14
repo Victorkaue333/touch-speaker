@@ -974,6 +974,10 @@ select[aria-invalid='true'] {
   font-size: var(--ts-font-size-sm);
 }
 
+.message[data-tone='ok'] {
+  color: var(--ts-accent);
+}
+
 .message[data-tone='error'] {
   color: var(--ts-error);
 }

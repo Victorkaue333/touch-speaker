@@ -11,7 +11,7 @@ principal** (`main-window/index.html`, `main-window.css` e `main-window.ts`, sob
 **ícone da bandeja** com o seu menu, desenhados e montados em código. Este arquivo descreve o que esse
 conjunto faz, extraído do código.
 
-> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
+> Última atualização: 14/dez/2026 · Mantenedor: Victor Alves
 > Ordem de precedência: [`DECISIONS.md`](DECISIONS.md) → [SDD](spec/spec-driven-development.md) →
 > [`CLAUDE.md`](../CLAUDE.md) → este arquivo. Em qualquer divergência com o código, **o código é a fonte de
 > fato** sobre o que existe (`frontend/src/renderer/`, `frontend/src/main/`). O
@@ -511,27 +511,29 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
   (`main-window.css:49-57`).
   - **Topo — mascote e botões** (botões desde 12/dez/2026, pedido do Victor): o mascote **Teclinha** (§14) em
     32 px ao lado de "Touch Speaker" em 15 px / 600 e, no fim da linha, o **botão de tema** e o **botão da barra
-    lateral** (`src/renderer/main-window/index.html`, `.brand`; `main-window.css`, `.brand-logo`). Se o nome não
-    couber (escala de texto grande), termina em reticências; os botões não encolhem. Desde 14/dez/2026 (pedido do
+    lateral** (`src/renderer/main-window/index.html`, `.brand`; `main-window.css`, `.brand-logo`). **O nome nunca é
+    cortado** (brief do Victor de 14/dez/2026 — aparecia "Touch Spea…"): ele não encolhe, os dois botões da linha
+    têm 32 px (`--ts-control-sm`) e, quando os quatro não cabem (escala de texto grande), os botões descem para uma
+    linha própria, à direita (`flex-wrap`); não há mais reticências. Desde 14/dez/2026 (pedido do
     Victor) o mascote é um `<img>` de `../mascot/pronto.svg` com `alt=""` (decorativo; o nome ao lado é o
     rótulo), em **32 px fixos** — a grade 1:1 em qualquer densidade, com `image-rendering: pixelated` — e nas
     cores dele nos dois temas; a CSP já permitia `img-src 'self'`. Até essa data era o quadrado `#13A89E` com
     microfone, em SVG inline de 28 px.
   - **Botão de tema** (18/out/2026, FR-UI-39…41): no topo da barra lateral, na linha do logo (até 12/dez/2026 ficava
     no rodapé, ao lado de Configurações; continua um só), um botão
-    quadrado de 36 px, fantasma (sem fundo nem borda; hover igual ao dos itens, abaixo), com o **sol** da Lucide no tema claro e a
+    quadrado de 32 px (36 px até 14/dez/2026), fantasma (sem fundo nem borda; hover igual ao dos itens, abaixo), com o **sol** da Lucide no tema claro e a
     **lua** no escuro, em `--ts-text-muted` (`--ts-text` no hover); o nome acessível e a dica dizem o que o clique
     faz: "Mudar para tema escuro" / "Mudar para tema claro". Foco: o anel `--ts-focus-ring`. O clique revela o
     outro tema num círculo que cresce a partir do botão (§12).
-  - **Botão da barra lateral** (12/dez/2026): à direita do botão de tema, o mesmo botão quadrado de 36 px,
+  - **Botão da barra lateral** (12/dez/2026): à direita do botão de tema, o mesmo botão quadrado de 32 px,
     fantasma. Aberta, mostra o `panel-left-close` da Lucide e se chama "Recolher barra lateral"; recolhida, o `menu`
     (três barras) e "Abrir barra lateral". Nome acessível e dica (`title`) vêm de `strings.ts`, e `aria-expanded`
     diz o estado (`main-window.ts:1343-1383`). É o mesmo botão nos dois estados, então o foco fica nele ao alternar.
   - **Estados da barra lateral** (12/dez/2026): **aberta** (256 px, como descrito aqui) ou **recolhida**, um trilho
     só de ícones (`.app.sidebar-collapsed`). No trilho, o botão da barra lateral (agora "menu") fica no topo e o
     de tema embaixo dele; o logo e o nome somem; os itens mostram só o ícone, centrado, com o nome em `aria-label`
-    e na dica (`title`) — o nome do item, mais " (em breve)" quando o item tem o selo; desde 14/dez/2026 nenhum tem —, e o selo "em breve" some; o item atual continua preenchido e
-    com o ícone no acento; Configurações continua embaixo, depois da divisória. Quem esconde rótulos e logo é a
+    e na dica nativa (`title`; sem tooltip próprio, decisão do Victor de 14/dez/2026); o item atual continua com o
+    fundo e o texto no acento; Configurações continua embaixo, depois da divisória. Quem esconde rótulos e logo é a
     largura da própria barra (`@container (max-width: 160px)`, `main-window.css:252-278`), então nada quebra de
     linha enquanto ela desliza. A largura muda com transição de `--ts-duration-exit` e sem animação com "reduzir
     movimento" (a regra única de `transition: none`). **Onde fica o estado:** só na memória da janela — o
@@ -540,17 +542,18 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     janela abre com menos de 860 px de largura (o breakpoint do §8); redimensionar depois não muda o estado.
   - **Itens:** Início, Histórico e Dicionário; embaixo, depois de uma divisória, Configurações
     (`main-window.css:94-162`). Cada item tem à esquerda um **ícone Lucide** de 16 px em `currentColor` (§11),
-    com o rótulo ao lado. Até 14/dez/2026 o Dicionário levava o selo "em breve" (`.nav-soon`): contorno de 1 px `--ts-border`, raio
-    `--ts-radius-sm`, 12 px em `--ts-text-muted`; o estilo e a string `navSoon` ficaram para um item futuro, sem uso hoje. Se não couber, o selo desce para a linha de baixo (escala de
-    texto grande).
+    com o rótulo ao lado. O selo "em breve" (`.nav-soon`, `navSoon`), que o Dicionário levou até ele existir, saiu
+    do código em 14/dez/2026 (§16).
   - **Estados do item** (revistos em 10/dez/2026, revisão de UX aprovada pelo Victor: hover e item atual tinham
     o mesmo fundo): em repouso, texto `--ts-text-muted` sem fundo. Ao passar o mouse, um fundo **mais sutil** —
     metade de `--ts-hover` misturada à barra lateral (`color-mix`, só com tokens) — e texto `--ts-text`. O **item
-    atual** (`aria-current="page"`) é uma **pílula preenchida própria**, fundo `--ts-hover`, texto `--ts-text` em
-    500 e o **ícone em `--ts-accent`**, num retângulo de raio `--ts-radius-sm` com 36 px de altura mínima. A
-    **barra verde de 3 px à esquerda saiu** (pedido do Victor, 18/out/2026). O item atual muda fundo, cor do
-    texto (de secundário para principal), peso e cor do ícone — cor nunca é o único sinal (§13). Foco pelo
-    teclado: o anel `--ts-focus-ring`.
+    atual** (`aria-current="page"`) é uma **pílula preenchida própria**, desde 14/dez/2026 (brief do Victor) com um
+    **fundo sutil do acento** — 8% de `--ts-accent-fill` sobre a barra (`color-mix`; antes, `--ts-hover`) — e
+    **texto e ícone em `--ts-accent`**, em 500, num retângulo de raio `--ts-radius-sm` com 36 px de altura mínima.
+    O `tokens.test.ts` confere `--ts-accent` sobre esse fundo (≥ 4,5:1) nos sete acentos e nos dois temas; com 12%
+    o Laranja e o Verde-limão do claro ficavam em 4,40:1 e 4,35:1. A **barra verde de 3 px à esquerda saiu**
+    (pedido do Victor, 18/out/2026). O item atual muda fundo, cor do texto, peso e cor do ícone — cor nunca é o
+    único sinal (§13). Foco pelo teclado: o anel `--ts-focus-ring`.
 - **Conteúdo:** padding `--ts-space-6`, seção com até 880 px de largura e título da seção em 24 px / 600, com
   `letter-spacing: -0.01em`. As descrições (`.muted`) ficam em 13 px, em `--ts-text-muted`.
   - **Cabeçalho fixo, fora da rolagem** (10/dez/2026; refeito em 12/dez/2026): o título da seção — no Histórico
@@ -579,7 +582,7 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
   | Primário (`.button-primary`) | fundo `--ts-accent-fill`, texto `--ts-on-accent` | o fundo recebe 15% de `--ts-text` (`color-mix`, só com tokens): escurece no claro, clareia no escuro. O fundo se afasta do texto, então o contraste só sobe — 6,17:1 no claro, 6,20:1 no escuro (calculado; o teste trava o par em repouso) | "Salvar chave", "Salvar preferências", "Configurar chave" |
   | Secundário / contorno (`.button-outline`) | sem fundo, borda `--ts-border-strong` (≥ 3:1) | fundo `--ts-hover` | "Reiniciar agora" |
   | Fantasma (`.button-ghost`) | sem fundo nem borda: o texto é o limite | fundo `--ts-hover` | "Cancelar" (na confirmação de remover a chave) |
-  | Destrutivo (`.button-destructive`) | fundo `--ts-error`, texto `--ts-on-accent` — 5,67:1 no claro (branco), 6,13:1 no escuro, par travado no `tokens.test.ts` | 15% de `--ts-text`, como o primário (6,69:1 / 6,99:1) | "Remover chave", "Confirmar remoção" |
+  | Destrutivo (`.button-destructive`) | fundo `--ts-error`, texto `--ts-on-accent` — 5,67:1 no claro (branco), 6,13:1 no escuro, par travado no `tokens.test.ts` | 15% de `--ts-text`, como o primário (6,69:1 / 6,99:1) | Só o botão que **confirma**: "Confirmar remoção", "Apagar tudo" e "Apagar" da faixa ou da linha, "Apagar e salvar". O primeiro passo ("Remover chave" desde 14/dez/2026, "Apagar tudo") é contorno, e o "Apagar" de uma entrada ou termo é fantasma |
 
   Pressionado (`:active`), o botão desce 1 px. Desabilitado: opacidade 0,5, cursor `not-allowed` e sem hover
   (o WCAG isenta controle desabilitado de contraste); **contorno e fantasma** desabilitados — que podem ficar assim
@@ -605,9 +608,11 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     anel `--ts-focus-ring`, para dentro (o popup corta o que sai dele); a escolhida em 500, com o
     `check` da Lucide em `--ts-accent` (as outras guardam o espaço dele). A seta e o visto padrão do sistema ficam
     escondidos.
-  - **Caixa de seleção** ("Sons"): 18 px, borda `--ts-border-strong`, raio 4 px, fundo `--ts-bg`; marcada, fundo e
+  - **Caixa de seleção** (desde 14/dez/2026 nenhuma: "Sons" virou interruptor, como as outras preferências de ligar
+    e desligar; o estilo fica para uma caixa futura): 18 px, borda `--ts-border-strong`, raio 4 px, fundo `--ts-bg`; marcada, fundo e
     borda `--ts-accent-fill` com o visto desenhado em `--ts-on-accent` (≥ 4,5:1, par travado).
-  - **Interruptor** ("Iniciar com o Windows", `role="switch"`): trilho de 36 × 20 px, raio `--ts-radius-pill`,
+  - **Interruptor** ("Iniciar com o Windows", "Sons", "Comandos de pontuação", "Legenda ao vivo", "Procurar
+    atualizações automaticamente"; `role="switch"`): trilho de 36 × 20 px, raio `--ts-radius-pill`,
     bolinha de 16 px em `--ts-border-strong`; ligado, trilho `--ts-accent-fill` e bolinha `--ts-on-accent`, que
     desliza para a direita.
   - **Opções de rádio** ("Guardar histórico"): círculo de 18 px com a mesma borda; marcada, borda e ponto de 8 px
@@ -633,11 +638,16 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
 - **Passe visual de 14/dez/2026** (pedido do Victor, com capturas de um app parecido só como referência de ideia —
   nada de texto, mascote ou cor copiado). Sem canal IPC, campo de `config.json` nem dependência novos:
   - **Saudação no Início:** o título vira "Bom dia" (5h–11h), "Boa tarde" (12h–17h) ou "Boa noite", pela hora local
-    (`greetingFor`), com uma linha curta embaixo — "Dite em qualquer app, sem trocar de janela." (polimento de
-    14/dez/2026: antes ela repetia "Segure {tecla}, fale e solte…", a primeira linha de "Como ditar" no card logo
-    abaixo; o como ditar fica só no card). "Início" continua o nome do item na barra lateral.
+    (`greetingFor`), com uma linha curta embaixo — "Suas palavras, seu ritmo." (o texto do brief do Victor de
+    14/dez/2026, a voz da marca; antes "Dite em qualquer app, sem trocar de janela.", e antes ainda ela repetia
+    "Segure {tecla}, fale e solte…", a primeira linha de "Como ditar" no card logo abaixo; o como ditar fica só no
+    card). "Início" continua o nome do item na barra lateral.
   - **Card "Pronto para ditar"** (`#home-state-card`), no lugar dos antigos "Como ditar", "Estado" e "Chave da
-    Groq": o `mic` da Lucide num círculo `--ts-hover` em `--ts-accent`; o título é o estado — "Pronto para ditar"
+    Groq": o **mascote Teclinha** em 64 px (a grade de 32 px a 2×, `image-rendering: pixelated`, `alt=""`; até
+    14/dez/2026 era o `mic` da Lucide num círculo `--ts-hover`), com a figura do estado que a janela recebe —
+    `pronto`, `ouvindo`, `colado` nos 4 s de "Colado" e `erro` sem chave ou com a tecla com problema
+    (`MASCOT_OF_CHIP`, trocada junto com o selo do cabeçalho; não há `transcrevendo`, a janela não recebe esse
+    estado); o título é o estado — "Pronto para ditar"
     com o `check` em `--ts-accent`, "Ouvindo…", "Falta a chave da Groq" (aviso) ou "A tecla de ditado não está
     funcionando — reinicie o app" (erro), com a borda, o glifo e a cor do item abaixo —, a
     tecla de ditado num `<kbd>` à direita e as três linhas de "Como ditar" (segurar, tocar, `Esc`). "Configurar
@@ -661,7 +671,8 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     segundos que faltam e "Parar". O medidor e a contagem ficam escondidos do leitor de tela; o resultado ("Ouvimos
     você…", "Não ouvimos nada…", "Teste interrompido pelo ditado", falhas do microfone) vai numa região
     `role="status"`. Configurações › Ditado não lista mais o microfone: uma nota aponta para o Início.
-  - **"Configuração"** (rótulo de grupo) com quatro cards 2 × 2 (`.setup-card`), todos da mesma altura por linha
+  - **"Configuração"** (rótulo de grupo) com quatro cards 2 × 2 (`.card-button.setup-card`, padding 12 × 16 px desde
+    14/dez/2026), todos da mesma altura por linha
     (`grid-auto-rows: 1fr`, polimento de 14/dez/2026), com o selo centrado na altura do card; cada um um **botão** com ícone,
     título, nota e um selo (`.badge`, contorno e palavra, nunca só cor): **Chave da Groq** (`key-round`; nota = o
     estado da chave — "Salva no app", "Vinda do .env…", "Falta a chave da Groq", "A chave salva não pôde ser
@@ -675,9 +686,10 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     interruptor. Nome acessível = título + selo; a nota é a descrição. "Seu uso" e "Ditados recentes" ficam
     embaixo, como antes.
   - **Selo de estado ao vivo** (`#status-chip`, um só, `role="status"` + `aria-live="polite"`), no canto direito da
-    linha do título de toda seção: "Pronto" (ponto e palavra em `--ts-accent` desde o polimento de 14/dez/2026 —
-    antes cinza, parecia desligado; `--ts-accent` sobre `--ts-bg` é par testado, ≥ 4,5:1 em todo acento e nos dois
-    temas), "Ouvindo" (ponto `--ts-recording`),
+    linha do título de toda seção — desde 14/dez/2026 o `.badge` único (abaixo), só a posição é dele: "Pronto"
+    (tom `ok`: ponto e palavra em `--ts-accent` desde o polimento de 14/dez/2026 — antes cinza, parecia desligado;
+    `--ts-accent` sobre `--ts-bg` é par testado, ≥ 4,5:1 em todo acento e nos dois temas), "Ouvindo" (tom
+    `recording`: palavra em `--ts-text`, ponto `--ts-recording`),
     "Colado" com o `check` em `--ts-accent` por 4 s depois de um ditado colado, "Falta a chave" (`--ts-notice`,
     triângulo) e "Tecla com problema" (`--ts-error`, triângulo). Só muda (e só fala) quando o estado muda. "Colado"
     vem do `history:changed` `saved`: a janela lê o `status` da entrada mais nova (nunca o texto) e só o mostra se
@@ -685,12 +697,13 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     erro do ditado: a janela não recebe esses estados (moram na sessão). Verde = o acento: não há token de
     sucesso, e o verde de `--ts-notice` aqui quer dizer aviso.
   - **Card do provedor** no pé da barra lateral (`.sidebar-status`), depois de Configurações: "Groq · nuvem" e o
-    selo "Pronto" ou "Falta a chave"; some no trilho de ícones. Desde 14/dez/2026 (spec `microfone-e-atalho`,
+    selo "Pronto" ou "Falta a chave" (o `.badge` com ponto, desde 14/dez/2026); some no trilho de ícones. Desde 14/dez/2026 (spec `microfone-e-atalho`,
     FR-UI-98), uma última linha no mesmo card, em 12 px `--ts-text-muted` (`.sidebar-version`): "Versão 0.1.2" e,
     com o app não empacotado (`npm run dev`), "Versão 0.1.2 · desenvolvimento"; some junto no trilho.
   - **Histórico em mestre-detalhe** com a janela a partir de 900 px de largura (`matchMedia`) e entradas na tela: o
     script põe `data-split` na seção, o corpo deixa de rolar e as duas colunas (2fr / 3fr) rolam cada uma. À
-    esquerda, cada linha é um **botão** (`.entry-pick`) com hora, duração, aviso de colagem e duas linhas do texto;
+    esquerda, cada linha é um **botão** (`.card-button.entry-pick`, o mesmo card clicável de "Configuração") com
+    hora, duração, aviso de colagem e duas linhas do texto;
     a escolhida tem a borda de 2 px `--ts-accent-fill`, `aria-current="true"` e é a única parada de `Tab` da lista (as outras
     têm `tabindex="-1"`), para o `Tab` seguinte chegar a "Copiar" do detalhe. À direita, o dia como título e a
     entrada inteira, com "Copiar" e "Apagar" (que pede confirmação, como antes). Setas ↑/↓ movem o foco e a
@@ -698,6 +711,38 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     no lugar — a mesma regra do foco depois de "Apagar". Abaixo de 900 px, ou sem entradas, as duas camadas viram
     `display: contents` e o Histórico é o de antes. Busca, "Apagar tudo", "Carregar mais", carregando/falha e a
     retenção não mudaram.
+- **Redesign de 14/dez/2026 — fases 2 e 3 do brief do Victor** (identidade e telas; sem canal IPC, campo de
+  `config.json`, token nem dependência novos). Os itens acima já descrevem o resultado; aqui, os componentes únicos
+  que ele deixou, para nenhuma tela criar outro:
+  - **Selo único (`.badge`)** — no lugar de `.status-chip`, `.entry-status` e dos selos dos cards: contorno de 1 px,
+    raio `--ts-radius-pill`, 20 px de altura mínima, 12 px / 500, a palavra sempre escrita. Tons por `data-tone`:
+    nenhum (neutro, `--ts-text-muted` e borda `--ts-border-strong`), `ok` (`--ts-accent`), `recording` (`--ts-text`
+    com ponto `--ts-recording`), `warning` (`--ts-notice`) e `error` (`--ts-error`); ponto opcional (`data-dot`,
+    8 px na cor do texto) ou glifo de 12 px antes da palavra. Usos: o selo do cabeçalho, o do provedor, os de
+    "Configuração", Microfone e Permissões, e o aviso de colagem das entradas ("Não colado…" em aviso, "A colagem
+    falhou" em erro, com o triângulo), que pode quebrar linha numa linha estreita em vez de vazar.
+  - **Card clicável único (`.card-button`)** — os cards de "Configuração" e as linhas do Histórico em
+    mestre-detalhe: fundo `--ts-card`, borda `--ts-border`, raio `--ts-radius-md`, padding 12 × 16 px, `--ts-hover`
+    no hover, o anel de foco, e o escolhido (`aria-current="true"`) com a borda dupla `--ts-accent-fill`. Só o
+    arranjo interno é de cada um.
+  - **Confirmação única** — as duas faixas de perigo (`.banner-danger`: "Apagar tudo" e encurtar a retenção) abrem
+    pelo mesmo `openConfirm`, com o foco em "Cancelar"; o "Apagar" que pergunta na linha (entrada do Histórico,
+    termo do Dicionário) vem de um só `confirmControls`.
+  - **Estado vazio com o mascote (`.empty-state`)** — só na lista de fato vazia: Histórico sem nenhum ditado e sem
+    busca ("Ainda não há transcrições." / "Segure {tecla} e comece a falar.", com o nome da tecla) e Dicionário sem
+    termos ("Seu jeito de falar, suas palavras." / o exemplo de antes). O mascote `pronto` em 64 px, `alt=""`,
+    título em 15 px / 600 e a linha em `--ts-text-muted`, no quadro tracejado das frases de estado. Busca sem
+    resultado, carregando, falha, desligado, indisponível e "Ditados recentes" do Início continuam com a frase; o
+    mascote nunca aparece em cada entrada.
+  - **Barras de rolagem discretas** — barra lateral, corpos das seções, sub-páginas e as duas colunas do Histórico:
+    `scrollbar-width: thin` e `scrollbar-color: var(--ts-border-strong) transparent`.
+  - **Configurações padronizadas** — toda preferência de ligar e desligar é interruptor (`role="switch"`; "Sons" era
+    caixa de seleção); a resposta de uma ação sai na linha `role="status"` do card com `data-tone`: `ok` em
+    `--ts-accent` ("Chave salva", "Chave removida", "Preferências salvas", "Salvo…", "Ouvimos você…"), `error` em
+    `--ts-error`; o primeiro passo de uma ação destrutiva é contorno ("Remover chave", "Apagar tudo") e só o botão
+    que confirma é destrutivo.
+  - **Fica para depois** (decisão do Victor sobre o brief): Toast global, Tooltip próprio (o trilho usa o `title`
+    nativo), Dialog modal, Tabs e Dropdown genéricos.
 - **Destaque nunca só por cor:** card em aviso ou em erro ganha a **borda**, o **glifo** — o triângulo de
   alerta, a mesma forma do erro da pílula, em SVG inline (`src/renderer/main-window/index.html:84`, `:92`) — e
   o **texto** do estado na cor do destaque: `--ts-notice` no aviso, `--ts-error` no erro
@@ -709,8 +754,8 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 - **Entrada** (`.entry`): bloco de fundo `--ts-card` (no Início, `--ts-bg`, dentro do card), borda 1 px
   `--ts-border`, raio `--ts-radius-md`. Em cima, a linha de metadados em 13 px `--ts-text-muted` com algarismos
   tabulares — no Histórico, hora e duração ("14:32", "0:12"); no Início, dia e hora ("Hoje", "14:32") — e, quando
-  a colagem não aconteceu, o aviso com o triângulo de alerta e o texto: "Não colado — o texto ficou no clipboard"
-  em `--ts-notice` ou "A colagem falhou" em `--ts-error` (forma + texto, nunca só cor). À direita, botões
+  a colagem não aconteceu, o aviso com o triângulo de alerta e o texto, no `.badge` desde 14/dez/2026: "Não colado
+  — o texto ficou no clipboard" em `--ts-notice` ou "A colagem falhou" em `--ts-error` (forma + texto, nunca só cor). À direita, botões
   fantasma pequenos (32 px) com ícone Lucide e rótulo: **"Copiar"** (`copy`) e, no Histórico, **"Apagar"**
   (`trash`); o nome acessível inclui o dia e a hora ("Copiar ditado — Hoje, 14:32"). Embaixo, o texto inteiro
   (Histórico) ou as duas primeiras linhas (Início), quebrando palavras longas.
@@ -732,7 +777,9 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 - **Estados sem lista** (frase em `--ts-text-muted`, centralizada, num quadro de borda tracejada
   `--ts-border-strong`): "Carregando o histórico…" (enquanto não há lista na tela), "Não foi possível carregar o
   histórico" com o botão **"Tentar de novo"** (contorno, centralizado; o foco vai para o título e a lista recarrega
-  — antes a falha só era anunciada ao leitor de tela), "Nenhum ditado guardado ainda" (sem busca nem "Apagar tudo"), "Nenhum ditado com esse
+  — antes a falha só era anunciada ao leitor de tela), a lista vazia (sem busca nem "Apagar tudo"; desde 14/dez/2026 o
+  estado vazio com o mascote, "Ainda não há transcrições." — no lugar de "Nenhum ditado guardado ainda", que ficou
+  só em "Ditados recentes"), "Nenhum ditado com esse
   termo" (a busca continua), "O histórico está desligado — nada é guardado. Ligue em Configurações" (com o botão
   "Abrir Configurações") e "Histórico indisponível — o ditado continua funcionando".
 - **Início · "Seu uso":** quatro blocos (`.stat`, fundo `--ts-bg`, borda `--ts-border`, raio `--ts-radius-md`)
@@ -773,7 +820,7 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 
 | Seção | Estado | O que aparece |
 | --- | --- | --- |
-| Início | pronto | Título "Bom dia"/"Boa tarde"/"Boa noite" e a linha curta "Dite em qualquer app, sem trocar de janela." (14/dez/2026). Card **"Pronto para ditar"**: o estado com o `check`, a tecla de ditado num `<kbd>` (ex.: "Ctrl direito") e as três linhas — "Segure {tecla} por {ms} ms ou mais, fale e solte: o texto aparece no cursor.", "Toque rápido em {tecla}: grava com as mãos livres até o próximo toque." e "Esc cancela a gravação.", com "Testar microfone" e "Trocar atalho". Card **Microfone**: o estado ("Pronto", "Sem permissão", "Nenhum microfone", "Microfone escolhido não encontrado — usando o padrão") e a lista para escolher o microfone. **"Configuração"**: Chave da Groq ("Salva no app" ou "Vinda do .env de desenvolvimento", selo "Pronta"), Histórico, Pontuação por voz e Legenda ao vivo com seus selos, os quatro da mesma altura. Selo do cabeçalho: "Pronto", em `--ts-accent` |
+| Início | pronto | Título "Bom dia"/"Boa tarde"/"Boa noite" e a linha curta "Suas palavras, seu ritmo." (14/dez/2026). Card **"Pronto para ditar"**: o mascote `pronto` (64 px), o estado com o `check`, a tecla de ditado num `<kbd>` (ex.: "Ctrl direito") e as três linhas — "Segure {tecla} por {ms} ms ou mais, fale e solte: o texto aparece no cursor.", "Toque rápido em {tecla}: grava com as mãos livres até o próximo toque." e "Esc cancela a gravação.", com "Testar microfone" e "Trocar atalho". Card **Microfone**: o estado ("Pronto", "Sem permissão", "Nenhum microfone", "Microfone escolhido não encontrado — usando o padrão") e a lista para escolher o microfone. **"Configuração"**: Chave da Groq ("Salva no app" ou "Vinda do .env de desenvolvimento", selo "Pronta"), Histórico, Pontuação por voz e Legenda ao vivo com seus selos, os quatro da mesma altura. Selo do cabeçalho: "Pronto", em `--ts-accent` |
 | Início | ouvindo | O card passa a "Ouvindo…" e o selo do cabeçalho a "Ouvindo" enquanto a sessão grava; voltam sozinhos, sem reabrir a janela. Depois de um ditado colado (com o histórico ligado), o selo mostra "Colado" por 4 s |
 | Início | sem chave | Card em aviso: "Falta a chave da Groq" e o botão **"Configurar chave"**, que abre Configurações com o foco no campo da chave. Card "Chave da Groq" de "Configuração" com o selo "Falta"; selo do cabeçalho e card da barra lateral "Falta a chave" |
 | Início | chave ilegível | Como "sem chave", com "A chave salva não pôde ser lida — salve de novo" como nota do card "Chave da Groq" |
@@ -782,12 +829,12 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 | Início | sem ditados guardados | "Seu uso" com zeros e "—" na média; "Ditados recentes": "Nenhum ditado guardado ainda", sem "Ver todos" |
 | Início | histórico desligado · indisponível | Os dois cards com o aviso no lugar dos números e da lista; "Abrir Configurações" no de recentes quando desligado |
 | Histórico | lista | Busca, "Apagar tudo", grupos por dia, "Copiar"/"Apagar" por entrada, "Carregar mais", retenção no rodapé; com a janela a partir de 900 px (14/dez/2026), a lista à esquerda e o ditado escolhido inteiro à direita, com "Copiar" e "Apagar" |
-| Histórico | vazio · sem resultado · desligado · indisponível | As frases do bloco acima, nunca uma lista vazia sem explicação (FR-HIST-11) |
+| Histórico | vazio · sem resultado · desligado · indisponível | Vazio: o mascote, "Ainda não há transcrições." e "Segure {tecla} e comece a falar." (14/dez/2026); os outros, as frases do bloco acima — nunca uma lista vazia sem explicação (FR-HIST-11) |
 | Histórico | confirmar "Apagar tudo" · falhas de gravação | Faixa de confirmação em dois passos; faixa de aviso com o número de ditados não guardados |
 | Histórico | carregando · falha ao carregar | "Carregando o histórico…" enquanto não há lista; "Não foi possível carregar o histórico" com "Tentar de novo" (10/dez/2026) |
 | Histórico | confirmar "Apagar" de uma entrada | "Cancelar" (com o foco) e "Apagar" destrutivo no lugar do botão; `Esc` desfaz (10/dez/2026) |
 | Dicionário (spec `dicionario-pessoal`, 14/dez/2026) | lista | Ajuda no topo ("Ensine o app a escrever nomes e termos do seu jeito… Os termos também vão para a Groq, junto com o áudio…", D8); formulário com "Quando ouvir" e "Escrever" lado a lado (empilhados abaixo de 600 px), 60 caracteres cada, e "Adicionar" (botão primário; Enter num campo também adiciona); contador "N termos"; tabela de duas colunas com cabeçalho e "Apagar" (ícone `trash` + texto) por linha, o mais novo em cima (FR-VOCAB-02…05) |
-| Dicionário | carregando · vazio · indisponível | "Carregando o dicionário…" só depois de 200 ms sem resposta; "Nenhum termo ainda. Ex.: quando ouvir "vê esse code", escrever "VS Code"." com "0 termos"; "Dicionário indisponível — o ditado continua funcionando", com o formulário desabilitado (FR-VOCAB-04, 11) |
+| Dicionário | carregando · vazio · indisponível | "Carregando o dicionário…" só depois de 200 ms sem resposta; vazio: o mascote, "Seu jeito de falar, suas palavras." e "Nenhum termo ainda. Ex.: quando ouvir "vê esse code", escrever "VS Code"." (14/dez/2026), com "0 termos"; "Dicionário indisponível — o ditado continua funcionando", com o formulário desabilitado (FR-VOCAB-04, 11) |
 | Dicionário | campo inválido · repetido · limite | Mensagem embaixo do campo apontado, com `aria-invalid` e o foco nele: "Use de 1 a 60 caracteres: só letras, números, espaços e hífens" ("Quando ouvir") ou "Use de 1 a 60 caracteres, sem quebra de linha" ("Escrever"); "Já existe um termo para essa forma"; com 200 termos, formulário desabilitado e "Limite de 200 termos — apague um para adicionar outro" (FR-VOCAB-06…08) |
 | Dicionário | adicionado · confirmar "Apagar" · apagado · falha | Linha nova em cima, campos limpos, foco em "Quando ouvir" e "Termo adicionado" anunciado; "Apagar" vira "Cancelar" (com o foco) + "Apagar" destrutivo, `Esc` desfaz — o mesmo padrão do Histórico; depois de apagar, foco na linha seguinte (ou na anterior, ou no campo) e "Termo apagado"; falha → "Não foi possível concluir — tente de novo" em `role="status"`, a tabela como estava (FR-VOCAB-09, 10, 12) |
 | Configurações · chave | `stored` · `env` · `none` · `unreadable` | Card "Chave da Groq": "Estado: …" com o mesmo texto do Início; campo de senha "Chave da Groq", sem preenchimento automático nem corretor; "Salvar chave"; a ajuda "A chave fica cifrada neste computador e só é usada para falar com a Groq."; "Remover chave" só quando o estado é `stored` |
@@ -1097,8 +1144,10 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
   recorte do mascote vem dos preenchimentos. O grafite é também o da pílula e do tema escuro.
 - **Estados** (`src/renderer/mascot/`): pronto (sorrindo, balão "…", raios), ouvindo (olhos abertos, ondas teal no
   lugar do balão), transcrevendo (concentrado, olhos em traço, balão "…"), colado (feliz, balão com ✓ teal, raios),
-  sem som (dúvida, sobrancelha erguida, balão com "?" âmbar), erro (preocupado, balão com "!" vermelho). Só o
-  `pronto` está em uso (§6.5); a pílula e as telas ainda não os usam.
+  sem som (dúvida, sobrancelha erguida, balão com "?" âmbar), erro (preocupado, balão com "!" vermelho). Na janela
+  principal (desde 14/dez/2026, §6.5): o `pronto` no topo da barra lateral (32 px) e nos estados vazios do Histórico
+  e do Dicionário (64 px), e `pronto`, `ouvindo`, `colado` e `erro` no card "Pronto para ditar" (64 px), sempre em
+  escala inteira, `image-rendering: pixelated` e `alt=""`; na pílula, por estado (§6.1).
 - O verde-azulado `#13A89E` continua a cor do app (D12): o primitivo `--ts-palette-teal`, o preenchimento do botão
   principal, o foco e a gravação no escuro (o acento de **texto** do escuro é o `#20B2A7`, um pouco mais claro, D15) e,
   escurecido (`#08766F`, `#0F8A81`), no claro. O `tokens.test.ts` confere que o `logo.svg` traz o primitivo.
@@ -1111,7 +1160,11 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 
 ## 16. Herança: código órfão e morto
 
-Nenhum registrado em 18/out/2026.
+Nenhum registrado em 18/out/2026. Em 14/dez/2026 (redesign, brief do Victor) saíram o selo "em breve" da barra
+lateral (`.nav-soon`, a string `navSoon` e o ramo dele em `renderSidebar`: nenhum item o tinha desde o Dicionário),
+as strings sem uso `homeHowTo`, `homeState` e `stateReady` (esta repetia `home.heroReady`), o círculo do microfone
+do card "Pronto para ditar" (`.hero-icon`) e os estilos duplicados que o `.badge` e o `.card-button` absorveram
+(`.status-chip` como selo, `.entry-status`, o visual próprio de `.setup-card` e `.entry-pick`).
 
 ## 17. Tela nova sem quebrar
 

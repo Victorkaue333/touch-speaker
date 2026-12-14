@@ -156,10 +156,14 @@ function fillOptions(select: HTMLSelectElement, entries: [string, string][], swa
   );
 }
 
-function setMessage(target: HTMLElement, text: string, tone: 'normal' | 'error' = 'normal'): void {
+/**
+ * The answer of an action, in its role="status" line: `ok` for a success ("Chave salva", "Preferências salvas",
+ * "Salvo"…), in the accent; `error` in the error colour; `normal` in the text colour. The words always say it.
+ */
+function setMessage(target: HTMLElement, text: string, tone: 'normal' | 'ok' | 'error' = 'normal'): void {
   target.textContent = text;
-  if (tone === 'error') target.dataset.tone = 'error';
-  else delete target.dataset.tone;
+  if (tone === 'normal') delete target.dataset.tone;
+  else target.dataset.tone = tone;
 }
 
 function setTone(card: HTMLElement, tone: Tone): void {
@@ -436,7 +440,7 @@ async function saveKey(): Promise<void> {
   setMessage(keyStatus, '');
   try {
     const result = await bridge.setGroqKey(keyInput.value);
-    if (result.ok) setMessage(keyStatus, s.keySaved);
+    if (result.ok) setMessage(keyStatus, s.keySaved, 'ok');
     else setMessage(keyStatus, keyErrorText(s, result.code), 'error');
   } catch {
     setMessage(keyStatus, s.errors.keyWriteFailed, 'error');
@@ -475,7 +479,7 @@ async function removeKey(): Promise<void> {
   keyConfirm.disabled = true;
   try {
     const result = await bridge.removeGroqKey();
-    if (result.ok) setMessage(keyStatus, s.keyRemoved);
+    if (result.ok) setMessage(keyStatus, s.keyRemoved, 'ok');
     else setMessage(keyStatus, keyErrorText(s, result.code), 'error');
   } catch {
     setMessage(keyStatus, s.errors.keyWriteFailed, 'error');
@@ -612,7 +616,7 @@ async function savePreferences(): Promise<void> {
     if (result.ok) {
       prefsSaved = prefsKey(input);
       if (settingsView) settingsView.values = input;
-      setMessage(prefsStatus, s.settingsSaved);
+      setMessage(prefsStatus, s.settingsSaved, 'ok');
       restartBanner.hidden = !result.restartPending;
     } else if (result.code === 'invalid_field') {
       // Nothing written: the field stays as typed, marked, until it is fixed (FR-UI-28).
@@ -802,7 +806,7 @@ function onMicEnd(payload: { testId: string; outcome: MicTestOutcome }): void {
     mic_denied: s.mic.denied,
     mic_unavailable: s.mic.unavailable,
   }[payload.outcome];
-  setMessage(micResult, text, payload.outcome === 'heard' || payload.outcome === 'interrupted' ? 'normal' : 'error');
+  setMessage(micResult, text, payload.outcome === 'heard' ? 'ok' : payload.outcome === 'interrupted' ? 'normal' : 'error');
   micTestButton.textContent = s.mic.testAgain;
   // mic_denied puts the card in "Sem permissão" whatever the system says (FR-UI-85).
   if (payload.outcome === 'mic_denied') void loadMicrophone();
@@ -1966,7 +1970,7 @@ async function saveRetention(wanted: RetentionDays): Promise<void> {
     const result = await bridge.history.setRetention(wanted);
     if (request !== retentionRequest) return;
     if (result.result === 'saved') {
-      setMessage(retentionStatus, result.savedLabel ?? s.retention.saved);
+      setMessage(retentionStatus, result.savedLabel ?? s.retention.saved, 'ok');
     } else {
       setMessage(retentionStatus, s.retention.writeFailed, 'error');
     }

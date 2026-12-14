@@ -32,6 +32,13 @@
 > Depende de: [`design-system`](design-system.md) (paleta "Sálvia", fonte Inter, tokens claro/escuro) ·
 > [`historico`](historico.md) (conteúdo da seção Histórico e números de uso do Início) ·
 > [`distribuicao-windows-macos`](distribuicao-windows-macos.md) (instalador, ícone do app, plataformas)
+> **Revisão de 14/dez/2026 (brief do Victor, redesign — fases 2 e 3; sem requisito, canal ou campo novo):** barra
+> lateral com o nome inteiro (botões de 32 px que quebram linha em vez das reticências), item atual com fundo sutil
+> do acento e texto no acento, `title` nativo no trilho; selo único `.badge`, card clicável único `.card-button` e
+> confirmação única; o mascote no card "Pronto para ditar" (estado que a janela recebe) e nos estados vazios;
+> linha sob a saudação "Suas palavras, seu ritmo."; Configurações com interruptor em toda preferência de ligar e
+> desligar, respostas de sucesso no acento e o primeiro passo de "Remover chave" em contorno. Detalhe em
+> `docs/DESIGN.md` §6.5; conferência na tela pendente.
 
 Hoje o Touch Speaker não tem tela: a pessoa vê só a pílula durante o ditado e um menu na bandeja, e tudo o que
 se configura — inclusive a chave da Groq — está em arquivos (`config.json` e `frontend/.env`). Esta spec cria a

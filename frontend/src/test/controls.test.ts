@@ -356,6 +356,37 @@ describe('the mascot on the screens (brief of 14/dez/2026)', () => {
   });
 });
 
+// Brief of 14/dez/2026 (phase 3, Configurações): one look for each kind of control and each kind of answer.
+describe('Configurações standardized (brief of 14/dez/2026)', () => {
+  it('every on/off preference is a switch; no plain checkbox is left', () => {
+    const boxes = [...html.matchAll(/<input [^>]*type="checkbox"[^>]*>/g)].map((m) => m[0]);
+    assert.ok(boxes.length >= 5);
+    for (const box of boxes) assert.match(box, /role="switch"/, box);
+  });
+
+  it('the answer of an action: ok in the accent, error in the error colour, by data-tone', () => {
+    const set = rendererFunction<(target: { textContent: string; dataset: Record<string, string> }, text: string, tone?: string) => void>('setMessage');
+    const line = { textContent: '', dataset: {} as Record<string, string> };
+    set(line, 'Chave salva', 'ok');
+    assert.deepEqual([line.textContent, line.dataset.tone], ['Chave salva', 'ok']);
+    set(line, 'Falhou', 'error');
+    assert.equal(line.dataset.tone, 'error');
+    set(line, '');
+    assert.ok(!('tone' in line.dataset));
+    assert.match(css, /\.message\[data-tone='ok'\]\s*\{\s*color: var\(--ts-accent\);/);
+    for (const ok of ['s.keySaved', 's.keyRemoved', 's.settingsSaved', 'result.savedLabel ?? s.retention.saved']) {
+      assert.ok(script.includes(`${ok}, 'ok')`), ok);
+    }
+  });
+
+  it('a destructive action starts on an outline button; only the confirming one is destructive', () => {
+    assert.match(html, /<button type="button" class="button button-outline" id="key-remove" data-text="keyRemove"><\/button>/);
+    assert.match(html, /<button type="button" class="button button-destructive" id="key-confirm"/);
+    assert.match(html, /<button type="button" class="button button-outline" id="history-clear">/);
+    for (const id of ['history-confirm-ok', 'retention-confirm-ok']) assert.match(html, new RegExp(`class="button button-destructive" id="${id}"`), id);
+  });
+});
+
 /** A `const NAME … = { … };` object literal of the script, evaluated (it holds only literals). */
 function scriptConst(name: string): unknown {
   const literal = new RegExp(`^const ${name}[^=]*= (\\{[\\s\\S]*?^\\});`, 'm').exec(script)?.[1];

@@ -528,7 +528,9 @@
                 </form>
                 <p class="muted" id="key-help" data-text="keyHelp"></p>
                 <div class="row" id="key-remove-row" hidden>
-                  <button type="button" class="button button-destructive" id="key-remove" data-text="keyRemove"></button>
+                  <!-- The first step of a destructive action is an outline button, like "Apagar tudo"; only the one that
+                       confirms is filled in the error colour (brief of 14/dez/2026). -->
+                  <button type="button" class="button button-outline" id="key-remove" data-text="keyRemove"></button>
                   <button type="button" class="button button-destructive" id="key-confirm" data-text="keyConfirmRemove" hidden></button>
                   <button type="button" class="button button-ghost" id="key-cancel" data-text="keyCancel" hidden></button>
                 </div>
@@ -649,7 +651,7 @@
                 </div>
                 <div class="field field-check">
                   <label for="f-sounds" data-label="sounds"></label>
-                  <input id="f-sounds" data-field="sounds" type="checkbox" aria-describedby="e-sounds" />
+                  <input id="f-sounds" data-field="sounds" type="checkbox" role="switch" aria-describedby="e-sounds" />
                   <span class="field-error" id="e-sounds" hidden></span>
                 </div>
                 <!-- Spoken punctuation (spec pontuacao-por-voz FR-DICT-30): a switch, like "Iniciar com o Windows". -->

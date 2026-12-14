@@ -6,6 +6,10 @@
 > Contrato: SDD (`docs/spec/spec-driven-development.md`) · Decisões relacionadas: ADR-01, ADR-03, ADR-05, ADR-06, ADR-07 · **ADR-09 (aceita em 18/out/2026 com o spike T1, §19)**
 > Milestone: M2 — aberta por decisão do Victor em 18/out/2026. `docs/milestones/` ainda não existe e o SDD §29 ainda diz "não há milestones abertas" (a conferir no gate). Specs irmãs, escritas em paralelo: `design-system`, `janela-principal` (desenha as telas Histórico e Configurações que esta spec usa), `distribuicao-windows-macos` (empacota o módulo nativo do banco)
 > Código conferido em: `0c0aa5b` · 18/out/2026 · `better-sqlite3` 13.0.3 conferido no registro do npm em 18/out/2026 (§19) · Caminhos de código relativos à raiz do repositório
+> **Revisão de 14/dez/2026 (brief do Victor, redesign):** a lista vazia (sem busca) mostra o mascote com "Ainda não
+> há transcrições." e "Segure {tecla} e comece a falar." no lugar de "Nenhum ditado guardado ainda", que fica só em
+> "Ditados recentes" do Início — FR-HIST-11 continua: nunca uma lista vazia sem explicação; o aviso de colagem
+> das entradas passa ao selo único `.badge` e as linhas do mestre-detalhe ao card clicável único (`docs/DESIGN.md` §6.5).
 
 Cada ditado que termina com texto passa a ficar guardado, só como texto, num banco SQLite na pasta local do
 Windows (`%LOCALAPPDATA%`), que não acompanha perfil móvel nem sai da máquina. Quando a colagem falha, vai para

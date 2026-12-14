@@ -22,6 +22,11 @@
 > escala de espaço 4…48 e durações de 150–250 ms. Revê a D13 e a D14 nas cores da janela; a pílula grafite fica
 > (§17; tokens vigentes no §9.3, contraste no §9.4 D; FR-DS-19…21)
 > Milestone: M2 — [`docs/milestones/M2-app-com-interface.md`](../../milestones/M2-app-com-interface.md)
+> **Revisão de 14/dez/2026 (brief do Victor, redesign — fases 2 e 3):** componentes únicos na janela principal —
+> `.badge` (tons neutro, ok, recording, warning, error), `.card-button`, `.empty-state` com o mascote em 64 px (a
+> grade a 2×; o 64 entrou na lista de px do `tokens.test.ts`) — e o item atual da barra lateral com 8% de
+> `--ts-accent-fill` sobre a barra, `--ts-accent` ≥ 4,5:1 em todo acento e tema (teste novo); sem token novo
+> (`docs/DESIGN.md` §6.5).
 
 O Touch Speaker ganha um design system próprio, a **Sálvia**: uma paleta de seis cores de baixa saturação,
 dois temas (claro e escuro) descritos por tokens semânticos em CSS e escolhidos pelo tema do sistema, a fonte

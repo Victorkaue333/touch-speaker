@@ -17,6 +17,9 @@
 > Milestone: M2 — [`M2-app-com-interface`](../../milestones/M2-app-com-interface.md) (D1)
 > Spec de migração companheira: [`dicionario-dados-v1`](dicionario-dados-v1.md) (modo leve, D3), aprovada e no código
 > em 14/dez/2026
+> **Revisão de 14/dez/2026 (brief do Victor, redesign):** sem termos, o Dicionário mostra o mascote, o título "Seu
+> jeito de falar, suas palavras." e a frase `empty` de antes, sem prometer data; o "Apagar" que pergunta na linha usa
+> os mesmos controles do Histórico (`confirmControls`). FR-VOCAB-04 continua (`docs/DESIGN.md` §6.5).
 
 Hoje o Whisper erra nomes próprios e termos técnicos, e a pessoa corrige à mão depois de cada ditado (RISK-012). Esta
 feature abre a seção **Dicionário** da janela principal: a pessoa cadastra pares "quando ouvir" → "escrever" ("vê esse
