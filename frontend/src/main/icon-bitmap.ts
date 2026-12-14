@@ -1,71 +1,56 @@
-// Tray icon pixels, drawn in code: a microphone glyph and, while recording, a dot (docs/DESIGN.md §6.2).
-// No image assets from anyone else. No `electron` import, so icon.test.ts can check the pixels.
-import { hexToRgb, type Rgb, TRAY_COLORS, type TaskbarTheme } from '../shared/palette';
+// Tray and window icon pixels, from the mascot grids of mascot.ts (docs/DESIGN.md §6.2, §14). No image assets from
+// anyone else. No `electron` import, so icon.test.ts can check the pixels.
+import { TRAY_COLORS, type TaskbarTheme } from '../shared/palette';
+import { appIconRgba, gridRgba, MASCOT_16, MASCOT_COLORS, monoGrid } from './mascot';
 
-function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+/**
+ * The 16 px mascot at `size` px (16, 24 or 32: nearest neighbour, so the pixel art stays crisp) as BGRA with
+ * premultiplied alpha. The rays ('R', top-right corner) are the recording mark: drawn only while recording.
+ */
+function trayBitmap(size: number, recording: boolean, colors: Readonly<Record<string, string>>, grid: readonly string[]): Buffer {
+  const art = recording ? grid : grid.map((row) => row.replace(/R/g, '.'));
+  const rgba = gridRgba(art, 1, colors);
+  const pixels = Buffer.alloc(size * size * 4);
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const s = (Math.floor((py * 16) / size) * 16 + Math.floor((px * 16) / size)) * 4;
+      writeBgraPremultiplied(pixels, (py * size + px) * 4, rgba, s);
+    }
+  }
+  return pixels;
 }
 
-/** Signed distance (in unit coordinates) to the microphone glyph; negative = inside. */
-function micDistance(x: number, y: number): number {
-  const stroke = 0.045;
-  const capsule = segmentDistance(x, y, 0.5, 0.26, 0.5, 0.46) - 0.15;
-  const ringRadius = 0.25;
-  const ring = y >= 0.46 ? Math.abs(Math.hypot(x - 0.5, y - 0.46) - ringRadius) - stroke : Number.POSITIVE_INFINITY;
-  const ringTips = Math.min(
-    segmentDistance(x, y, 0.25, 0.4, 0.25, 0.46),
-    segmentDistance(x, y, 0.75, 0.4, 0.75, 0.46),
-  ) - stroke;
-  const stem = segmentDistance(x, y, 0.5, 0.71, 0.5, 0.84) - stroke;
-  const base = segmentDistance(x, y, 0.36, 0.86, 0.64, 0.86) - stroke;
-  return Math.min(capsule, ring, ringTips, stem, base);
+/** Copies one straight RGBA pixel as premultiplied BGRA (what `nativeImage.createFromBitmap` takes). */
+function writeBgraPremultiplied(to: Buffer, o: number, rgba: Uint8Array, s: number): void {
+  const a = (rgba[s + 3] ?? 0) / 255;
+  to[o] = Math.round((rgba[s + 2] ?? 0) * a);
+  to[o + 1] = Math.round((rgba[s + 1] ?? 0) * a);
+  to[o + 2] = Math.round((rgba[s] ?? 0) * a);
+  to[o + 3] = rgba[s + 3] ?? 0;
 }
 
 /**
- * Draws the tray icon as a `size`×`size` BGRA bitmap with premultiplied alpha, in the colour variant of
- * the taskbar theme (spec design-system D5): glyph and recording dot from `TRAY_COLORS`.
+ * The Windows tray icon: the mascot in its own colours — the white face and the graphite outline read on a dark
+ * bar and on a light one — and, while recording, the rays in the recording colour of the taskbar theme (spec
+ * design-system D5): `TRAY_COLORS[theme].dot`.
  */
 export function renderTrayBitmap(size: number, recording: boolean, theme: TaskbarTheme): Buffer {
-  return render(size, recording, hexToRgb(TRAY_COLORS[theme].glyph), hexToRgb(TRAY_COLORS[theme].dot));
+  return trayBitmap(size, recording, { ...MASCOT_COLORS, R: TRAY_COLORS[theme].dot }, MASCOT_16);
 }
 
 /**
  * The macOS menu bar variant (spec distribuicao-windows-macos FR-MAC-09, D11): a template image — black with
- * alpha, which the system paints for the light or dark menu bar. Only the shape carries meaning, so
- * "recording" is the same glyph plus the filled dot (cor nunca é o único sinal — DESIGN §13).
+ * alpha, which the system paints for the light or dark menu bar: the mascot's line art. Only the shape carries
+ * meaning, so "recording" is the same drawing plus the rays (cor nunca é o único sinal — DESIGN §13).
  */
 export function renderTemplateTrayBitmap(size: number, recording: boolean): Buffer {
-  const black = { r: 0, g: 0, b: 0 };
-  return render(size, recording, black, black);
+  return trayBitmap(size, recording, { K: '#000000', R: '#000000' }, monoGrid(MASCOT_16));
 }
 
-function render(size: number, recording: boolean, glyph: Rgb, dotColor: Rgb): Buffer {
+/** The app icon (graphite square and mascot, as in build/icon.ico) at `size` px, as premultiplied BGRA. */
+export function renderAppIconBitmap(size: number): Buffer {
+  const rgba = appIconRgba(size);
   const pixels = Buffer.alloc(size * size * 4);
-  const aa = 1 / size; // one pixel of anti-aliasing
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      const x = (px + 0.5) / size;
-      const y = (py + 0.5) / size;
-      let color = glyph;
-      let d = micDistance(x, y);
-      if (recording) {
-        const dot = Math.hypot(x - 0.8, y - 0.2) - 0.17;
-        if (dot < d) {
-          d = dot;
-          color = dotColor;
-        }
-      }
-      const alpha = Math.max(0, Math.min(1, 0.5 - d / aa));
-      const o = (py * size + px) * 4;
-      // BGRA, premultiplied alpha.
-      pixels[o] = Math.round(color.b * alpha);
-      pixels[o + 1] = Math.round(color.g * alpha);
-      pixels[o + 2] = Math.round(color.r * alpha);
-      pixels[o + 3] = Math.round(255 * alpha);
-    }
-  }
+  for (let o = 0; o < pixels.length; o += 4) writeBgraPremultiplied(pixels, o, rgba, o);
   return pixels;
 }

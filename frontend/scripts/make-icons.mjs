@@ -1,84 +1,22 @@
-// Draws the app icon from the brand mark of docs/assets/logo.svg (the teal rounded square with the white
-// microphone) and writes build/icon.png (1024 px, macOS) and build/icon.ico (16…256 px, Windows) for
-// electron-builder (spec distribuicao-windows-macos §7, ADR-10). Provisional art until the design-system spec
-// brings the final one. Pixels are computed here, from the logo's own geometry — no rasterizer dependency,
-// no third-party asset. Deterministic: the same code always writes the same bytes.
+// Writes every picture of the mascot "Teclinha" from the grids of src/main/mascot.ts (docs/DESIGN.md §14), so the
+// app, the installer, the README and the renderer share one drawing:
+//   build/icon.ico (16…256 px, Windows), build/icon.icns (16…1024 px, macOS), build/icon.png (1024 px);
+//   docs/assets/logo.svg (horizontal), logo-vertical.svg, bandeja-16.svg (+ -branco, -preto: monochrome);
+//   src/renderer/mascot/<state>.svg — the six states for the pill and the screens.
+// Pixel art scales by whole numbers only (nearest neighbour); no rasterizer dependency, no third-party asset.
+// Deterministic: the same grids always write the same bytes.
 //
-// Run: node scripts/make-icons.mjs   (the files are committed; rerun only when the mark changes)
+// Run: npm run build && node scripts/make-icons.mjs   (the files are committed; rerun only when a grid changes)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
+import mascot from '../dist/main/mascot.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = join(root, 'build');
-
-const TEAL = { r: 0x13, g: 0xa8, b: 0x9e };
-const WHITE = { r: 0xff, g: 0xff, b: 0xff };
-
-// ---- Geometry of logo.svg, in units of its 160 px square (x/y 20…180) --------------------------------
-
-const u = (v) => (v - 20) / 160;
-
-function segment(px, py, ax, ay, bx, by) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-}
-
-function roundedSquare(x, y, radius) {
-  const qx = Math.abs(x - 0.5) - (0.5 - radius);
-  const qy = Math.abs(y - 0.5) - (0.5 - radius);
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
-}
-
-const STROKE = 5 / 160; // stroke-width 10 → half width
-
-/** The white microphone: capsule, U-shaped holder (lower half circle), stem and base. Negative = inside. */
-function mic(x, y) {
-  const capsule = segment(x, y, u(100), u(64), u(100), u(94)) - 16 / 160;
-  const cx = u(100);
-  const cy = u(92);
-  const holder = y >= cy ? Math.abs(Math.hypot(x - cx, y - cy) - 30 / 160) - STROKE : Number.POSITIVE_INFINITY;
-  const holderTips = Math.min(segment(x, y, u(70), u(92), u(70), u(92)), segment(x, y, u(130), u(92), u(130), u(92))) - STROKE;
-  const stem = segment(x, y, u(100), u(122), u(100), u(146)) - STROKE;
-  const base = segment(x, y, u(82), u(148), u(118), u(148)) - STROKE;
-  return Math.min(capsule, holder, holderTips, stem, base);
-}
-
-/** The two sound bars beside the microphone (opacity 0.55 in the logo). */
-function bars(x, y) {
-  const r = 3 / 160;
-  return Math.min(segment(x, y, u(145), u(79), u(145), u(93)) - r, segment(x, y, u(157), u(71), u(157), u(101)) - r);
-}
-
-/**
- * Straight (not premultiplied) RGBA pixels, top row first. `margin` is the empty border on each side, as a
- * fraction of `size` (macOS icons leave room around the shape; Windows icons fill the square).
- */
-function render(size, margin) {
-  const pixels = Buffer.alloc(size * size * 4);
-  const span = 1 - 2 * margin;
-  const aa = 1 / (size * span);
-  const cover = (d) => Math.max(0, Math.min(1, 0.5 - d / aa));
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      const x = ((px + 0.5) / size - margin) / span;
-      const y = ((py + 0.5) / size - margin) / span;
-      const bgA = cover(roundedSquare(x, y, 0.25));
-      // White over teal, both clipped to the square: colour = mix, alpha = the square's.
-      const fg = Math.min(bgA, Math.max(cover(mic(x, y)), 0.55 * cover(bars(x, y))));
-      const mix = bgA > 0 ? fg / bgA : 0;
-      const o = (py * size + px) * 4;
-      pixels[o] = Math.round(TEAL.r + (WHITE.r - TEAL.r) * mix);
-      pixels[o + 1] = Math.round(TEAL.g + (WHITE.g - TEAL.g) * mix);
-      pixels[o + 2] = Math.round(TEAL.b + (WHITE.b - TEAL.b) * mix);
-      pixels[o + 3] = Math.round(255 * bgA);
-    }
-  }
-  return pixels;
-}
+const buildDir = join(root, 'build');
+const assetsDir = join(root, '..', 'docs', 'assets');
+const statesDir = join(root, 'src', 'renderer', 'mascot');
 
 // ---- PNG (RGBA, 8 bit) -------------------------------------------------------------------------------
 
@@ -110,6 +48,10 @@ function png(size, rgba) {
   ]);
 }
 
+const icon = (size, margin = 0) => Buffer.from(mascot.appIconRgba(size, margin));
+/** macOS icons leave room around the square: 100 px of 1024 (Apple's grid), in proportion at every size. */
+const macIcon = (size) => icon(size, Math.round((size * 100) / 1024));
+
 // ---- ICO: 32-bit DIB entries up to 128 px, PNG for 256 px ---------------------------------------------
 
 function dib(size, rgba) {
@@ -136,10 +78,7 @@ function dib(size, rgba) {
 }
 
 function ico(sizes) {
-  const images = sizes.map((size) => {
-    const rgba = render(size, 0);
-    return { size, data: size >= 256 ? png(size, rgba) : dib(size, rgba) };
-  });
+  const images = sizes.map((size) => ({ size, data: size >= 256 ? png(size, icon(size)) : dib(size, icon(size)) }));
   const head = Buffer.alloc(6);
   head.writeUInt16LE(0, 0);
   head.writeUInt16LE(1, 2);
@@ -159,8 +98,102 @@ function ico(sizes) {
   return Buffer.concat([head, entries, ...images.map((i) => i.data)]);
 }
 
-mkdirSync(outDir, { recursive: true });
-// macOS app icon grid: the shape sits inside ~80% of the canvas.
-writeFileSync(join(outDir, 'icon.png'), png(1024, render(1024, 0.1)));
-writeFileSync(join(outDir, 'icon.ico'), ico([16, 24, 32, 48, 64, 128, 256]));
-console.log('build/icon.png and build/icon.ico written');
+// ---- ICNS: one PNG per entry, each drawn at its own size so the small ones stay crisp ------------------
+// (electron-builder would otherwise shrink the 1024 px PNG with smoothing and blur the pixel art.)
+
+const ICNS_TYPES = [
+  ['icp4', 16], ['icp5', 32], ['icp6', 64], ['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024],
+  ['ic11', 32], ['ic12', 64], ['ic13', 256], ['ic14', 512], // the @2x of 16, 32, 128 and 256 pt
+];
+
+function icns() {
+  const entries = ICNS_TYPES.map(([type, size]) => {
+    const data = png(size, macIcon(size));
+    const head = Buffer.alloc(8);
+    head.write(type, 0, 'ascii');
+    head.writeUInt32BE(data.length + 8, 4);
+    return Buffer.concat([head, data]);
+  });
+  const head = Buffer.alloc(8);
+  head.write('icns', 0, 'ascii');
+  head.writeUInt32BE(8 + entries.reduce((n, e) => n + e.length, 0), 4);
+  return Buffer.concat([head, ...entries]);
+}
+
+// ---- SVG: one <rect> per horizontal run of a colour, grouped by colour ---------------------------------
+
+function svgPixels(grid, colors = mascot.MASCOT_COLORS) {
+  const byColor = new Map();
+  grid.forEach((row, y) => {
+    for (let x = 0; x < row.length; ) {
+      const ch = row[x];
+      let end = x + 1;
+      while (row[end] === ch) end++;
+      const fill = colors[ch];
+      if (fill) {
+        if (!byColor.has(fill)) byColor.set(fill, []);
+        byColor.get(fill).push(`<rect x="${x}" y="${y}" width="${end - x}" height="1"/>`);
+      }
+      x = end;
+    }
+  });
+  return [...byColor].map(([fill, rects]) => `<g fill="${fill}">${rects.join('')}</g>`).join('\n    ');
+}
+
+const NOTE = (what) =>
+  `<!-- ${what} — gerado por frontend/scripts/make-icons.mjs a partir de frontend/src/main/mascot.ts; não editar à mão.
+     Pixel art: shape-rendering crispEdges; mostre em múltiplos inteiros do tamanho da grade e, se rasterizar,
+     use image-rendering: pixelated (docs/DESIGN.md §14). -->`;
+
+function pixelSvg(grid, what, colors) {
+  const n = grid[0].length;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">
+  ${NOTE(what)}
+  ${svgPixels(grid, colors)}
+</svg>
+`;
+}
+
+const FONT = `font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif"`; // GitHub does not load Inter: fallbacks
+
+function logoHorizontal() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200" role="img" aria-labelledby="title">
+  <title id="title">Touch Speaker</title>
+  ${NOTE('Logo horizontal do Touch Speaker: a Teclinha e o nome')}
+  <g transform="translate(20 20) scale(5)" shape-rendering="crispEdges">
+    ${svgPixels(mascot.mascotGrid('pronto'))}
+  </g>
+  <text x="200" y="112" ${FONT} font-size="64" font-weight="700" fill="#13A89E">Touch <tspan fill="#8B8B95">Speaker</tspan></text>
+  <text x="203" y="148" ${FONT} font-size="22" fill="#8B8B95">fale · solte · está escrito</text>
+</svg>
+`;
+}
+
+function logoVertical() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="320" viewBox="0 0 360 320" role="img" aria-labelledby="title">
+  <title id="title">Touch Speaker</title>
+  ${NOTE('Logo vertical do Touch Speaker: a Teclinha sobre o nome')}
+  <g transform="translate(84 4) scale(6)" shape-rendering="crispEdges">
+    ${svgPixels(mascot.mascotGrid('pronto'))}
+  </g>
+  <text x="180" y="250" text-anchor="middle" ${FONT} font-size="48" font-weight="700" fill="#13A89E">Touch <tspan fill="#8B8B95">Speaker</tspan></text>
+  <text x="180" y="290" text-anchor="middle" ${FONT} font-size="20" fill="#8B8B95">fale · solte · está escrito</text>
+</svg>
+`;
+}
+
+mkdirSync(buildDir, { recursive: true });
+mkdirSync(statesDir, { recursive: true });
+writeFileSync(join(buildDir, 'icon.png'), png(1024, macIcon(1024)));
+writeFileSync(join(buildDir, 'icon.ico'), ico([16, 24, 32, 48, 64, 128, 256]));
+writeFileSync(join(buildDir, 'icon.icns'), icns());
+writeFileSync(join(assetsDir, 'logo.svg'), logoHorizontal());
+writeFileSync(join(assetsDir, 'logo-vertical.svg'), logoVertical());
+writeFileSync(join(assetsDir, 'bandeja-16.svg'), pixelSvg(mascot.MASCOT_16, 'Teclinha 16 px, a da bandeja (os raios só gravando)'));
+const mono = mascot.monoGrid(mascot.MASCOT_16);
+writeFileSync(join(assetsDir, 'bandeja-16-branco.svg'), pixelSvg(mono, 'Teclinha 16 px monocromática, branca (barras escuras)', { K: '#FFFFFF', R: '#FFFFFF' }));
+writeFileSync(join(assetsDir, 'bandeja-16-preto.svg'), pixelSvg(mono, 'Teclinha 16 px monocromática, preta (barras claras)', { K: '#000000', R: '#000000' }));
+for (const state of mascot.MASCOT_STATES) {
+  writeFileSync(join(statesDir, `${state}.svg`), pixelSvg(mascot.mascotGrid(state), `Teclinha, estado "${state}"`));
+}
+console.log('build/icon.{png,ico,icns}, docs/assets/*.svg and src/renderer/mascot/*.svg written');

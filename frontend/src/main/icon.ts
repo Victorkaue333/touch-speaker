@@ -1,7 +1,7 @@
-// Tray icon (docs/DESIGN.md §6.2): pixels from icon-bitmap.ts, in the colour variant of the taskbar theme.
+// Tray and window icons (docs/DESIGN.md §6.2, §14): the mascot's pixels from icon-bitmap.ts.
 import { nativeImage, nativeTheme, type NativeImage } from 'electron';
 import type { TaskbarTheme } from '../shared/palette';
-import { renderTemplateTrayBitmap, renderTrayBitmap } from './icon-bitmap';
+import { renderAppIconBitmap, renderTemplateTrayBitmap, renderTrayBitmap } from './icon-bitmap';
 
 /**
  * Reads the Windows mode (taskbar and tray), which Windows keeps apart from the app mode that the windows
@@ -41,9 +41,14 @@ export function templateTrayIcon(recording: boolean): NativeImage {
 }
 
 /**
- * Icon of the main window (title bar and taskbar) until spec distribuicao-windows-macos brings the app's
- * .ico: the same glyph, larger (spec janela-principal §8).
+ * Icon of the main window (title bar and taskbar): the app icon of build/icon.ico — the mascot on the graphite
+ * square — drawn from the same grids, at 32 px and the 1.5× and 2× scales. The taskbar theme no longer changes it.
  */
-export function windowIcon(theme: TaskbarTheme): NativeImage {
-  return glyphImage(32, false, theme);
+export function windowIcon(_theme: TaskbarTheme): NativeImage {
+  const image = nativeImage.createFromBitmap(renderAppIconBitmap(32), { width: 32, height: 32, scaleFactor: 1 });
+  for (const scale of [1.5, 2]) {
+    const size = 32 * scale;
+    image.addRepresentation({ scaleFactor: scale, width: size, height: size, buffer: renderAppIconBitmap(size) });
+  }
+  return image;
 }

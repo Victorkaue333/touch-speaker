@@ -49,14 +49,14 @@ A chave da Groq entra de dois jeitos: pela **janela principal** (bandeja → "Ab
 
 ## Empacotar e publicar
 
-Spec [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md), [ADR-10](DECISIONS.md#adr-10--empacotamento-com-electron-builder-sem-bundler-módulos-nativos-sem-recompilar). Configuração em `frontend/electron-builder.yml`; recursos em `frontend/build/` (`icon.ico`, `icon.png`, `installer.nsh`, `entitlements.mac.plist`); saída em `frontend/release/` (fora do git).
+Spec [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md), [ADR-10](DECISIONS.md#adr-10--empacotamento-com-electron-builder-sem-bundler-módulos-nativos-sem-recompilar). Configuração em `frontend/electron-builder.yml`; recursos em `frontend/build/` (`icon.ico`, `icon.icns`, `icon.png`, `installer.nsh`, `entitlements.mac.plist`); saída em `frontend/release/` (fora do git).
 
 | Comando (em `frontend/`) | O que faz |
 | --- | --- |
 | `npm run dist:win` | Apaga `dist/` e `release/`, compila e gera `release/Touch-Speaker-Setup-win-x64.exe` (NSIS, x64; nome fixo, sem versão — FR-PKG-16). Só no Windows. Primeiro build de 18/out/2026: 107,2 MB |
 | `npm run dist:mac` | O mesmo para o macOS: `release/Touch-Speaker-mac-arm64.dmg` e `Touch-Speaker-mac-arm64.zip` (nome fixo), com assinatura ad-hoc. **Só roda num Mac** (o binário `koffi` do macOS só se instala lá; `codesign` e o `.dmg` são do macOS) — na prática, no GitHub Actions |
 | `npm run verify:package` | Confere de novo cada `app.asar` em `release/` (o `dist:*` já confere no `afterPack`, antes de escrever o instalador) |
-| `node scripts/make-icons.mjs` | Redesenha `build/icon.png` e `build/icon.ico` a partir da geometria do logo (provisório até a arte final da spec `design-system`) |
+| `npm run build && node scripts/make-icons.mjs` | Redesenha, a partir das grades do mascote em `src/main/mascot.ts` (lidas do `dist/`), `build/icon.ico`, `build/icon.icns` (o do macOS, cada tamanho desenhado à parte para a pixel art não borrar) e `build/icon.png`, os logos de `docs/assets/` e os estados de `src/renderer/mascot/` (`docs/DESIGN.md` §14). Os arquivos vão no git; rode de novo só quando uma grade mudar |
 
 - **O pacote** leva só `package.json`, `dist/main`, `dist/preload`, `dist/shared`, `dist/renderer`, `dist/database` (as migrations do histórico) e as dependências de produção — sem `dist/test`, `*.map`, `.env*`, logs, fontes C dos módulos nativos nem binários de outro sistema. Os `.node` ficam fora do `app.asar` (`app.asar.unpacked`); nada é recompilado (`npmRebuild: false`).
 - **Verificação** (`scripts/verify-package.mjs`, regras puras em `scripts/package-rules.mjs`, testadas no `npm test`): falha o build se o pacote tiver `.env`, log, `config.json`, banco (`.db`), `dist/test`, `.map`, `src/`, `scripts/`, `docs/`, devDependency, binário de outro sistema ou arquitetura, um `.node` dentro do `app.asar`, ou qualquer arquivo com o prefixo das chaves da Groq; e se faltar o ponto de entrada, as páginas, as migrations ou os binários de `koffi` e `uiohook-napi`. Escreve a lista de arquivos em `release/package-files-<sistema>-<arquitetura>.txt`, para comparar dois builds do mesmo commit.

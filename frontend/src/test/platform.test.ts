@@ -225,12 +225,12 @@ describe('menu bar template icon (FR-MAC-09)', () => {
     }
   });
 
-  it('"recording" differs by shape: the dot is drawn where the idle icon is empty', () => {
+  it('"recording" differs by shape: the rays are drawn where the idle icon is empty', () => {
     const size = 32;
     const at = (bitmap: Buffer, x: number, y: number) => bitmap[(Math.floor(y * size) * size + Math.floor(x * size)) * 4 + 3] ?? 0;
     const idle = renderTemplateTrayBitmap(size, false);
     const recording = renderTemplateTrayBitmap(size, true);
-    assert.equal(at(idle, 0.8, 0.2), 0);
-    assert.ok(at(recording, 0.8, 0.2) > 200);
+    assert.equal(at(idle, 14.5 / 16, 3.5 / 16), 0); // a ray of the mascot (mascot.ts MASCOT_16)
+    assert.ok(at(recording, 14.5 / 16, 3.5 / 16) > 200);
   });
 });

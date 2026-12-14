@@ -124,10 +124,12 @@ body {
   reading-flow: flex-visual;
 }
 
+/* The mascot's 32 px pixel-art grid at 1:1 in every density, so no pixel is resampled (docs/DESIGN.md §14). */
 .brand-logo {
   flex: none;
-  width: var(--ts-control-xs);
-  height: var(--ts-control-xs);
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
 }
 
 .brand-name {

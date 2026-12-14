@@ -1,7 +1,7 @@
 // Copies the non-TypeScript files next to the compiled JS: the renderer's (HTML, CSS, licences, fonts/ with its
 // licence) — the pill's at the top of src/renderer, the main window's in src/renderer/main-window (spec
 // janela-principal §8). The main window's Lucide icons are inline in index.html; their ISC licence,
-// LICENSE-lucide.txt, travels next to it (docs/DESIGN.md §11). And the SQLite migrations (database/local).
+// LICENSE-lucide.txt, travels next to it (docs/DESIGN.md §11). The mascot's SVGs (renderer/mascot/). And the SQLite migrations (database/local).
 import { cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,8 @@ copyPages(from, to);
 if (existsSync(join(from, 'main-window'))) copyPages(join(from, 'main-window'), join(to, 'main-window'));
 // Inter and its OFL licence travel together (ADR-12).
 if (existsSync(join(from, 'fonts'))) cpSync(join(from, 'fonts'), join(to, 'fonts'), { recursive: true });
+// The mascot's state pictures (scripts/make-icons.mjs, docs/DESIGN.md §14), for the pill and the main window.
+if (existsSync(join(from, 'mascot'))) cpSync(join(from, 'mascot'), join(to, 'mascot'), { recursive: true });
 
 // The SQLite migrations of the history live at the repository root, outside frontend/ (spec historico D11):
 // database/local/NNNN_*.sql → dist/database/local/, where src/main/history/migrations.ts reads them.

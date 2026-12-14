@@ -302,7 +302,7 @@ touch-speaker/
 │   ├── tsconfig.main-window.json   # renderer da janela principal (script clássico, DOM)
 │   ├── .env.example                # GROQ_API_KEY= (só para desenvolvimento; copie para .env)
 │   ├── electron-builder.yml        # empacotamento: instalador do Windows e app do macOS (ADR-10)
-│   ├── build/                      # ícones do app, installer.nsh (opções do instalador), entitlements do Mac
+│   ├── build/                      # ícones do app (.ico, .icns, .png: o mascote), installer.nsh (opções do instalador), entitlements do Mac
 │   ├── scripts/                    # start.mjs (abre o Electron) · copy-static.mjs · verify-package.mjs ·
 │   │                               # package-rules.mjs (+ teste) · make-icons.mjs · clean.mjs
 │   └── src/

@@ -562,8 +562,8 @@ describe('tokens.css: appearance presets (aparencia-personalizavel)', () => {
 
   it('main-window.css keeps literal px only from the allowed list (T3, RISK-novo-1)', () => {
     const css = stripComments(read(path.join('main-window', 'main-window.css')));
-    // Shapes (hairlines, icons, dots, switch), layout widths and breakpoints; everything else is a token.
-    const ALLOWED = new Set([1, 2, 3, 5, 8, 10, 12, 16, 18, 20, 36, 96, 160, 220, 240, 256, 260, 280, 600, 860, 880]);
+    // Shapes (hairlines, icons, dots, switch, the mascot's 32 px grid), layout widths and breakpoints; everything else is a token.
+    const ALLOWED = new Set([1, 2, 3, 5, 8, 10, 12, 16, 18, 20, 32, 36, 96, 160, 220, 240, 256, 260, 280, 600, 860, 880]);
     const found = [...css.matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
     assert.ok(found.length > 0);
     for (const value of found) assert.ok(ALLOWED.has(value), `literal ${value}px in main-window.css`);
@@ -596,12 +596,8 @@ describe('shared/palette.ts mirrors tokens.css (RISK-novo-1)', () => {
     assert.equal(DERIVED.bgDark.toLowerCase(), hexOf('--ts-bg', 'dark'));
   });
 
-  it('the tray colours are the brand accent, Apricot and the neutral token (D5, D12)', () => {
-    // Dark: the brand teal of the fill; --ts-accent is lightened for text on cards (D14), the tray is not.
-    assert.equal(TRAY_COLORS.dark.glyph.toLowerCase(), hexOf('--ts-accent-fill', 'dark'));
-    assert.equal(TRAY_COLORS.light.glyph.toLowerCase(), hexOf('--ts-accent', 'light'));
+  it('the tray recording colours are Apricot and its darker shade; the light accent is the darker teal (D5, D12)', () => {
     assert.equal(DERIVED.tealLight.toLowerCase(), hexOf('--ts-accent', 'light'));
-    assert.equal(DERIVED.neutral.toLowerCase(), hexOf('--ts-border-strong', 'light'));
     assert.equal(TRAY_COLORS.dark.dot, PALETTE.apricot);
     assert.equal(TRAY_COLORS.light.dot, DERIVED.apricotDark);
   });

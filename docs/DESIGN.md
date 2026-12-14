@@ -70,12 +70,12 @@ administrativo do modelo destes guias não se aplica a um app de bandeja.
 | Marcação, estilo e comportamento da janela principal | `src/renderer/main-window/index.html`, `main-window.css`, `main-window.ts` |
 | Janela da pílula (tamanho, posição, foco) | `src/main/pill-window.ts` |
 | Janela principal (tamanho, posição, fundo, ícone, quando abre) | `src/main/main-window.ts`; abertura em `src/main/index.ts` e `src/main/tray.ts` |
-| Ícone e menu da bandeja | `src/main/icon-bitmap.ts` (glifo desenhado em código), `src/main/icon.ts`, `src/main/tray.ts` |
+| Ícone e menu da bandeja | `src/main/mascot.ts` (grades do mascote), `src/main/icon-bitmap.ts`, `src/main/icon.ts`, `src/main/tray.ts` |
 | Sons | `src/renderer/pill.ts` (gerados com Web Audio) |
 | Quando cada estado aparece | `src/main/session.ts` (`SessionController`, dono único do estado do ditado); o estado do Início é montado no main (`AppStatus`, `src/main/index.ts:207-220`) |
 | Preferências que mudam a interface | `config.json`: `pill.position`, `sounds` ([`DATABASE.md`](DATABASE.md#configjson)), editáveis também em Configurações; e `theme` (`"system"`, o padrão, `"light"` ou `"dark"`), escolhido no botão de tema da janela principal (§12) |
 | Ícones da janela principal | Lucide 1.52.0, inline em `src/renderer/main-window/index.html`, com a licença ISC em `src/renderer/main-window/LICENSE-lucide.txt` (§11) |
-| Marca | `docs/assets/logo.svg` (§14); na janela principal, a marca inline nas cores do README (`#13A89E` e branco), iguais nos dois temas (§6.5) |
+| Marca | O mascote **Teclinha** em pixel art (§14): `docs/assets/logo.svg`, os ícones do app e da bandeja e, na janela principal, `src/renderer/mascot/pronto.svg` (§6.5) |
 
 Tocam a interface a ADR-07 (sala limpa), a ADR-12 (fonte Inter embutida) e os princípios C1 (privacidade por
 padrão), C2 (nunca roubar o foco) e C3 (nunca digitar lixo) da Constituição
@@ -103,7 +103,7 @@ pelo main, e o fundo da janela principal antes de a página pintar (`backgroundC
 | Slate Green | `--ts-palette-slate-green` | `#2D5A4A` | destaque secundário no escuro (acento do claro até 18/out/2026) |
 | Moss Green | `--ts-palette-moss-green` | `#7AA05A` | aviso no escuro; destaque secundário no claro (acento do escuro até 18/out/2026) |
 | Apricot | `--ts-palette-apricot` | `#D78B30` | ponto de gravação da bandeja (a pílula grava em verde-azulado desde 18/out/2026) |
-| Verde-azulado da marca | `--ts-palette-teal` | `#13A89E` | **cor da marca** (o do `docs/assets/logo.svg`, Victor, 18/out/2026): preenchimento do botão principal, foco e gravação no escuro (o acento de **texto** do escuro é o clareado `#45CCC0` desde 10/dez/2026); glifo da bandeja na barra escura; no claro, escurecido para contraste |
+| Verde-azulado da marca | `--ts-palette-teal` | `#13A89E` | **cor da marca** (o do `docs/assets/logo.svg`, Victor, 18/out/2026): preenchimento do botão principal, foco e gravação no escuro (o acento de **texto** do escuro é o clareado `#45CCC0` desde 10/dez/2026); fone e corpo do mascote (§14); no claro, escurecido para contraste |
 
 ### 3.2 Tokens semânticos por tema (`tokens.css:70-91` claro, `:97-120` escuro; `:128-172` repetem os dois para o tema escolhido na janela; `:178-185` a pílula)
 
@@ -152,8 +152,8 @@ Na pílula (bloco `.pill`), `--ts-text`, `--ts-text-muted`, `--ts-recording`, `-
 
 Regras de uso, que evitam derivado novo: Moss Green, Apricot e o verde-azulado `#13A89E` **nunca como texto
 sobre fundo claro** (ficam abaixo de 3:1); no tema claro, o verde-azulado só aparece escurecido (`#0D7A72`,
-`#0F8A81`) e o Apricot só no ponto escurecido da bandeja (`#BB7624`). A exceção é o quadrado do logo na barra
-lateral, decorativo (§6.5). O limite de um botão vem do texto ou de `--ts-border-strong`, nunca só do preenchimento. Cor
+`#0F8A81`) e o Apricot só nos raios escurecidos da bandeja (`#BB7624`). A exceção é o mascote na barra lateral,
+decorativo (§6.5, §14). O limite de um botão vem do texto ou de `--ts-border-strong`, nunca só do preenchimento. Cor
 nova entra só como token em `tokens.css`, com o par de contraste no `tokens.test.ts` (§17).
 
 ### 3.3 Cor de estado
@@ -165,7 +165,7 @@ nova entra só como token em `tokens.css`, com o par de contraste no `tokens.tes
 | Transcrevendo (`transcribing`) | `--ts-working` | 3 pontos pulsando | `pill.css:110-139`, `:161-163` |
 | Erro (`error`) | `--ts-error` no glifo e no texto | Triângulo de alerta | `pill.css:146-148`, `:165-172` |
 | Aviso (`notice`) | `--ts-notice` no glifo | Prancheta (clipboard) em contorno | `pill.css:150-154`, `:165-168` |
-| Bandeja gravando | cor de gravação da variante do tema da barra (§6.2) | Ponto sobre o glifo de microfone | `src/main/icon-bitmap.ts:42-48`, `src/shared/palette.ts:32-36` |
+| Bandeja gravando | cor de gravação da variante do tema da barra (§6.2) | Raios no canto do mascote | `src/main/icon-bitmap.ts` (`renderTrayBitmap`), `src/shared/palette.ts` (`TRAY_COLORS`) |
 | Janela principal — aviso (falta a chave, chave ilegível) | `--ts-notice` na borda do card, no glifo e no texto do estado | Triângulo de alerta, 16 px | `main-window.css:151-154`, `:176-183` |
 | Janela principal — erro (tecla de ditado indisponível) | `--ts-error` na borda do card, no glifo e no texto do estado | Triângulo de alerta, 16 px | `main-window.css:156-158`, `:185-192` |
 
@@ -260,7 +260,7 @@ A pílula mantém as suas medidas próprias (altura, padding e os espaços de 10
 | `--ts-shadow-float` | `0 8px 24px rgba(0, 0, 0, 0.35)` |
 | `--ts-duration-enter` / `-exit` | 120 / 160 ms |
 | `--ts-focus-ring` / `--ts-focus-ring-offset` | 2 px sólido em `--ts-focus` / afastado 2 px |
-| `--ts-control-lg` / `-md` / `-sm` / `-xs` | 36 / 34 / 32 / 28 px — alturas de botão, campo e item; lista suspensa; opção e botão pequeno; logo (spec `aparencia-personalizavel` T3) |
+| `--ts-control-lg` / `-md` / `-sm` / `-xs` | 36 / 34 / 32 / 28 px — alturas de botão, campo e item; lista suspensa; opção e botão pequeno (spec `aparencia-personalizavel` T3); o mascote da barra lateral fica em 32 px fixos (§14) |
 
 **Presets da janela principal** (spec `aparencia-personalizavel` §8.2; `tokens.css:252-291`), no `<html>` só da
 janela principal — a pílula mantém as suas medidas:
@@ -362,29 +362,31 @@ Altura (desde 14/dez/2026, não conferida na tela): com o selo, a pílula de uma
 
 ### 6.2 Ícone da bandeja
 
-- Glifo próprio de microfone, desenhado pixel a pixel em código, sem arquivo de imagem
-  (`src/main/icon-bitmap.ts:13-60`, módulo sem `electron`, testado em `src/test/icon.test.ts`).
-- **Cor por tema da barra de tarefas** (spec `design-system`, D5): o glifo segue o **modo do Windows** — o da
-  barra de tarefas e da bandeja, que o Windows deixa separado do modo de aplicativo que as janelas seguem. O
-  main lê esse modo por `nativeTheme.shouldUseDarkColorsForSystemIntegratedUI` (`src/main/icon.ts:12-16`) e as
-  cores vêm de `TRAY_COLORS` (`src/shared/palette.ts:32-36`):
+- **O mascote Teclinha** (§14) na versão de 16 × 16 desenhada para a bandeja — sem balão, olhos em ponto —, pintado
+  a partir da grade de `src/main/mascot.ts` (`MASCOT_16`) por `src/main/icon-bitmap.ts` (módulo sem `electron`,
+  testado em `src/test/icon.test.ts`), sem arquivo de imagem. Desde 14/dez/2026 (pedido do Victor); antes era um
+  glifo de microfone.
+- **Cores próprias em toda barra:** o rosto branco e o contorno grafite `#28292B` se leem na barra escura (branco
+  21:1 contra preto) e na clara (contorno 14,6:1 contra branco); o tema da barra muda só a **cor dos raios de
+  gravação**, de `TRAY_COLORS` (`src/shared/palette.ts`, spec `design-system` D5). O main lê o **modo do Windows** — o
+  da barra de tarefas e da bandeja, que o Windows deixa separado do modo de aplicativo — por
+  `nativeTheme.shouldUseDarkColorsForSystemIntegratedUI` (`src/main/icon.ts`, `readTaskbarTheme`):
 
   | Variante | Barra escura | Barra clara | Sem leitura do tema (reserva) |
   | --- | --- | --- | --- |
-  | Parado | glifo verde-azulado `#13A89E` (7,12:1 contra preto) | glifo `#0D7A72` (5,19:1 contra branco) | glifo `#817F7C` (3,99:1 contra branco, 5,26:1 contra preto) |
-  | Gravando | glifo + ponto Apricot `#D78B30` (7,63:1 contra preto) | glifo + ponto `#BB7624` (3,67:1 contra branco) | glifo `#817F7C` + ponto `#BB7624` |
+  | Parado | mascote, sem raios | mascote, sem raios | mascote, sem raios |
+  | Gravando | mascote + raios Apricot `#D78B30` (7,63:1 contra preto) | mascote + raios `#BB7624` (3,67:1 contra branco) | mascote + raios `#BB7624` |
 
-  Contraste medido contra os extremos (preto e branco); a cor real da barra se mede no roteiro V-DS-2. Desde
-  18/out/2026 (D12) o glifo é a cor da marca; o ponto de gravação **continua Apricot** de propósito: num ícone
-  de 16 px, um ponto verde-azulado sobre um microfone verde-azulado não se distingue.
-- Gerado em 16 px e nas escalas 1,5× e 2×, isto é, 16/24/32 px; o Windows escolhe pela escala da tela
-  (`src/main/icon.ts:18-33`).
-- O mesmo glifo, sem o ponto e com base de 32 px, é o ícone da janela principal na barra de título e na barra
-  de tarefas (`windowIcon`, `src/main/icon.ts:35-41`; `src/main/main-window.ts:87`), até a spec
-  [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md) trazer o `.ico` do app.
-- Variante "gravando": o mesmo glifo com um ponto na cor de gravação no canto superior direito
-  (`src/main/icon-bitmap.ts:42-48`). Troca enquanto a sessão grava e volta ao normal ao parar, cancelar ou
-  falhar (`src/main/tray.ts:37-40`, `src/main/session.ts:106`, `:140`, `:156`, `:172`).
+  Contraste medido contra os extremos (preto e branco); a cor real da barra se mede no roteiro V-DS-2. Os raios
+  ficam Apricot, e não no âmbar `#F5A623` do logo, porque este dá 2,0:1 sobre branco.
+- Gerado em 16 px e nas escalas 1,5× e 2×, isto é, 16/24/32 px, por vizinho mais próximo (o 24 repete uma linha e
+  uma coluna sim, outra não); o Windows escolhe pela escala da tela (`src/main/icon.ts`).
+- O ícone da janela principal na barra de título e na barra de tarefas (`windowIcon`, `src/main/icon.ts`) é o
+  ícone do app — o mascote no quadrado grafite, o mesmo do `build/icon.ico` (§14) —, em 32 px e nas escalas 1,5× e
+  2×; não depende mais do tema da barra.
+- Variante "gravando": o mascote com os **raios** no canto superior direito, onde antes ficava o ponto (forma, não
+  só cor). Troca enquanto a sessão grava e volta ao normal ao parar, cancelar ou falhar (`src/main/tray.ts`,
+  `src/main/session.ts`).
 - Troca de tema com o app aberto: o `AppTray` escuta o evento `updated` do `nativeTheme` e redesenha os dois
   ícones na nova variante, mantendo "gravando" se a gravação está em andamento (`src/main/tray.ts:19-26`,
   `:34`, `:70-77`). Sem polling.
@@ -392,9 +394,9 @@ Altura (desde 14/dez/2026, não conferida na tela): com o selo, a pílula de uma
   só aparece quando há um problema (§6.3).
 - **Duplo clique** no ícone abre a janela principal, como o item "Abrir Touch Speaker"; o clique simples não
   faz nada (`src/main/tray.ts:31-32`).
-- macOS (quando o porte da spec [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md)
-  existir): o ícone da barra de menus será *template image* — monocromático, pintado pelo próprio sistema —, e
-  as cores desta tabela não se aplicam (decisão do Victor de 18/out/2026). O desenho é daquela spec.
+- macOS: o ícone da barra de menus é *template image* — monocromático, pintado pelo próprio sistema (decisão do
+  Victor de 18/out/2026) —: o traço do mascote de 16 px (contorno, traços do rosto e raios, preenchimentos
+  vazados; `monoGrid`), com os raios só gravando (`renderTemplateTrayBitmap`). As cores da tabela não se aplicam.
 
 ### 6.3 Menu da bandeja
 
@@ -480,18 +482,14 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
   12/dez/2026; os 24 px a mais fazem caber logo, nome e os dois botões do topo numa linha.
 - **Barra lateral** (`nav`, rotulada pelo nome do app): fundo `--ts-surface`, borda direita `--ts-border`
   (`main-window.css:49-57`).
-  - **Topo — logo e botões** (botões desde 12/dez/2026, pedido do Victor): a marca do logo (§14) em 28 px ao lado
-    de "Touch Speaker" em 15 px / 600 e, no fim da linha, o **botão de tema** e o **botão da barra lateral**
-    (`src/renderer/main-window/index.html:18-51`, `main-window.css:110-145`). Se o nome não couber (escala de texto
-    grande), termina em reticências; os botões não encolhem. A marca é o quadrado do
-    `docs/assets/logo.svg`, sem os textos, em SVG inline com `aria-hidden="true"` e **nas cores do README**
-    (Victor, 18/out/2026): quadrado `#13A89E`, microfone e barras brancos (as barras a 55%), iguais nos dois
-    temas. As cores ficam como atributos `fill`/`stroke` do SVG, sem mexer na CSP nem no `main-window.css`. O
-    quadrado passa de 3:1 contra o fundo escuro (4,94:1 sobre `#28292B`, a barra lateral desde 10/dez/2026; antes
-    5,40:1 sobre `#222222`), mas não contra o claro (2,95:1 sobre a barra lateral branca), e o branco sobre o verde-azulado fica em 2,95:1 —
-    abaixo dos 3:1 de gráfico. Aceito: a marca é decorativa (`aria-hidden`), o nome ao lado é o rótulo, e as cores
-    são as do README por decisão do Victor. Antes (até 18/out/2026) a marca era repintada pelos tokens, em Slate
-    Green/Moss Green. O nome vem de `strings.ts`, por `data-text`.
+  - **Topo — mascote e botões** (botões desde 12/dez/2026, pedido do Victor): o mascote **Teclinha** (§14) em
+    32 px ao lado de "Touch Speaker" em 15 px / 600 e, no fim da linha, o **botão de tema** e o **botão da barra
+    lateral** (`src/renderer/main-window/index.html`, `.brand`; `main-window.css`, `.brand-logo`). Se o nome não
+    couber (escala de texto grande), termina em reticências; os botões não encolhem. Desde 14/dez/2026 (pedido do
+    Victor) o mascote é um `<img>` de `../mascot/pronto.svg` com `alt=""` (decorativo; o nome ao lado é o
+    rótulo), em **32 px fixos** — a grade 1:1 em qualquer densidade, com `image-rendering: pixelated` — e nas
+    cores dele nos dois temas; a CSP já permitia `img-src 'self'`. Até essa data era o quadrado `#13A89E` com
+    microfone, em SVG inline de 28 px.
   - **Botão de tema** (18/out/2026, FR-UI-39…41): no topo da barra lateral, na linha do logo (até 12/dez/2026 ficava
     no rodapé, ao lado de Configurações; continua um só), um botão
     quadrado de 36 px, fantasma (sem fundo nem borda; hover igual ao dos itens, abaixo), com o **sol** da Lucide no tema claro e a
@@ -921,9 +919,9 @@ Touch Speaker", "Abrir pasta de configuração", "Sair". A janela principal não
 | --- | --- | --- |
 | SVG inline próprio | Dois glifos de 16 px escritos em `src/renderer/pill.html:22-23` (triângulo de alerta; prancheta) | Pílula, estados `error` e `notice` |
 | SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html` (card `#home-state-card`; e o `<template id="icon-alert">`, clonado no selo de estado e nos avisos das entradas) | Janela principal, card "Pronto para ditar" e selo de estado em aviso ou erro (no estado pronto, o `check` da Lucide, abaixo) |
-| SVG inline próprio | A marca do logo (quadrado com microfone), de `docs/assets/logo.svg`, nas cores do README (`src/renderer/main-window/index.html:21-33`) | Topo da barra lateral da janela principal (§6.5, §14) |
+| SVG próprio | O mascote Teclinha, `src/renderer/mascot/*.svg` (seis estados, gerados por `scripts/make-icons.mjs`) | Topo da barra lateral da janela principal (`pronto.svg`, §6.5, §14); os outros estados, prontos para a pílula e as telas |
 | **Lucide 1.52.0** (licença ISC), SVG inline | Vinte e um ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, desde 12/dez/2026 os do botão da barra lateral, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
-| Desenho em código | Glifo de microfone calculado pixel a pixel (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) e da janela principal (32 px) |
+| Desenho em código | O mascote, das grades de `src/main/mascot.ts` (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) e da janela principal (32 px) |
 
 **Lucide.** É a biblioteca de ícones que o shadcn/ui usa, com licença ISC. Entrou em 18/out/2026, a pedido do
 Victor, junto com o estilo shadcn da janela principal (§6.5). Os ícones estão **vendorizados**: copiados do
@@ -971,7 +969,7 @@ repositório oficial na tag [`1.52.0`](https://github.com/lucide-icons/lucide/tr
 - Arte de terceiros embutida no app, como a Inter (ADR-12): decisão em
   [ADR-13](DECISIONS.md#adr-13--ícones-lucide-embutidos) (aceita pelo Victor em 10/dez/2026).
 
-Nenhum emoji na interface e nenhum arquivo de imagem além do logo (§14). A única fonte embutida é a Inter, de
+Nenhum emoji na interface e nenhum arquivo de imagem além do mascote (§14). A única fonte embutida é a Inter, de
 texto (§4).
 
 ## 12. Tema
@@ -1012,8 +1010,7 @@ foi **revista pelo Victor no mesmo dia**: há um botão claro/escuro na janela p
 - **Ícone da bandeja** segue o **modo do Windows** (barra de tarefas), que pode ser diferente do modo de
   aplicativo no modo "Personalizado" (§6.2) — e **não** segue a escolha do botão de tema: no Windows, o
   `shouldUseDarkColorsForSystemIntegratedUI` lê o sistema e ignora o `themeSource` (no macOS ele é igual ao
-  `shouldUseDarkColors`; nota para a spec `distribuicao-windows-macos`, onde o ícone é *template image*). O ícone da janela principal (`windowIcon`) é desenhado, ao criar a
-  janela, na variante desse mesmo modo (`src/main/main-window.ts:87`).
+  `shouldUseDarkColors`; nota para a spec `distribuicao-windows-macos`, onde o ícone é *template image*). O ícone da janela principal (`windowIcon`) é o ícone do app, o mesmo nos dois modos (§6.2).
 - A pílula é opaca (D3) e, desde 10/dez/2026, **grafite `#28292B` nos dois temas** (D14, que revê a D2 — até
   então ela seguia o tema como as janelas). No tema claro a pílula branca sumia sobre páginas brancas; o grafite
   fica em 14,56:1 contra o branco, e o RISK-novo-6 da spec (RISK-020 do SDD) está fechado.
@@ -1036,7 +1033,7 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 | Confirmação não visual | Sons de início, fim e erro (desligáveis) | §6.4 |
 | Contraste da janela principal | O `main-window.css` só usa tokens (o `tokens.test.ts` falha com cor literal ou token próprio). Na barra lateral, o item atual usa `--ts-hover` e o hover metade dele sobre `--ts-surface` (desde 10/dez/2026; o texto sobre a mistura fica entre os dois pares travados); sobre os cards, `--ts-hover`, cujos pares com texto, texto secundário e acento estão travados. O hover dos botões cheios mistura 15% de `--ts-text` no fundo (`color-mix`), o que só aumenta o contraste do texto — calculado (≥ 6,17:1), não travado por teste. A medição na tela, nos dois temas, é do roteiro da spec `janela-principal` (VJ17, VJ21) | `main-window.css`; `src/test/tokens.test.ts` |
 | Movimento | `prefers-reduced-motion` respeitado: sem escala, sem pulso do ponto e sem animação de largura na pílula, com os três pontos de "Transcrevendo…" parados em opacidades decrescentes; na janela, nenhuma transição (regra única com `!important`, desde 10/dez/2026) e sem o deslocamento de 1 px do botão pressionado | `pill.css:178-189`; `main-window.css:514-525` |
-| Anúncio | A linha de cima da pílula (`.row`) é `role="status"` com `aria-live="polite"`; a legenda ao vivo fica fora dela (FR-DICT-55); ícones com `aria-hidden="true"`. O anúncio por leitor de tela numa janela que nunca recebe foco não foi verificado. Na janela principal, as mensagens de salvar ficam em `role="status"` com `aria-live="polite"`, a barra lateral é um `nav` rotulado pelo nome do app, cada card é rotulado pelo seu título e todo campo tem `label` associado. O glifo, a marca do logo e os ícones da barra lateral são `aria-hidden` (o rótulo do item é o texto). O Narrador na janela se confere no VJ17 | `src/renderer/pill.html:15-16`; `src/renderer/main-window/index.html:17-64`, `:73-96`, `:143`, `:194`, `:207` |
+| Anúncio | A linha de cima da pílula (`.row`) é `role="status"` com `aria-live="polite"`; a legenda ao vivo fica fora dela (FR-DICT-55); ícones com `aria-hidden="true"`. O anúncio por leitor de tela numa janela que nunca recebe foco não foi verificado. Na janela principal, as mensagens de salvar ficam em `role="status"` com `aria-live="polite"`, a barra lateral é um `nav` rotulado pelo nome do app, cada card é rotulado pelo seu título e todo campo tem `label` associado. O glifo e os ícones da barra lateral são `aria-hidden` e o mascote tem `alt=""` (o rótulo do item é o texto). O Narrador na janela se confere no VJ17 | `src/renderer/pill.html:15-16`; `src/renderer/main-window/index.html:17-64`, `:73-96`, `:143`, `:194`, `:207` |
 | Idioma | `lang="pt-BR"` | `src/renderer/pill.html:2`; `src/renderer/main-window/index.html:2` |
 | Foco e teclado | A pílula nunca recebe foco nem clique, por princípio (C2); o comando é a tecla de ditado, e o menu da bandeja é o menu nativo do Windows. Na janela principal, tudo se opera pelo teclado (Tab, Shift+Tab, Enter, Espaço), com **foco visível** pelo `--ts-focus-ring` em `:focus-visible`; campo inválido recebe o foco; ao trocar de seção, o foco vai para o título dela (`<h1 tabindex="-1">`, desde 10/dez/2026); nas confirmações de remover a chave, "Apagar tudo" e, desde 10/dez/2026, "Apagar" de uma entrada, o foco vai para "Cancelar", e `Esc` desfaz a confirmação — é a única coisa que o `Esc` faz na janela (nunca nada destrutivo), porque ele também cancela um ditado em andamento (RISK-013) | `src/main/pill-window.ts:36`, `:51`; `main-window.css:429-432`; `src/renderer/main-window/main-window.ts:215-251`, `:270` |
 | Escala de tela | 100% a 200%; a janela principal no tamanho mínimo, conferida no VJ18 | §8 |
@@ -1046,29 +1043,44 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 
 | Arquivo | O que é | Usado em |
 | --- | --- | --- |
-| `docs/assets/logo.svg` (720 × 200) | Quadrado arredondado `#13A89E` com microfone branco e duas barras; "Touch" em `#13A89E` e "Speaker" em `#8B8B95`; slogan "fale · solte · está escrito" | Topo do `README.md`; a marca (só o quadrado) no topo da barra lateral da janela principal, inline nas mesmas cores (§6.5) |
+| `docs/assets/logo.svg` (720 × 200) e `logo-vertical.svg` (360 × 320) | O mascote **Teclinha** (32 × 32 px, cada pixel em 5 ou 6 unidades) e "Touch" em `#13A89E`, "Speaker" em `#8B8B95`, slogan "fale · solte · está escrito" em Inter (com reserva: o GitHub não carrega a Inter) — ao lado e embaixo | Topo do `README.md` (o horizontal) |
+| `docs/assets/bandeja-16.svg`, `-branco.svg`, `-preto.svg` | O mascote de 16 px da bandeja, colorido e no traço monocromático branco e preto | Referência da bandeja (§6.2) |
+| `frontend/src/renderer/mascot/{pronto,ouvindo,transcrevendo,colado,sem-som,erro}.svg` | Os seis estados do mascote, 32 × 32 | `pronto.svg` na barra lateral (§6.5); os outros, prontos para a pílula e as telas |
+| `frontend/build/icon.ico` (16…256 px), `icon.icns` (16…1024 px), `icon.png` (1024 px) | Ícone do app: o mascote num quadrado arredondado grafite `#28292B` | Instalador e executável do Windows; app do macOS (`electron-builder.yml`) |
 | `frontend/src/renderer/fonts/InterVariable.woff2` + `OFL.txt` | Inter 4.1, variável, sem modificação, sob SIL OFL 1.1 | Todo texto das janelas (§4) |
 | `frontend/src/renderer/main-window/LICENSE-lucide.txt` | Licença ISC da Lucide 1.52.0, sem modificação | Ícones da barra lateral da janela principal (§11) |
 
-- **O arquivo do logo fica como está** (decisão do Victor de 18/out/2026, D10). O verde-azulado dele, `#13A89E`,
-  **voltou a ser a cor do app** no mesmo dia (D12): é o primitivo `--ts-palette-teal`, o preenchimento do botão principal, o foco e a
-  gravação no escuro (desde 10/dez/2026 o acento de **texto** do escuro é o clareado `#45CCC0`, D14) e,
-  escurecido (`#0D7A72`, `#0F8A81`), no claro. O `tokens.test.ts` confere que o `logo.svg` e o primitivo
-  têm o mesmo valor.
-- **Logo na janela principal** (pedido do Victor de 18/out/2026: logo no topo da barra lateral, certo nos dois
-  temas): a marca sai de `docs/assets/logo.svg` só com a geometria do quadrado — sem os textos, que o nome do app
-  já traz de `strings.ts` — **nas cores do README** (Victor, 18/out/2026): quadrado `#13A89E`, microfone e barras
-  brancos, iguais nos dois temas, como atributos do SVG inline (`src/renderer/main-window/index.html:21-33`), sem
-  mudar a CSP. Até essa data ela era pintada pelos tokens (Slate Green/Moss Green). Contraste em §6.5: o quadrado
-  passa de 3:1 no escuro e fica em 2,95:1 sobre branco. O arquivo `docs/assets/logo.svg` não mudou.
+- **O mascote Teclinha** (Victor, 14/dez/2026): uma tecla branca com sombra teal, rosto feliz (olhos fechados em
+  arco, bochechas coral, boca aberta com língua), fone teal sobre a cabeça, balão de fala com "…" e raios âmbar,
+  com contorno grafite. Escolhido pelo Victor entre imagens que ele gerou numa IA de imagem; aqui ele foi
+  **redesenhado à mão numa grade real** (32 × 32 e 16 × 16), sem recortar nem redimensionar as imagens geradas, que
+  eram borradas e sem grade. Substitui o quadrado `#13A89E` com microfone, genérico, de 18/out/2026 (D10 da spec
+  `design-system`, revista).
+- **Uma fonte só:** as grades ficam em `src/main/mascot.ts` (`mascotGrid(estado)`, `MASCOT_16`, `monoGrid`,
+  `appIconRgba`); a bandeja e o ícone da janela as pintam em código, e `scripts/make-icons.mjs` escreve a partir
+  delas todos os arquivos da tabela acima (`npm run build` antes; os arquivos vão no git). Paleta do mascote:
+  grafite `#28292B`, branco, sombra `#D5DDDD`, teal `#13A89E` / `#0D7A72` / `#45CCC0`, coral `#FF8A9A`, âmbar
+  `#F5A623` e, só no "!" do erro, `#E5484D`. Fica no `mascot.ts`, fora dos tokens: é arte, não cor de interface.
+- **Pixel art só em múltiplos inteiros:** os SVGs usam `shape-rendering="crispEdges"`; quem os mostrar usa 32, 64…
+  px (16, 32… no de 16 px) e `image-rendering: pixelated` se rasterizar. Os ícones do app escalam por vizinho mais
+  próximo: o 32 × 32 inteiro sempre que cabe uma vez em 80% do quadrado, senão o de 16 × 16; em 16 px, o de
+  16 × 16 sozinho, sem quadrado.
+- **Quadrado grafite, não teal:** sobre o teal, o fone e o corpo teal do mascote se confundem com o fundo e só o
+  contorno os separa; sobre o grafite, o teal (4,94:1) e o branco se destacam. O contorno some no grafite, mas o
+  recorte do mascote vem dos preenchimentos. O grafite é também o da pílula e do tema escuro.
+- **Estados** (`src/renderer/mascot/`): pronto (sorrindo, balão "…", raios), ouvindo (olhos abertos, ondas teal no
+  lugar do balão), transcrevendo (concentrado, olhos em traço, balão "…"), colado (feliz, balão com ✓ teal, raios),
+  sem som (dúvida, sobrancelha erguida, balão com "?" âmbar), erro (preocupado, balão com "!" vermelho). Só o
+  `pronto` está em uso (§6.5); a pílula e as telas ainda não os usam.
+- O verde-azulado `#13A89E` continua a cor do app (D12): o primitivo `--ts-palette-teal`, o preenchimento do botão
+  principal, o foco e a gravação no escuro (o acento de **texto** do escuro é o clareado `#45CCC0`, D14) e,
+  escurecido (`#0D7A72`, `#0F8A81`), no claro. O `tokens.test.ts` confere que o `logo.svg` traz o primitivo.
 - Nome: "Touch Speaker" — nome do app (`app.setName`, `src/main/index.ts:51`), `productName` do
   `package.json`, `<title>` da pílula (`src/renderer/pill.html:9`) e da janela principal
   (`src/renderer/main-window/index.html:9`; título da `BrowserWindow`, `src/main/main-window.ts:84`), o topo da
   barra lateral e a pasta de dados `%APPDATA%\Touch Speaker` (`src/main/index.ts:52`).
-- Não há arquivo de ícone do app (`.ico`): a pílula não aparece na barra de tarefas; a janela principal
-  aparece, com o glifo do microfone a 32 px desenhado em código (`windowIcon`, §6.2); o ícone da bandeja é
-  desenhado em código. Ícone de instalador e `.ico` são da spec
-  [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md).
+- A pílula não aparece na barra de tarefas; a janela principal aparece, com o ícone do app desenhado em código
+  (`windowIcon`, §6.2), e a bandeja com o mascote de 16 px (§6.2).
 
 ## 16. Herança: código órfão e morto
 
@@ -1121,11 +1133,11 @@ conferidos pelo `npm test`. Tela nova de verdade começa por spec ([`docs/templa
 
 ## 19. Divergências conhecidas
 
-- **Logo × paleta do app** (fechada em 18/out/2026, D12): o acento, o foco, a gravação da pílula e o glifo da
-  bandeja passaram ao verde-azulado do logo. Sobra uma diferença de propósito: no tema claro o acento é o
-  verde-azulado escurecido (`#0D7A72`), não o `#13A89E` do quadrado do logo, porque este fica abaixo de 4,5:1 sobre
-  branco. O ponto de gravação da bandeja segue Apricot (§6.2). As capturas de tela do README foram feitas antes
-  dessa troca.
+- **Logo × paleta do app** (fechada em 18/out/2026, D12): o acento, o foco e a gravação da pílula passaram ao
+  verde-azulado do logo. Sobra uma diferença de propósito: no tema claro o acento é o verde-azulado escurecido
+  (`#0D7A72`), não o `#13A89E` do mascote, porque este fica abaixo de 4,5:1 sobre branco. Os raios de gravação da
+  bandeja seguem Apricot (§6.2). As capturas de tela do README são anteriores a essa troca e ao mascote
+  (14/dez/2026).
 - **Bandeja "pronto" com o hook indisponível** (fechada no código em 18/out/2026 pela FR-PKG-15 da spec
   `distribuicao-windows-macos`; PEND-008): o status vem de `trayStatus` (`src/main/platform.ts`) e diz "teclado
   indisponível" com "Tentar de novo" (§6.3). Falta a conferência VDW-10 (PEND-011).

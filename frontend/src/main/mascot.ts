@@ -3,6 +3,7 @@
 // images Victor generated were only the reference, never copied. One source for every picture of the mascot:
 // the tray (icon-bitmap.ts), the window icon (icon.ts) and scripts/make-icons.mjs (build/icon.ico, icon.icns,
 // icon.png, docs/assets/*.svg and src/renderer/mascot/*.svg). No `electron` import, so tests can read the pixels.
+import { hexToRgb } from '../shared/palette';
 
 /** Colour of each grid character; '.' is transparent. */
 export const MASCOT_COLORS: Readonly<Record<string, string>> = {
@@ -76,7 +77,7 @@ const BADGES = {
   question: balloon(['WWAAWWW', 'WWWWAWW', 'WWWAWWW', 'WWWWWWW', 'WWWAWWW']),
   exclaim: balloon(['WWWEWWW', 'WWWEWWW', 'WWWEWWW', 'WWWWWWW', 'WWWEWWW']),
   // Sound waves instead of a balloon, while listening.
-  waves: ['......T..', '...T...T.', '....T...T', 'T...T...T', '.T..T...T', 'T...T...T', '....T...T', '...T...T.', '......T..'],
+  waves: ['.....T..', '..T...T.', '...T...T', 'T..T...T', '.T.T...T', 'T..T...T', '...T...T', '..T...T.', '.....T..'],
 } as const;
 
 /** Amber rays above the head, rows 3–8, cols 20–28; ' ' keeps what is below. */
@@ -110,7 +111,7 @@ export function mascotGrid(state: MascotState): string[] {
   const parts = STATE_PARTS[state];
   const grid = [...BODY_32];
   overlay(grid, FACES[parts.face], 6, 14);
-  overlay(grid, BADGES[parts.badge], 23, 13);
+  overlay(grid, BADGES[parts.badge], parts.badge === 'waves' ? 24 : 23, 13);
   if (parts.rays) overlay(grid, RAYS, 20, 3);
   return grid;
 }
@@ -138,16 +139,9 @@ export const MASCOT_16: readonly string[] = [
   '...KKKKKKKKKK...',
 ];
 
-/** Monochrome version (tray and menu bar): the outline, the headset, the body and the features; face and cheeks open. */
+/** Monochrome line art (tray and menu bar): the outline, the face's features and the rays; every fill open. 'R' stays a marker. */
 export function monoGrid(grid: readonly string[]): string[] {
-  return grid.map((row) => row.replace(/[WgC]/g, '.').replace(/[^.]/g, 'K'));
-}
-
-export type Rgb = { r: number; g: number; b: number };
-
-export function hexRgb(hex: string): Rgb {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return { r: (n >> 16) & 0xff, g: (n >> 8) & 0xff, b: n & 0xff };
+  return grid.map((row) => row.replace(/[WgCTDL]/g, '.').replace(/[^.R]/g, 'K'));
 }
 
 /** Straight RGBA, top row first. */
@@ -159,7 +153,7 @@ function paint(canvas: Canvas, grid: readonly string[], scale: number, x: number
     [...row].forEach((ch, gx) => {
       const hex = colors[ch];
       if (!hex) return;
-      const { r, g, b } = hexRgb(hex);
+      const { r, g, b } = hexToRgb(hex);
       for (let py = y + gy * scale; py < y + (gy + 1) * scale; py++) {
         for (let px = x + gx * scale; px < x + (gx + 1) * scale; px++) {
           const o = (py * canvas.size + px) * 4;
@@ -183,8 +177,8 @@ export const ICON_BACKGROUND = '#28292B';
 
 /**
  * The app icon at `size` px: a graphite rounded square (inset by `margin` px, macOS leaves room around it) with
- * the mascot at the largest integer scale that fits in 80% of the square — the 32 px grid when it fits as well as
- * the 16 px one, else the 16 px. Below 20 px the square has no room: the 16 px mascot alone, transparent around.
+ * the mascot at the largest integer scale that fits in 80% of the square — the 32 px grid whenever it fits once,
+ * else the 16 px one. Below 20 px the square has no room: the 16 px mascot alone, transparent around.
  */
 export function appIconRgba(size: number, margin = 0): Uint8Array {
   const inner = size - 2 * margin;
@@ -198,7 +192,7 @@ export function appIconRgba(size: number, margin = 0): Uint8Array {
     paint(canvas, MASCOT_16, scale, at, at);
     return canvas.pixels;
   }
-  const bg = hexRgb(ICON_BACKGROUND);
+  const bg = hexToRgb(ICON_BACKGROUND);
   const radius = 0.225 * inner;
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
@@ -210,7 +204,7 @@ export function appIconRgba(size: number, margin = 0): Uint8Array {
       canvas.pixels.set([bg.r, bg.g, bg.b, Math.round(255 * alpha)], (py * size + px) * 4);
     }
   }
-  const [grid, scale] = big * 32 >= small * 16 ? [mascotGrid('pronto'), big] : [MASCOT_16, small];
+  const [grid, scale] = big >= 1 ? [mascotGrid('pronto'), big] : [MASCOT_16, small];
   const span = (grid[0]?.length ?? 0) * scale;
   const at = Math.floor((size - span) / 2);
   paint(canvas, grid, scale, at, at);

@@ -95,7 +95,7 @@ mac:
     - target: zip
       arch: [arm64]
   category: public.app-category.productivity
-  icon: build/icon.png
+  icon: build/icon.icns # each size drawn by scripts/make-icons.mjs, so the pixel art stays crisp (not shrunk from a PNG)
   minimumSystemVersion: '13.0'
   identity: '-' # ad-hoc (D2); a Developer ID would go here, with hardenedRuntime and notarize (future)
   hardenedRuntime: false

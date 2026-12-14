@@ -1,4 +1,4 @@
-// The Sálvia colours the main process needs to draw the tray icon (docs/DESIGN.md §6.2). The main
+// The Sálvia colours the main process needs (the tray's recording colour, the window frame) (docs/DESIGN.md §6.2). The main
 // process cannot read CSS, so these hex values repeat src/renderer/tokens.css; tokens.test.ts fails if
 // the two files diverge (spec design-system, RISK-novo-1).
 
@@ -10,7 +10,7 @@ export const PALETTE = {
   slateGreen: '#2D5A4A',
   mossGreen: '#7AA05A',
   apricot: '#D78B30',
-  /** The brand teal of docs/assets/logo.svg: dark-theme accent and recording, tray glyph on a dark bar. */
+  /** The brand teal of docs/assets/logo.svg: dark-theme accent and recording. */
   teal: '#13A89E',
 } as const;
 
@@ -20,30 +20,28 @@ export const DERIVED = {
   bgLight: '#FFFFFF',
   /** Dark-theme `--ts-bg`: neutral grey since 10/dez/2026 (D14) — the main window's frame before the page paints. */
   bgDark: '#28292B',
-  /** Light-theme `--ts-accent`: the brand teal darkened, same hue — the tray glyph on a light bar. */
+  /** Light-theme `--ts-accent`: the brand teal darkened, same hue. */
   tealLight: '#0D7A72',
-  /** Apricot darkened, same hue: the tray's recording dot on a light bar, apart from the teal glyph. */
+  /** Apricot darkened, same hue: the tray's recording rays on a light bar. */
   apricotDark: '#BB7624',
-  /** Light-theme `--ts-border-strong`: the neutral tray glyph when the taskbar theme cannot be read. */
-  neutral: '#817F7C',
 } as const;
 
 /** Taskbar theme as read from Windows ("modo do Windows"), or `unknown` when it cannot be read. */
 export type TaskbarTheme = 'dark' | 'light' | 'unknown';
 
 export interface TrayColors {
-  glyph: string;
+  /** The recording mark: the mascot's rays, drawn only while recording. */
   dot: string;
 }
 
 /**
- * Tray icon colours per taskbar theme; each passes 3:1 against its bar (spec design-system D5, D12). The glyph is
- * the brand teal; the recording dot stays Apricot so it still reads apart from a teal glyph.
+ * Tray recording colour per taskbar theme; each passes 3:1 against its bar (spec design-system D5). The mascot
+ * itself keeps its own colours on every bar (docs/DESIGN.md §6.2, 14/dez/2026).
  */
 export const TRAY_COLORS: Readonly<Record<TaskbarTheme, TrayColors>> = {
-  dark: { glyph: PALETTE.teal, dot: PALETTE.apricot },
-  light: { glyph: DERIVED.tealLight, dot: DERIVED.apricotDark },
-  unknown: { glyph: DERIVED.neutral, dot: DERIVED.apricotDark },
+  dark: { dot: PALETTE.apricot },
+  light: { dot: DERIVED.apricotDark },
+  unknown: { dot: DERIVED.apricotDark },
 };
 
 export interface Rgb {
