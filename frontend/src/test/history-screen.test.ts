@@ -148,20 +148,24 @@ let focused: FakeButton | null = null;
 describe('"Apagar" of one entry asks first, like "Apagar tudo" (UX review, Victor 10/dez/2026)', () => {
   function rig() {
     const deleted: string[] = [];
-    const controls = rendererFunction<(s: unknown, entry: unknown) => FakeButton[]>(
-      'deleteControls',
+    // The controls live in confirmControls since 14/dez/2026, shared with Dicionário (brief: no duplicate).
+    const confirmControls = rendererFunction<unknown>(
+      'confirmControls',
       {
         element: (_tag: string, className: string, text?: string) => Object.assign(new FakeButton(className), { label: text ?? '' }),
         setButtonContent: (button: FakeButton, _icon: unknown, label: string) => {
           button.label = label;
         },
         ICONS: { trash: {} },
-        deleteEntry: async (_s: unknown, id: string) => {
-          deleted.push(id);
-        },
       },
       'let cancelEntryDelete = null;',
     );
+    const controls = rendererFunction<(s: unknown, entry: unknown) => FakeButton[]>('deleteControls', {
+      confirmControls,
+      deleteEntry: async (_s: unknown, id: string) => {
+        deleted.push(id);
+      },
+    });
     const s = { history: { remove: 'Apagar', cancel: 'Cancelar' } };
     return { deleted, make: (id: string) => controls(s, { id, deleteLabel: `Apagar ditado — ${id}` }) };
   }
@@ -194,6 +198,13 @@ describe('"Apagar" of one entry asks first, like "Apagar tudo" (UX review, Victo
     assert.equal(removeA.hidden, false, 'one confirmation at a time');
     assert.equal(confirmB.hidden, false);
     assert.deepEqual(r.deleted, []);
+  });
+
+  it('a term of Dicionário asks the same way, through the same controls (D10)', () => {
+    const dict = /function dictionaryDeleteControls\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.match(dict, /confirmControls\(label, s\.dictionary\.remove, s\.dictionary\.cancel, \(confirm\) => void deleteDictionaryTerm\(s, term\.id, confirm\)\)/);
+    assert.match(dict, /remove\.dataset\.termId = term\.id;/);
+    assert.equal([...script.matchAll(/'button button-destructive button-sm'/g)].length, 1, 'one place builds the destructive "Apagar"');
   });
 
   it('Esc undoes an open entry confirmation, and a section change or a redrawn list forgets it', () => {

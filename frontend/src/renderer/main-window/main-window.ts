@@ -1,6 +1,6 @@
-// Main window renderer (spec janela-principal §7): sidebar, Início, Histórico (spec historico §7), Dicionário
-// ("em breve"), Configurações in four sub-pages (spec aparencia-personalizavel). Classic script (no imports): loaded by index.html with `defer`; types in
-// global.d.ts. No text of its own — every text comes from main through app:get-strings (or ready in an answer)
+// Main window renderer (spec janela-principal §7): sidebar, Início, Histórico (spec historico §7), Dicionário (spec
+// dicionario-pessoal), Configurações in four sub-pages (spec aparencia-personalizavel). Classic script (no imports):
+// loaded by index.html with `defer`; types in global.d.ts. No text of its own — every text comes from main through app:get-strings (or ready in an answer)
 // and goes in with textContent, never innerHTML (FR-UI-10; spec historico RISK-novo-7: a dictated text can
 // contain anything). Nothing is kept in the browser (no localStorage, no IndexedDB). The Groq key lives here
 // only between typing and "Salvar chave": the field is cleared after the answer (FR-UI-22). Dictated text
@@ -349,8 +349,14 @@ function renderChip(): void {
   // Each app:status redraws Início; the live region only changes (and speaks) when the state does.
   if (`${state} ${text}` === chipShown) return;
   chipShown = `${state} ${text}`;
-  byId('status-chip').dataset.state = state;
+  // The one .badge: Pronto, Ouvindo and Colado in the accent tone, a dot for the first two and the check for Colado,
+  // the warning glyph for the other two.
+  const chip = byId('status-chip');
+  chip.dataset.state = state;
+  chip.dataset.tone = state === 'warning' || state === 'error' ? state : 'ok';
   const icon = state === 'pasted' ? ICONS.check : state === 'warning' || state === 'error' ? ICONS.alert : null;
+  if (icon) delete chip.dataset.dot;
+  else chip.dataset.dot = '';
   byId('status-chip-icon').replaceChildren(...(icon ? [iconFrom(icon)] : []));
   byId('status-chip-text').textContent = text;
 }
@@ -1165,11 +1171,11 @@ function entryItem(s: MainWindowStrings, entry: HistoryEntry, compact: boolean):
   return item;
 }
 
-/** "Não colado…" or "A colagem falhou" with the warning glyph; null for a pasted entry. */
+/** "Não colado…" (warning) or "A colagem falhou" (error): the one .badge with the warning glyph; null when pasted. */
 function statusNotice(entry: HistoryEntry): HTMLSpanElement | null {
   if (!entry.statusLabel) return null;
-  const notice = element('span', 'entry-status');
-  notice.dataset.status = entry.status;
+  const notice = element('span', 'badge');
+  notice.dataset.tone = entry.status === 'failed' ? 'error' : 'warning';
   notice.append(iconFrom(ICONS.alert), element('span', undefined, entry.statusLabel));
   return notice;
 }
@@ -1178,21 +1184,26 @@ function statusNotice(entry: HistoryEntry): HTMLSpanElement | null {
 let cancelEntryDelete: (() => void) | null = null;
 
 /**
- * "Apagar" of one entry asks on the spot, like "Apagar tudo": it gives way to "Cancelar" (with the focus) and a
- * destructive "Apagar", which deletes; "Cancelar" or Esc undo it.
+ * "Apagar" that asks on the spot, like "Apagar tudo" — an entry of Histórico, a term of Dicionário (D10): it gives way
+ * to "Cancelar" (with the focus) and a destructive "Apagar", which runs `onConfirm`; "Cancelar" or Esc undo it (the
+ * one cancelEntryDelete, so one open at a time). `label` is the accessible name of both "Apagar".
  */
-function deleteControls(s: MainWindowStrings, entry: HistoryEntry): HTMLButtonElement[] {
+function confirmControls(
+  label: string,
+  removeText: string,
+  cancelText: string,
+  onConfirm: (confirm: HTMLButtonElement) => void,
+): [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement] {
   const remove = element('button', 'button button-ghost button-sm');
   remove.type = 'button';
-  remove.setAttribute('aria-label', entry.deleteLabel);
-  remove.dataset.entryId = entry.id; // where the focus goes after another delete (focusAfterDelete)
-  setButtonContent(remove, ICONS.trash, s.history.remove);
-  const cancel = element('button', 'button button-ghost button-sm', s.history.cancel);
+  remove.setAttribute('aria-label', label);
+  setButtonContent(remove, ICONS.trash, removeText);
+  const cancel = element('button', 'button button-ghost button-sm', cancelText);
   cancel.type = 'button';
   const confirm = element('button', 'button button-destructive button-sm');
   confirm.type = 'button';
-  confirm.setAttribute('aria-label', entry.deleteLabel);
-  setButtonContent(confirm, ICONS.trash, s.history.remove);
+  confirm.setAttribute('aria-label', label);
+  setButtonContent(confirm, ICONS.trash, removeText);
   const toggle = (open: boolean) => {
     remove.hidden = open;
     cancel.hidden = !open;
@@ -1213,9 +1224,17 @@ function deleteControls(s: MainWindowStrings, entry: HistoryEntry): HTMLButtonEl
   cancel.addEventListener('click', close);
   confirm.addEventListener('click', () => {
     cancelEntryDelete = null;
-    void deleteEntry(s, entry.id, confirm);
+    onConfirm(confirm);
   });
   return [remove, cancel, confirm];
+}
+
+/** "Apagar" of one entry of Histórico, asking first (confirmControls). */
+function deleteControls(s: MainWindowStrings, entry: HistoryEntry): HTMLButtonElement[] {
+  const controls = confirmControls(entry.deleteLabel, s.history.remove, s.history.cancel, (confirm) => void deleteEntry(s, entry.id, confirm));
+  const [remove] = controls;
+  remove.dataset.entryId = entry.id; // where the focus goes after another delete (focusAfterDelete)
+  return controls;
 }
 
 /** FR-HIST-12, FR-HIST-13: main writes the clipboard; the button says "Copiado" for a moment. */
@@ -1355,43 +1374,13 @@ function dictionaryRow(s: MainWindowStrings, term: DictionaryTerm): HTMLTableRow
   return row;
 }
 
-/** "Apagar" asks on its row (FR-VOCAB-09, D10), the same way as an entry of Histórico, and shares its Esc (cancelEntryDelete). */
+/** "Apagar" asks on its row (FR-VOCAB-09, D10), the same controls as an entry of Histórico (confirmControls). */
 function dictionaryDeleteControls(s: MainWindowStrings, term: DictionaryTerm): HTMLButtonElement[] {
   const label = s.dictionary.deleteLabel.replace('{heard}', term.heard);
-  const remove = element('button', 'button button-ghost button-sm');
-  remove.type = 'button';
-  remove.setAttribute('aria-label', label);
+  const controls = confirmControls(label, s.dictionary.remove, s.dictionary.cancel, (confirm) => void deleteDictionaryTerm(s, term.id, confirm));
+  const [remove] = controls;
   remove.dataset.termId = term.id;
-  setButtonContent(remove, ICONS.trash, s.dictionary.remove);
-  const cancel = element('button', 'button button-ghost button-sm', s.dictionary.cancel);
-  cancel.type = 'button';
-  const confirm = element('button', 'button button-destructive button-sm');
-  confirm.type = 'button';
-  confirm.setAttribute('aria-label', label);
-  setButtonContent(confirm, ICONS.trash, s.dictionary.remove);
-  const toggle = (open: boolean) => {
-    remove.hidden = open;
-    cancel.hidden = !open;
-    confirm.hidden = !open;
-  };
-  const close = () => {
-    if (cancelEntryDelete === close) cancelEntryDelete = null;
-    toggle(false);
-    remove.focus();
-  };
-  toggle(false);
-  remove.addEventListener('click', () => {
-    cancelEntryDelete?.();
-    toggle(true);
-    cancelEntryDelete = close;
-    cancel.focus();
-  });
-  cancel.addEventListener('click', close);
-  confirm.addEventListener('click', () => {
-    cancelEntryDelete = null;
-    void deleteDictionaryTerm(s, term.id, confirm);
-  });
-  return [remove, cancel, confirm];
+  return controls;
 }
 
 /** The message of a field (FR-VOCAB-06, 07), or none; the value typed stays, the focus goes to the field. */
@@ -1626,7 +1615,7 @@ function renderHistoryDetail(s: MainWindowStrings, split: boolean): void {
 /** A row of the master list; choosing it shows the dictation beside it. */
 function pickItem(entry: HistoryEntry): HTMLLIElement {
   const item = element('li');
-  const pick = element('button', 'entry-pick');
+  const pick = element('button', 'card-button entry-pick');
   pick.type = 'button';
   pick.dataset.entryId = entry.id; // focusAfterDelete finds the row by it
   // One tab stop for the whole list (the chosen row), so Tab reaches the detail's Copiar and Apagar next; ↑/↓ move.
@@ -1713,6 +1702,15 @@ byId('history-retry').addEventListener('click', () => {
 
 byId('history-open-settings').addEventListener('click', openRetentionSettings);
 
+/**
+ * The one danger confirmation (.banner-danger: "Apagar tudo" of Histórico, a shorter retention in Configurações): it
+ * shows on the screen itself, with the focus on its "Cancelar", so Enter never confirms by accident.
+ */
+function openConfirm(banner: HTMLElement): void {
+  banner.hidden = false;
+  banner.querySelector<HTMLButtonElement>('.button-ghost')?.focus();
+}
+
 // "Apagar tudo" → confirmation on the screen itself (D6); Esc or "Cancelar" undo it.
 function cancelClear(): void {
   historyConfirm.hidden = true;
@@ -1721,8 +1719,7 @@ function cancelClear(): void {
 
 historyClearButton.addEventListener('click', () => {
   historyClearButton.hidden = true;
-  historyConfirm.hidden = false;
-  historyConfirmCancel.focus();
+  openConfirm(historyConfirm);
 });
 
 historyConfirmCancel.addEventListener('click', () => {
@@ -1925,8 +1922,7 @@ function onRetentionChange(): void {
   if (wanted === retentionSaved) return;
   if (retentionRank(wanted) < retentionRank(retentionSaved)) {
     retentionPending = wanted;
-    retentionConfirm.hidden = false;
-    byId('retention-confirm-cancel').focus();
+    openConfirm(retentionConfirm);
     return;
   }
   void saveRetention(wanted);
@@ -2257,11 +2253,9 @@ function renderSidebar(): void {
   sidebarIconOpen.toggleAttribute('hidden', !sidebarCollapsed);
   for (const button of navButtons) {
     const name = button.querySelector('.nav-label')?.textContent ?? '';
-    const soon = button.querySelector('.nav-soon')?.textContent;
     if (sidebarCollapsed) {
-      const full = soon ? `${name} (${soon})` : name;
-      button.setAttribute('aria-label', full);
-      button.title = full;
+      button.setAttribute('aria-label', name);
+      button.title = name; // the native tooltip of the rail (no tooltip of our own, Victor 14/dez/2026)
     } else {
       button.removeAttribute('aria-label');
       button.removeAttribute('title');

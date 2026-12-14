@@ -217,14 +217,10 @@ interface MainWindowStrings {
   navHistory: string;
   navDictionary: string;
   navSettings: string;
-  navSoon: string;
   sidebarCollapse: string;
   sidebarExpand: string;
-  homeHowTo: string;
   homeHotkey: string;
-  homeState: string;
   homeKey: string;
-  stateReady: string;
   stateListening: string;
   stateNoKey: string;
   stateHookDown: string;

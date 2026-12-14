@@ -106,11 +106,14 @@ body {
   container-type: inline-size;
 }
 
-/* Logo and name, then the theme and sidebar toggles at the end of the row. */
+/* Mascot and name, then the theme and sidebar toggles at the end of the row (brief of 14/dez/2026: the name is never
+   cut). The name never shrinks; when the row cannot hold all four (a big text scale), the two toggles wrap to a row
+   of their own, at the right, instead of an ellipsis. */
 .brand {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ts-space-2);
+  gap: var(--ts-space-1) var(--ts-space-2);
   margin-bottom: var(--ts-space-4);
   padding-left: var(--ts-space-1);
 }
@@ -124,6 +127,12 @@ body {
   reading-flow: flex-visual;
 }
 
+/* The two toggles of the brand row are 32 px (--ts-control-sm), so mascot, name and both fit in 256 px. */
+.brand-actions .icon-button {
+  width: var(--ts-control-sm);
+  height: var(--ts-control-sm);
+}
+
 /* The mascot's 32 px pixel-art grid at 1:1 in every density, so no pixel is resampled (docs/DESIGN.md §14). */
 .brand-logo {
   flex: none;
@@ -133,10 +142,8 @@ body {
 }
 
 .brand-name {
-  min-width: 0;
+  flex: none;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--ts-font-size-md);
   font-weight: var(--ts-font-weight-semibold);
@@ -214,16 +221,13 @@ body {
   color: var(--ts-text);
 }
 
-/* Current item: a filled pill of its own (--ts-hover), text colour and weight, and the icon in the accent —
-   never colour alone (docs/DESIGN.md §13). */
+/* Current item (brief of 14/dez/2026): a subtle fill of the accent — 8% of --ts-accent-fill over the sidebar, never
+   the neutral grey of the hover — with text and icon in the accent and weight 500, so it is never colour alone
+   (docs/DESIGN.md §13). --ts-accent on this fill passes 4.5:1 for every accent, in both themes (tokens.test.ts). */
 .nav-item[aria-current='page'] {
-  background: var(--ts-hover);
-  color: var(--ts-text);
-  font-weight: var(--ts-font-weight-medium);
-}
-
-.nav-item[aria-current='page'] .nav-icon {
+  background: color-mix(in srgb, var(--ts-accent-fill) 8%, var(--ts-surface));
   color: var(--ts-accent);
+  font-weight: var(--ts-font-weight-medium);
 }
 
 .nav-icon {
@@ -237,20 +241,9 @@ body {
   min-width: 0;
 }
 
-/* "em breve": an outline badge. */
-.nav-soon {
-  padding: 1px var(--ts-space-2);
-  border: 1px solid var(--ts-border);
-  border-radius: var(--ts-radius-sm);
-  color: var(--ts-text-muted);
-  font-size: var(--ts-font-size-xs);
-  font-weight: var(--ts-font-weight-regular);
-  line-height: 1.4;
-}
-
 /* Collapsed rail (docs/DESIGN.md §6.5): the sidebar toggle (now "menu") on top and the theme toggle under it, then
-   the nav icons, Configurações still at the bottom. Labels and "em breve" hide; the script gives each item its
-   name in aria-label and title. The current item keeps its fill and accent icon. */
+   the nav icons, Configurações still at the bottom. Labels hide; the script gives each item its name in aria-label
+   and title (the native tooltip). The current item keeps its fill and accent. */
 @container (max-width: 160px) {
   .brand {
     flex-direction: column;
@@ -259,8 +252,7 @@ body {
 
   .brand-logo,
   .brand-name,
-  .nav-label,
-  .nav-soon {
+  .nav-label {
     display: none;
   }
 
@@ -280,7 +272,8 @@ body {
   }
 }
 
-/* The provider card at the foot of the sidebar (14/dez/2026): where the audio goes and whether the key is there. */
+/* The provider card at the foot of the sidebar (14/dez/2026): where the audio goes and whether the key is there, in
+   the one .badge with its dot, like the chip of the header. */
 .sidebar-status {
   display: flex;
   flex-wrap: wrap;
@@ -310,69 +303,16 @@ body {
   overflow: hidden;
 }
 
-/* The live state chip (14/dez/2026), on the title row of every section, at the right: a dot for Pronto and Ouvindo,
-   the check for Colado, the warning glyph otherwise — never colour alone. "Colado" is in the accent: there is no
-   success colour of its own (the notice green means a warning here). */
+/* The live state chip (14/dez/2026), on the title row of every section, at the right: the one .badge (below), with
+   the dot for Pronto and Ouvindo, the check for Colado, the warning glyph otherwise — never colour alone. Only the
+   place is its own. */
 .status-chip {
   position: absolute;
-  top: var(--ts-space-5);
+  top: calc(var(--ts-space-6) + var(--ts-space-1));
   right: var(--ts-space-6);
   z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ts-space-2);
-  min-height: var(--ts-control-sm);
   margin: 0;
-  padding: 0 var(--ts-space-3);
-  border: 1px solid var(--ts-border);
-  border-radius: var(--ts-radius-pill);
   background: var(--ts-bg);
-  color: var(--ts-text-muted);
-  font-size: var(--ts-font-size-sm);
-  font-weight: var(--ts-font-weight-medium);
-  white-space: nowrap;
-}
-
-.status-chip[data-state='ready']::before,
-.status-chip[data-state='listening']::before {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ts-text-muted);
-  content: '';
-}
-
-/* Pronto in the accent, dot and word: --ts-accent on --ts-bg is a tested pair (≥ 4.5:1, every accent, both themes). */
-.status-chip[data-state='ready'] {
-  color: var(--ts-accent);
-}
-
-.status-chip[data-state='ready']::before {
-  background: var(--ts-accent);
-}
-
-.status-chip[data-state='listening'] {
-  color: var(--ts-text);
-}
-
-.status-chip[data-state='listening']::before {
-  background: var(--ts-recording);
-}
-
-.status-chip[data-state='pasted'] {
-  border-color: var(--ts-accent-fill);
-  color: var(--ts-accent);
-}
-
-.status-chip[data-state='warning'] {
-  border-color: var(--ts-notice);
-  color: var(--ts-notice);
-}
-
-.status-chip[data-state='error'] {
-  border-color: var(--ts-error);
-  color: var(--ts-error);
 }
 
 .status-chip-icon {
@@ -1238,13 +1178,12 @@ select[aria-invalid='true'] {
   list-style: none;
 }
 
-.setup-card {
-  display: flex;
-  align-items: center;
-  gap: var(--ts-space-3);
+/* The one clickable card (brief of 14/dez/2026): the cards of "Configuração" and the rows of the master-detail
+   Histórico. A card that is a <button>: card fill and edge, --ts-hover under the mouse, the focus ring, and the chosen
+   one (aria-current="true") with the accent edge. Only the layout inside is each one's own. */
+.card-button {
   width: 100%;
-  height: 100%;
-  padding: var(--ts-space-4);
+  padding: var(--ts-space-3) var(--ts-space-4);
   border: 1px solid var(--ts-border);
   border-radius: var(--ts-radius-md);
   background: var(--ts-card);
@@ -1252,11 +1191,25 @@ select[aria-invalid='true'] {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--ts-duration-enter) ease-out;
+  transition:
+    background-color var(--ts-duration-enter) ease-out,
+    border-color var(--ts-duration-enter) ease-out;
 }
 
-.setup-card:hover {
+.card-button:hover {
   background: var(--ts-hover);
+}
+
+.card-button[aria-current='true'] {
+  border-color: var(--ts-accent-fill);
+  box-shadow: inset 0 0 0 1px var(--ts-accent-fill);
+}
+
+.setup-card {
+  display: flex;
+  align-items: center;
+  gap: var(--ts-space-3);
+  height: 100%;
 }
 
 .setup-icon,
@@ -1289,21 +1242,43 @@ select[aria-invalid='true'] {
   font-size: var(--ts-font-size-sm);
 }
 
-/* A state badge (cards of Configuração, the sidebar card): outline, its word always written — never colour alone. */
+/* The one state badge of the window (brief of 14/dez/2026: the old .status-chip, .entry-status and the badges of the
+   cards in one): outline, the same height everywhere, its word always written — never colour alone. Four tones by
+   data-tone — none (neutral), ok (the accent: there is no success colour, the notice green means a warning here),
+   warning, error; an optional dot (data-dot) or a 12 px glyph before the word. Each tone's text passes 4.5:1 on the
+   page, the cards and the hover fill (tokens.test.ts). */
 .badge {
+  display: inline-flex;
   flex: none;
-  padding: 1px var(--ts-space-2);
+  align-items: center;
+  gap: var(--ts-space-1);
+  min-height: 20px;
+  padding: 0 var(--ts-space-2);
   border: 1px solid var(--ts-border-strong);
   border-radius: var(--ts-radius-pill);
   color: var(--ts-text-muted);
   font-size: var(--ts-font-size-xs);
   font-weight: var(--ts-font-weight-medium);
   line-height: 1.4;
-  white-space: nowrap;
 }
 
 .badge:empty {
   display: none;
+}
+
+.badge[data-dot]::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.badge svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
 }
 
 .badge[data-tone='ok'] {
@@ -1549,15 +1524,10 @@ select[aria-invalid='true'] {
   font-variant-numeric: tabular-nums;
 }
 
-.entry-status {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ts-space-1);
-  color: var(--ts-notice);
-}
-
-.entry-status[data-status='failed'] {
-  color: var(--ts-error);
+/* The paste notice is the longest badge: in a narrow row it may wrap rather than overflow. */
+.entry-meta .badge {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .entry-actions {
@@ -1679,33 +1649,12 @@ select[aria-invalid='true'] {
   overflow-y: auto;
 }
 
-/* A row of the list: time, duration, notice and two lines of the text; the chosen one has the accent edge, and its
-   dictation shows beside it. */
+/* A row of the list (a .card-button): time, duration, notice and two lines of the text; the chosen one has the
+   accent edge, and its dictation shows beside it. */
 .entry-pick {
   display: flex;
   flex-direction: column;
   gap: var(--ts-space-1);
-  width: 100%;
-  padding: var(--ts-space-3) var(--ts-space-4);
-  border: 1px solid var(--ts-border);
-  border-radius: var(--ts-radius-md);
-  background: var(--ts-card);
-  color: var(--ts-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color var(--ts-duration-enter) ease-out,
-    border-color var(--ts-duration-enter) ease-out;
-}
-
-.entry-pick:hover {
-  background: var(--ts-hover);
-}
-
-.entry-pick[aria-current='true'] {
-  border-color: var(--ts-accent-fill);
-  box-shadow: inset 0 0 0 1px var(--ts-accent-fill);
 }
 
 .entry-preview {

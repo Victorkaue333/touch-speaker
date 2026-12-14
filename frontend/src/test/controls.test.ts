@@ -153,16 +153,50 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     assert.match(script, /view\.restartPending \? s\.home\.restartNote : text/);
   });
 
-  it('the chip in the ready state is in the accent, dot and word (a pair tested in tokens.test.ts)', () => {
-    assert.match(css, /\.status-chip\[data-state='ready'\]\s*\{\s*color: var\(--ts-accent\);/);
-    assert.match(css, /\.status-chip\[data-state='ready'\]::before\s*\{\s*background: var\(--ts-accent\);/);
+  it('the chip in the ready state is the one badge in the accent, dot and word (a pair tested in tokens.test.ts)', () => {
+    assert.match(css, /\.badge\[data-tone='ok'\]\s*\{[^}]*color: var\(--ts-accent\);/);
+    assert.match(css, /\.badge\[data-dot\]::before\s*\{[^}]*background: currentColor;/);
+    assert.match(html, /class="badge status-chip" id="status-chip"[^>]*data-tone="ok" data-dot>/);
+  });
+
+  // Brief of 14/dez/2026: one badge, one clickable card, one danger confirmation, no duplicate of each.
+  it('one .badge for every state badge: the chip, the sidebar, the cards and the paste notice of an entry', () => {
+    assert.doesNotMatch(css, /\.entry-status|\.status-chip\[data-state/);
+    assert.match(css, /\.status-chip\s*\{[^}]*position: absolute;/);
+    assert.doesNotMatch(/\.status-chip\s*\{[^}]*\}/.exec(css)?.[0] ?? '', /border|font-size|padding/, 'the look is the badge\'s');
+    const notice = /function statusNotice\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.match(notice, /element\('span', 'badge'\)/);
+    assert.match(notice, /notice\.dataset\.tone = entry\.status === 'failed' \? 'error' : 'warning';/);
+    for (const id of ['sidebar-status-badge', 'mic-badge', 'perm-acc-badge', 'perm-mic-badge', 'setup-key-badge']) {
+      assert.match(html, new RegExp(`<span class="badge" id="${id}"`), id);
+    }
+  });
+
+  it('one clickable card: the "Configuração" cards and the master-detail rows share .card-button', () => {
+    assert.match(css, /\.card-button\s*\{[^}]*border: 1px solid var\(--ts-border\);[^}]*cursor: pointer;/);
+    assert.match(css, /\.card-button:hover\s*\{\s*background: var\(--ts-hover\);/);
+    assert.match(css, /\.card-button\[aria-current='true'\]\s*\{[^}]*border-color: var\(--ts-accent-fill\);/);
+    for (const own of ['setup-card', 'entry-pick']) {
+      assert.doesNotMatch(new RegExp(`\\.${own}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? '', /border|background|cursor/, own);
+    }
+    assert.match(script, /element\('button', 'card-button entry-pick'\)/);
+  });
+
+  it('one danger confirmation: "Apagar tudo" and a shorter retention open the same banner, focus on "Cancelar"', () => {
+    assert.equal([...html.matchAll(/class="banner banner-danger"/g)].length, 2);
+    assert.match(script, /historyClearButton\.hidden = true;\s*openConfirm\(historyConfirm\);/);
+    assert.match(script, /retentionPending = wanted;\s*openConfirm\(retentionConfirm\);/);
+    let focused = '';
+    const banner = { hidden: true, querySelector: (sel: string) => (sel === '.button-ghost' ? { focus: () => (focused = 'cancel') } : null) };
+    rendererFunction<(b: unknown) => void>('openConfirm')(banner);
+    assert.deepEqual([banner.hidden, focused], [false, 'cancel']);
   });
 
   it('"Configuração": four cards, each a button named by its title and badge, described by its note', () => {
     for (const name of ['key', 'history', 'voice', 'caption']) {
       assert.match(
         html,
-        new RegExp(`<button type="button" class="setup-card" id="setup-${name}" aria-labelledby="setup-${name}-title setup-${name}-badge" aria-describedby="setup-${name}-note">`),
+        new RegExp(`<button type="button" class="card-button setup-card" id="setup-${name}" aria-labelledby="setup-${name}-title setup-${name}-badge" aria-describedby="setup-${name}-note">`),
         name,
       );
     }
@@ -200,7 +234,7 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
       },
       `let pastedUntil = 0; let chipShown = ''; ${prelude}`,
     );
-    return { render, writes, chip: () => byId('status-chip').dataset.state };
+    return { render, writes, chip: () => byId('status-chip').dataset.state, node: () => byId('status-chip').dataset };
   }
 
   it('the chip: hotkey down, listening, no key, pasted for a moment, else ready; a repeated state is not spoken again', () => {
@@ -210,9 +244,12 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     rig.render();
     assert.equal(rig.chip(), 'ready');
     assert.deepEqual(rig.writes, ['status-chip-text=Pronto'], 'the live region changes once');
+    assert.deepEqual(rig.node(), { state: 'ready', tone: 'ok', dot: '' });
     rig = chipRig({ ...ready, keyboardHook: false, recording: true });
     rig.render();
     assert.equal(rig.chip(), 'error');
+    assert.equal(rig.node().tone, 'error');
+    assert.ok(!('dot' in rig.node()), 'the warning glyph, no dot');
     rig = chipRig({ ...ready, recording: true }, 'pastedUntil = Date.now() + 60000;');
     rig.render();
     assert.equal(rig.chip(), 'listening', 'a new dictation wins over the last "Colado"');
@@ -222,8 +259,9 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     rig = chipRig(ready, 'pastedUntil = Date.now() + 60000;');
     rig.render();
     assert.equal(rig.chip(), 'pasted');
-    assert.match(html, /<p class="status-chip" id="status-chip" role="status" aria-live="polite" data-state="ready">/);
-    assert.equal([...html.matchAll(/class="status-chip"/g)].length, 1, 'one chip, one live region');
+    assert.equal(rig.node().tone, 'ok');
+    assert.match(html, /<p class="badge status-chip" id="status-chip" role="status" aria-live="polite" data-state="ready"/);
+    assert.equal([...html.matchAll(/class="badge status-chip"/g)].length, 1, 'one chip, one live region');
   });
 
   it('"Colado" only when the entry just saved was pasted; its text is never read', async () => {
@@ -255,7 +293,7 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
   it('the provider card sits at the foot of the sidebar, after Configurações, and hides in the icon rail', () => {
     const sidebar = html.slice(html.indexOf('<nav class="sidebar"'), html.indexOf('</nav>', html.indexOf('nav-footer')));
     assert.ok(sidebar.indexOf('nav-footer') < sidebar.indexOf('class="sidebar-status"'));
-    assert.match(sidebar, /<span class="badge" id="sidebar-status-badge"><\/span>/);
+    assert.match(sidebar, /<span class="badge" id="sidebar-status-badge" data-dot><\/span>/);
     const rail = /@container \(max-width: 160px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
     assert.match(rail, /\.sidebar-status\s*\{\s*display: none;/);
   });
@@ -407,7 +445,7 @@ describe('Configurações in sub-pages, saved on change (aparencia-personalizave
     const rank = rendererFunction<(days: number | null) => number>('retentionRank');
     assert.ok(rank(0) < rank(1) && rank(7) < rank(90) && rank(3650) < rank(null));
     const change = /function onRetentionChange\(\)[\s\S]*?\r?\n\}\r?\n/.exec(script)?.[0] ?? '';
-    const confirmAt = change.indexOf('retentionConfirm.hidden = false;');
+    const confirmAt = change.indexOf('openConfirm(retentionConfirm);');
     assert.ok(confirmAt > 0 && confirmAt < change.indexOf('void saveRetention(wanted)'), 'the confirmation comes before any save');
     assert.match(change, /if \(retentionRank\(wanted\) < retentionRank\(retentionSaved\)\) \{/);
     assert.match(html, /id="retention-confirm"[^>]*hidden>/);
@@ -445,18 +483,34 @@ describe('collapsible sidebar and the theme toggle in the brand row (docs/DESIGN
     assert.doesNotMatch(css, /nav-footer-row/);
   });
 
+  // Brief of 14/dez/2026: "Touch Spea…" — the name was cut by the two 36 px toggles on the same row.
+  it('the name is never cut: it never shrinks, and the two toggles (32 px) wrap to a row of their own when needed', () => {
+    assert.match(css, /\.brand\s*\{[^}]*flex-wrap: wrap;/);
+    const name = /\.brand-name\s*\{[^}]*\}/.exec(css)?.[0] ?? '';
+    assert.match(name, /flex: none;/);
+    assert.doesNotMatch(name, /ellipsis|overflow/);
+    assert.match(css, /\.brand-actions \.icon-button\s*\{\s*width: var\(--ts-control-sm\);\s*height: var\(--ts-control-sm\);/);
+    assert.match(html, /<img class="brand-logo" src="\.\.\/mascot\/pronto\.svg" alt="" width="32" height="32" \/>/);
+  });
+
+  it('the current item is a subtle accent fill with text and icon in the accent; the hover stays neutral', () => {
+    assert.match(css, /\.nav-item\[aria-current='page'\]\s*\{\s*background: color-mix\(in srgb, var\(--ts-accent-fill\) 8%, var\(--ts-surface\)\);\s*color: var\(--ts-accent\);/);
+    assert.match(css, /\.nav-item:hover\s*\{\s*background: color-mix\(in srgb, var\(--ts-hover\) 50%, var\(--ts-surface\)\);/);
+  });
+
   it('the sidebar toggle starts expanded and carries the Lucide panel-left-close and menu, unmodified', () => {
     assert.match(brand, /<button type="button" class="icon-button" id="sidebar-toggle" aria-expanded="true">/);
     assert.ok(brand.includes('<svg id="sidebar-icon-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /><path d="m16 15-3-3 3-3" /></svg>'));
     assert.ok(brand.includes('<svg id="sidebar-icon-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg>'));
   });
 
-  it('collapsed: a rail as wide as one icon button; labels and "em breve" hide by the sidebar width; the width slides', () => {
+  it('collapsed: a rail as wide as one icon button; the labels hide by the sidebar width; the width slides', () => {
     assert.match(css, /\.app\s*\{[^}]*grid-template-columns: 256px minmax\(0, 1fr\);[^}]*transition: grid-template-columns /);
     assert.match(css, /\.app\.sidebar-collapsed\s*\{\s*grid-template-columns: calc\(var\(--ts-control-lg\) \+ 2 \* var\(--ts-space-3\) \+ 1px\) minmax\(0, 1fr\);/);
     assert.match(css, /\.sidebar\s*\{[^}]*container-type: inline-size;/);
     const rail = /@container \(max-width: 160px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
-    assert.match(rail, /\.brand-logo,\s*\.brand-name,\s*\.nav-label,\s*\.nav-soon\s*\{\s*display: none;/);
+    assert.match(rail, /\.brand-logo,\s*\.brand-name,\s*\.nav-label\s*\{\s*display: none;/);
+    assert.doesNotMatch(css + html + script, /nav-soon|navSoon/, 'the "em breve" badge is gone (no item has it)');
     assert.match(rail, /\.brand-actions\s*\{[^}]*flex-direction: column-reverse;/, 'the menu button on top, the theme under it');
     assert.doesNotMatch(rail, /aria-current|\.nav-icon/, 'the current item keeps its fill and accent icon');
   });
@@ -484,8 +538,8 @@ describe('collapsible sidebar and the theme toggle in the brand row (docs/DESIGN
   }
 
   function sidebarRig(collapsed: boolean) {
-    const nav = (label: string, soon?: string) => {
-      const parts: Record<string, unknown> = { '.nav-label': { textContent: label }, '.nav-soon': soon ? { textContent: soon } : null };
+    const nav = (label: string) => {
+      const parts: Record<string, unknown> = { '.nav-label': { textContent: label } };
       return Object.assign(fakeElement(), { querySelector: (selector: string) => parts[selector] ?? null });
     };
     const rig = {
@@ -493,7 +547,7 @@ describe('collapsible sidebar and the theme toggle in the brand row (docs/DESIGN
       sidebarToggle: fakeElement(),
       sidebarIconClose: fakeElement(),
       sidebarIconOpen: fakeElement(),
-      navButtons: [nav('Início'), nav('Dicionário', 'em breve')],
+      navButtons: [nav('Início'), nav('Dicionário')],
     };
     const texts = { sidebarCollapse: 'Recolher barra lateral', sidebarExpand: 'Abrir barra lateral' };
     rendererFunction<() => void>('renderSidebar', { ...rig, texts, sidebarCollapsed: collapsed })();
@@ -508,8 +562,8 @@ describe('collapsible sidebar and the theme toggle in the brand row (docs/DESIGN
     assert.equal(rig.sidebarToggle.attrs.get('title'), 'Abrir barra lateral');
     assert.ok(rig.sidebarIconClose.attrs.has('hidden') && !rig.sidebarIconOpen.attrs.has('hidden'));
     assert.equal(rig.navButtons[0]?.attrs.get('aria-label'), 'Início');
-    assert.equal(rig.navButtons[1]?.attrs.get('aria-label'), 'Dicionário (em breve)');
-    assert.equal(rig.navButtons[1]?.attrs.get('title'), 'Dicionário (em breve)');
+    assert.equal(rig.navButtons[1]?.attrs.get('aria-label'), 'Dicionário');
+    assert.equal(rig.navButtons[1]?.attrs.get('title'), 'Dicionário', 'the native tooltip of the rail');
   });
 
   it('expanded: aria-expanded true, "Recolher barra lateral", the panel icon, and the visible labels name the items', () => {

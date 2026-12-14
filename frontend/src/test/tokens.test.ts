@@ -474,6 +474,22 @@ describe('contrast pairs of §9.4 B (FR-DS-17)', () => {
       });
     }
   }
+  // Brief of 14/dez/2026: the current sidebar item is 8% of the accent fill over the sidebar (main-window.css), with
+  // its text and icon in --ts-accent.
+  it('the current sidebar item is the accent fill 8% over the sidebar', () => {
+    const mainCss = read(path.join('main-window', 'main-window.css'));
+    assert.match(mainCss, /\.nav-item\[aria-current='page'\]\s*\{\s*background: color-mix\(in srgb, var\(--ts-accent-fill\) 8%, var\(--ts-surface\)\);\s*color: var\(--ts-accent\);/);
+  });
+  for (const accent of ACCENTS) {
+    for (const theme of THEMES) {
+      it(`accent ${accent}, ${theme}: the accent text on the current sidebar item ≥ 4.5:1`, () => {
+        const over = accentPreset(accent);
+        const fill = mixHex(hexOf('--ts-accent-fill', theme, over), hexOf('--ts-surface', theme, over), 0.08);
+        const ratio = contrastRatio(hexOf('--ts-accent', theme, over), fill);
+        assert.ok(ratio >= TEXT_MIN_CONTRAST, `${fill}: ${ratio.toFixed(2)}:1`);
+      });
+    }
+  }
 });
 
 /** The blocks of a selector list that holds `selector` (e.g. `:root[data-accent='azul'], .swatch[…]`). */

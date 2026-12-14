@@ -47,7 +47,7 @@ describe('texts and contract of microfone-e-atalho (§7, §10)', () => {
     assert.match(win.hotkeyChange.warnAltGr, /AltGr/);
     assert.doesNotMatch(mac.hotkeyChange.warnAltGr, /AltGr|Windows/);
     assert.equal(win.mic.denied, 'Sem permissão para usar o microfone');
-    assert.equal(win.stateReady, 'Pronto para ditar');
+    assert.equal(win.home.heroReady, 'Pronto para ditar');
     assert.equal(win.sidebarVersion, 'Versão {v}');
     assert.equal(stringsFor('win32').trayMicCustom, 'Microfone: escolhido no app');
   });
