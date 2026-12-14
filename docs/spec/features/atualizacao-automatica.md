@@ -1,6 +1,6 @@
 # Atualização pelo próprio app — spec
 
-> Criado: 14/dez/2026 · Autor: agente de IA (pesquisa e redação), para revisão do Victor · Status: **proposta** | aprovada | implementada
+> Criado: 14/dez/2026 · Autor: agente de IA (pesquisa e redação), para revisão do Victor · Status: proposta | **aprovada** | implementada — aprovada pelo Victor em 14/dez/2026 ("termine de subir o que eu lhe pedi, as outras specs que você montou", com as recomendações D1–D16); implementada no código no mesmo dia (T1–T5); falta o roteiro V-UP-1…10 (PEND-016)
 > Origem: pedido do Victor, transmitido pela orquestração em 14/dez/2026: "quando o Touch Speaker recebeu uma nova
 > atualização, eu subi no GitHub, o local, o do meu computador, já reconhece, para que eu atualize daqui". No mesmo dia,
 > a orquestração acrescentou sugestões de desenho (interruptor, "Pular esta versão", falha silenciosa, verificador
@@ -9,8 +9,8 @@
 > sem o "instalador assinado", que continua lá (D12, §0) · Requisitos: FR-PKG-19…39 (D11); NFR-13; BR-021; TEST-038…040;
 > RISK-060…069; PEND-016
 > Contrato: SDD (`docs/spec/spec-driven-development.md`) · Decisões relacionadas: ADR-06, ADR-08, ADR-10, ADR-11,
-> [**ADR-15**](../../DECISIONS.md#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github) (nova, **proposta** — D1)
-> Milestone: M2 — [`M2-app-com-interface`](../../milestones/M2-app-com-interface.md), quando aprovada
+> [**ADR-15**](../../DECISIONS.md#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github) (aceita em 14/dez/2026 — D1)
+> Milestone: M2 — [`M2-app-com-interface`](../../milestones/M2-app-com-interface.md)
 
 Hoje, quando o Victor publica uma versão nova no GitHub, o app instalado não fica sabendo: cada pessoa precisa
 lembrar de abrir a página do Release, baixar o instalador e rodá-lo por cima. Esta feature faz o Touch Speaker
@@ -58,7 +58,7 @@ uma versão pode ser pulada, e "Procurar agora" sempre funciona. Nada do usuári
 | C8 — adianta da Fase 4 a atualização pelo app | É o pedido do Victor; o app já é distribuído por Release desde a M2 (ADR-11), e sem aviso cada pessoa fica presa na versão que instalou | Esperar a Fase 4: os convidados continuam sem receber correções; "avisar só no README" não chega a quem não abre o GitHub | Victor (D12) |
 | C4 — falha da procura automática só no log | Sem rede, a cada 6 h viraria aviso permanente; a procura automática é um extra, não algo que a pessoa pediu | Mostrar sempre: ruído; mostrar só em Geral: a orquestração sugeriu só log, e "Procurar agora" já dá a resposta visível a quem quer saber (D13) | Victor (D13) |
 
-> ADR proposta ainda não é decisão fixa: esta spec depende da ADR-15 (§17, D1).
+> A ADR-15 foi aceita pelo Victor em 14/dez/2026, com a spec (§17, D1).
 
 ### 0.1 Diagramas obrigatórios
 
@@ -707,7 +707,7 @@ Outras alternativas:
 | **RISK-062** — macOS só avisa | O amigo do Mac continua instalando à mão, com Gatekeeper e permissões a cada versão (RISK-novo-2) | Aceito no D2; resolve-se com Developer ID (Fase 4) |
 | **RISK-063** — tag fora do formato ou comparação de versão errada (texto em vez de número) | Oferecer versão menor (`0.9.9` "maior" que `0.10.0` como texto) ou pré-lançamento | FR-PKG-32: só `vN.N.N` e comparação número a número; TEST-040 com `0.10.0` > `0.9.9` |
 | **RISK-064** — Release apagado, repositório renomeado ou privado | A procura falha para sempre nos apps instalados | Não apagar Releases (regra de rollback da `distribuicao-windows-macos` §15); URL fixa documentada; falha silenciosa (FR-PKG-31) |
-| **RISK-065** — cadeia de fornecimento: quem publicar uma tag no repositório publica uma atualização que todo app aceita — o SHA-256 só prova que o arquivo é o do mesmo Release | Instalador malicioso em todo PC que clicar "Reiniciar e atualizar" | Só o `GITHUB_TOKEN` do job do Release escreve; actions fixadas por commit; URL inicial só do próprio repositório e tag (FR-PKG-35); `[PRECISA ESCLARECER: a conta do GitHub do Victor tem verificação em duas etapas, e alguém mais tem permissão de escrita no repositório?]`; a assinatura (FR-PKG-17) fecha de vez |
+| **RISK-065** — cadeia de fornecimento: quem publicar uma tag no repositório publica uma atualização que todo app aceita — o SHA-256 só prova que o arquivo é o do mesmo Release | Instalador malicioso em todo PC que clicar "Reiniciar e atualizar" | Só o `GITHUB_TOKEN` do job do Release escreve; actions fixadas por commit; URL inicial só do próprio repositório e tag (FR-PKG-35); verificação em duas etapas ativada na conta do GitHub do Victor em 14/dez/2026; a assinatura (FR-PKG-17) fecha de vez. **Mitigado em parte:** a verificação em duas etapas está ativa; **segue aberto, aguardando o Victor**, quem mais tem permissão de escrita no repositório |
 | **RISK-066** — limite de 60 pedidos/h por IP da API do GitHub, e mudança no formato da resposta | Em rede compartilhada, a procura pode falhar com `403`/`429`; um campo renomeado vira `invalid_release` | Cadência de 6 h (NFR-13); falha silenciosa; validação estrita que falha fechada, nunca baixa nada duvidoso |
 | **RISK-067** — instalação silenciosa muda as opções do assistente | Início automático ou atalho da área de trabalho somem ou voltam (fura o FR-PKG-07) | Lido no `installer.nsh`: sem a página de opções o início automático não é tocado (`:27-29`, `:78-82`) e o desinstalador antigo com `--updated` não o apaga (`:86-89`); o atalho segue o padrão do `electron-builder` (`createDesktopShortcut: true`, `electron-builder.yml:77`) — confirmar no V-UP-2 |
 | **RISK-068** — reinício no meio de um ditado | Perde o que a pessoa falava | FR-PKG-28; TEST-038 |
@@ -747,7 +747,7 @@ Riscos do SDD tocados: **RISK-004** igual (nada nativo, nenhuma dependência); *
 | --- | --- |
 | `frontend/src/test/update-controller.test.ts` (**TEST-038**) | `UpdateController` com porta falsa e relógio injetado: 10 s e 6 h (nenhuma procura com `autoCheck` falso, em `downloading`/`waiting`/`installing`), `disabled` sem empacotar, transições do §8.2, pular versão e "Procurar agora" que ignora os dois, adiamento com sessão ocupada liberado só depois da tecla guardada, erro automático (só log) × pedido (visível), conferência de novo antes do `spawn` e app que não fecha se o `spawn` falha, macOS sem `download`/`install`, limpeza da pasta, eventos de log sem texto (FR-PKG-19…31, 33, 36…39) |
 | `frontend/src/test/release-check.test.ts` (**TEST-040**) | puro, com JSON e `SHA256SUMS.txt` de exemplo: formato `vN.N.N`, comparação número a número (`0.10.0` > `0.9.9`, igual, menor), `draft`/`prerelease`, nome exato dos arquivos, URL só do próprio repositório e tag (outro dono, outro repo, outra tag, `http:`, host diferente → recusa), linha do `SHA256SUMS.txt` com 64 hex (63, 65, não hex, nome diferente → recusa), tamanhos (FR-PKG-32, 35) |
-| `frontend/src/test/main-window-ipc.test.ts`, `config.test.ts` ampliados (**TEST-039**) | `update:action` aceito só nas seis formas e com o remetente certo; `AppStatus.update` com a forma do §10; `updates.autoCheck`/`skippedVersion` com default, inválido → `config_invalid_field`, gravados pela fila e relidos (FR-PKG-34, 37, 38) |
+| `frontend/src/test/update-ipc.test.ts` (**TEST-039**; arquivo próprio em vez de ampliar `main-window-ipc.test.ts` e `config.test.ts`, que outras specs mexiam no mesmo dia) | `update:action` aceito só nas seis formas e com o remetente certo; `AppStatus.update` com a forma do §10; `updates.autoCheck`/`skippedVersion` com default, inválido → `config_invalid_field`, gravados pela fila e relidos (FR-PKG-34, 37, 38) |
 | Roteiro manual **V-UP-1…10** (abaixo) | o que só se vê com dois Releases publicados e o app instalado |
 
 **Roteiro manual V-UP** (app **instalado**, não `npm run dev`; resultado anotado aqui; PEND-016):
@@ -799,26 +799,26 @@ NFR-13, BR-021 em §6.2, TEST-038…040, RISK-060…069, PEND-016, ADR-15 em §2
 
 Na implementação (mesmo PR do código):
 
-- [ ] `docs/CHANGELOG.md` — o quê **e o porquê**
-- [ ] SDD — status dos FR, §2.3 e §29 (atualização adiantada em parte), §9.1 (`updates`), §10.1 (`update:action`), §17
+- [x] `docs/CHANGELOG.md` — o quê **e o porquê**
+- [x] SDD — status dos FR, §2.3 e §29 (atualização adiantada em parte), §9.1 (`updates`), §10.1 (`update:action`), §17
       (distribuição), §18 (privacidade: segunda saída de rede, desligável), §19 (GitHub como integração), §23 (eventos
       `update_*`), Apêndice C (AC)
-- [ ] `docs/DECISIONS.md` — ADR-15 aceita
-- [ ] `docs/API.md` — `update:action`, `AppStatus.update`, chamadas HTTP ao GitHub, `UpdateErrorCode`
-- [ ] `docs/DATABASE.md` — `updates.autoCheck`, `updates.skippedVersion`; a pasta de atualização
-- [ ] `docs/INTEGRATION.md` — segunda integração externa: o Release do GitHub (hoje `:173` diz "sem atualização
+- [x] `docs/DECISIONS.md` — ADR-15 aceita
+- [x] `docs/API.md` — `update:action`, `AppStatus.update`, chamadas HTTP ao GitHub, `UpdateErrorCode`
+- [x] `docs/DATABASE.md` — `updates.autoCheck`, `updates.skippedVersion`; a pasta de atualização
+- [x] `docs/INTEGRATION.md` — segunda integração externa: o Release do GitHub (hoje `:173` diz "sem atualização
       automática")
-- [ ] `docs/Security-Guide.md` §4 e `:402` — o GitHub como segundo destino de rede; RISK-065
-- [ ] `docs/DESIGN.md` — card do Início, item da bandeja, linhas de Geral
-- [ ] `docs/ARCHITECTURE.md` — `release-check.ts`, `update-controller.ts`, `update-port.ts`
-- [ ] `docs/ENVIRONMENT.md` — `%LOCALAPPDATA%\Touch Speaker\updates\`; atualizar não funciona em `npm run dev`
-- [ ] `docs/PRD.md` — roadmap: atualização pelo app entrou na M2; instalador assinado continua na Fase 4
-- [ ] `docs/spec/features/distribuicao-windows-macos.md` — §2 (não-objetivo "Atualização automática" revisto; a frase
+- [x] `docs/Security-Guide.md` §4 e `:402` — o GitHub como segundo destino de rede; RISK-065
+- [x] `docs/DESIGN.md` — card do Início, item da bandeja, linhas de Geral
+- [x] `docs/ARCHITECTURE.md` — `release-check.ts`, `update-controller.ts`, `update-port.ts`
+- [x] `docs/ENVIRONMENT.md` — `%LOCALAPPDATA%\Touch Speaker\updates\`; atualizar não funciona em `npm run dev`
+- [x] `docs/PRD.md` — roadmap: atualização pelo app entrou na M2; instalador assinado continua na Fase 4
+- [x] `docs/spec/features/distribuicao-windows-macos.md` — §2 (não-objetivo "Atualização automática" revisto; a frase
       do "manifesto assinado" corrigida — §1.4)
-- [ ] `README.md` — "Como atualizar" (Windows pelo app; Mac pela página; como desligar) e "Como publicar uma versão"
+- [x] `README.md` — "Como atualizar" (Windows pelo app; Mac pela página; como desligar) e "Como publicar uma versão"
       (nunca subir arquivo à mão; nunca apagar Release; o `SHA256SUMS.txt` é o que o app confere)
-- [ ] `docs/templates/README.md` — índice de specs
-- [ ] `CLAUDE.md` — Estado atual; decisão fixa da ADR-15 quando aceita
+- [x] `docs/templates/README.md` — índice de specs
+- [x] `CLAUDE.md` — Estado atual; decisão fixa da ADR-15 quando aceita
 
 ---
 
@@ -845,9 +845,13 @@ Cada uma com a recomendação marcada; o Victor aceita ou muda.
 | D15 | Pular versão | **Incluir "Pular esta versão"** (Início e Geral): a versão pulada não avisa mais nas procuras automáticas; uma versão mais nova volta a avisar; "Procurar agora" ignora o pulo e o interruptor | Victor |
 | D16 | Validação do Release | **Estrita, falhando fechada:** URL de download só `https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/<nome>`; hash com exatamente 64 hexadecimais; versão só `vN.N.N` com dígitos; comparação número a número; tamanho ≤ 300 MB | Victor |
 
-Marcador aberto (bloqueia o gate):
+Aceitas pelo Victor em 14/dez/2026, todas com a recomendação marcada.
 
-- `[PRECISA ESCLARECER: a conta do GitHub do Victor tem verificação em duas etapas, e alguém mais tem permissão de escrita no repositório?]` — sem assinatura, a conta é a única coisa que garante que a atualização é do Victor (RISK-065).
+A pergunta que estava aqui como marcador — *a conta do GitHub do Victor tem verificação em duas etapas, e alguém mais
+tem permissão de escrita no repositório?* — **não bloqueou** a aprovação: passou ao RISK-065 (§13 e SDD §26). A
+primeira metade foi respondida: o Victor ativou a verificação em duas etapas na conta do GitHub em 14/dez/2026. A
+segunda — quem mais tem permissão de escrita no repositório — segue aberta, aguardando o Victor. Sem assinatura, a
+conta é a única coisa que garante que a atualização é dele.
 
 ---
 
@@ -865,12 +869,12 @@ e "Pular esta versão"; roteiro V-UP feito com 0.2.0 → 0.2.1.
 
 Subtarefas:
 
-1. T1 — `release-check` puro + TEST-040 (FR-PKG-32, 35).
-2. T2 — `UpdateController` puro + TEST-038 (FR-PKG-19…31, 33, 36…39).
-3. T3 — `UpdatePort` (`fetch`, arquivo `.part` com SHA-256 em streaming, `spawn` destacado, `openExternal`), ligação no
+1. [x] T1 — `release-check` puro + TEST-040 (FR-PKG-32, 35).
+2. [x] T2 — `UpdateController` puro + TEST-038 (FR-PKG-19…31, 33, 36…39).
+3. [x] T3 — `UpdatePort` (`fetch`, arquivo `.part` com SHA-256 em streaming, `spawn` destacado, `openExternal`), ligação no
    `index.ts` (sessão livre no `pill.setState`, `quit`, `before-quit`), item da bandeja, `strings.ts`, campos do
    `config.ts` (FR-PKG-21, 23, 25…30, 37…39).
-4. T4 — Contrato (`update:action`, `AppStatus.update`) + preload + janela (card do Início, linhas de Geral) + TEST-039
+4. [x] T4 — Contrato (`update:action`, `AppStatus.update`) + preload + janela (card do Início, linhas de Geral) + TEST-039
    (FR-PKG-22, 23, 25, 26, 34, 36…38).
-5. T5 — Documentação afetada (§16).
-6. T6 — Testes + self-review; roteiro V-UP-1…10 (PEND-016).
+5. [x] T5 — Documentação afetada (§16).
+6. [ ] T6 — Testes + self-review feitos em 14/dez/2026 (45 testes: TEST-038…040); **falta o roteiro V-UP-1…10** (PEND-016), que exige publicar a 0.2.0 e a 0.2.1.

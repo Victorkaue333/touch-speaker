@@ -157,12 +157,22 @@ console da Groq.
 
 ## 4. Rotas públicas e rede
 
-**O app não expõe rota nem porta**: não há servidor local, nada escuta conexão. A única saída de rede na
-Fase 1 é esta, a partir do processo main:
+**O app não expõe rota nem porta**: não há servidor local, nada escuta conexão. As saídas de rede são estas, todas
+a partir do processo main — a segunda só no app empacotado, desde 14/dez/2026 (spec `atualizacao-automatica`, ADR-15):
 
 | Destino | O que vai | Onde |
 | --- | --- | --- |
 | `POST https://api.groq.com/openai/v1/audio/transcriptions` | Áudio da gravação (`audio.webm`) + `model`, `language`, `temperature`, `response_format`; header `Authorization` | `src/main/transcribe/groq.ts:6`, `:54-69` |
+| `GET https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest`; `GET https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/{SHA256SUMS.txt, Touch-Speaker-Setup-win-x64.exe}` (e o redirecionamento HTTPS do GitHub) | Nada do usuário: só o pedido, com `User-Agent: Touch-Speaker`, sem token. A cada 6 h com `updates.autoCheck` ligado (desligável em Configurações › Geral); o instalador só a pedido | `src/main/update-port.ts`, `src/main/release-check.ts` |
+
+- **Atualização (ADR-15):** o instalador baixado só é executado se o SHA-256 bater com o `SHA256SUMS.txt` do mesmo
+  Release, conferido no fim do download e de novo logo antes do `spawn`; a URL inicial tem de ser exatamente a do
+  próprio repositório e da própria tag; o arquivo fica em `%LOCALAPPDATA%\Touch Speaker\updates\` (nunca caminho
+  vindo da rede ou da janela) e a pasta é esvaziada a cada abertura; o instalador roda por usuário, sem UAC — o app
+  nunca pede elevação. O `shell.openExternal` do macOS só abre a URL fixa da página do Release. **Sem assinatura, o
+  SHA-256 prova só que o arquivo é o do mesmo Release: quem publicar uma tag no repositório publica uma atualização
+  (RISK-065)** — a conta do GitHub do Victor é a garantia: verificação em duas etapas ativada em 14/dez/2026; segue
+  em aberto, aguardando o Victor, se outras pessoas têm escrita no repositório.
 
 - TLS obrigatório; sem desligar verificação de certificado em nenhum ambiente.
 - **Sem telemetria** na Fase 1. Se um dia houver, será opt-in e sem conteúdo ditado.
@@ -399,7 +409,7 @@ Outros pontos:
   afetado (`src/main/main-window.ts:123-126`).
 - Uma instância por vez (`requestSingleInstanceLock`, `src/main/index.ts:67-74`); a segunda sai e a primeira
   mostra a janela principal, registrando `second_instance_focus` (`src/main/index.ts:424-427`).
-- **Transporte:** a única conexão é HTTPS para `api.groq.com` (§4).
+- **Transporte:** só HTTPS — `api.groq.com` e, no app empacotado, o GitHub da atualização (§4).
 - `ELECTRON_RUN_AS_NODE`: o host de extensões do VS Code exporta essa variável, que faz o `electron.exe`
   rodar como Node puro; `scripts/start.mjs` a remove. Desligar `RunAsNode` de vez é dos Electron Fuses
   (PLANEJADO, Fase 4, §15.1).
@@ -820,6 +830,19 @@ sistema e o app no do Electron — resolvido pelo spike: o mesmo SQLite 3.53.4 n
 gravar uma entrada só aparece na tela Histórico — aceito pelo Victor) e RISK-040 (o select personalizável e as
 View Transitions são recursos recentes do Chromium, e uma atualização do Electron pode mudar o visual — Electron em
 versão exata, TEST-019 e roteiro VJ27).
+
+Da spec `atualizacao-automatica` (14/dez/2026, ADR-15):
+
+- [ ] **RISK-065 — cadeia de fornecimento da atualização** · mitigado em parte; aberto, aguardando o Victor. Quem publicar uma tag no
+  repositório publica uma atualização que todo app Windows aceita ao clicar "Reiniciar e atualizar"; o SHA-256 só
+  prova que o instalador é o do mesmo Release. Mitigação: só o `GITHUB_TOKEN` do job do Release escreve, actions
+  fixadas por commit, URL inicial só do próprio repositório e tag (FR-PKG-35), atualização sempre a pedido.
+  Verificação em duas etapas ativada na conta do GitHub do Victor em 14/dez/2026. **Pergunta aberta ao Victor:**
+  alguém mais tem permissão de escrita no repositório? A assinatura (FR-PKG-17, Fase 4) fecha de vez.
+- [ ] **RISK-061 — SmartScreen ou antivírus diante do instalador sem assinatura iniciado em silêncio** · aberto.
+  Não verificado (V-UP-6); se bloquear, o app já fechou e a versão antiga continua instalada.
+- [ ] **RISK-069 — código próprio de download e execução** · mitigado: `.part` renomeado só depois do hash, hash
+  conferido de novo antes do `spawn`, falha de `spawn` reabre o app; testado com porta falsa (TEST-038).
 
 ### Divergências doc × código
 

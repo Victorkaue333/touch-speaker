@@ -24,11 +24,11 @@ Os caminhos citados em **Implementação** são relativos a `frontend/`, e as li
 | ADR-12 | 18/out/2026 | [Fonte Inter embutida no app](#adr-12--fonte-inter-embutida-no-app) | Aceita — Victor Alves |
 | ADR-13 | 18/out/2026 | [Ícones Lucide embutidos](#adr-13--ícones-lucide-embutidos) | Aceita — Victor Alves (10/dez/2026) |
 | ADR-14 | 13/dez/2026 | [Prévia da transcrição durante a fala (legenda ao vivo)](#adr-14--prévia-da-transcrição-durante-a-fala-legenda-ao-vivo) | Aceita — Victor Alves (13/dez/2026) |
-| ADR-15 | 14/dez/2026 | [Atualização pelo próprio app a partir do Release público do GitHub](#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github) | **Proposta** — aguarda o Victor (spec `atualizacao-automatica`, D1) |
+| ADR-15 | 14/dez/2026 | [Atualização pelo próprio app a partir do Release público do GitHub](#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github) | Aceita — Victor Alves (14/dez/2026) |
 
 A ADR-13, que registra os ícones Lucide já no código (SDD [§27](spec/spec-driven-development.md#27-adrs--decisões-arquiteturais)), foi aceita pelo Victor em 10/dez/2026, com as decisões da spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md) (§17), cujo chevron das linhas também é Lucide. Os números ADR-08 a ADR-11 foram reservados em 18/out/2026 pelas outras specs da M2 (`janela-principal`, `historico` e `distribuicao-windows-macos` — [doc-pai](milestones/M2-app-com-interface.md)) e entram aqui com a implementação de cada uma: a ADR-12 veio primeiro, com a spec `design-system`, a ADR-08 com a `janela-principal` e a ADR-09 com a `historico`. A ADR-11 (`distribuicao-windows-macos`) foi aceita pelo Victor em 18/out/2026, antes da implementação, porque muda uma decisão fixa de produto (as plataformas); a ADR-10, da mesma spec, entrou aceita com a implementação, no mesmo dia.
 
-A ADR-14, da spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), foi aceita pelo Victor em 13/dez/2026 junto com a spec (D10). **Em proposta desde 14/dez/2026: a ADR-15**, da spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md) (status `proposta`), que só vira decisão fixa com o aval do Victor.
+A ADR-14, da spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), foi aceita pelo Victor em 13/dez/2026 junto com a spec (D10). A ADR-15, da spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md), foi aceita pelo Victor em 14/dez/2026 junto com a spec (D1) e implementada no mesmo dia. Nenhuma ADR em proposta.
 
 ---
 
@@ -322,7 +322,7 @@ A arquitetura foi estudada por engenharia reversa do Typeless 2.8.2 ([`referenci
 - Electron Fuses pela opção `electronFuses`: `runAsNode`, `enableNodeOptionsEnvironmentVariable` e `enableNodeCliInspectArguments` desligados; `enableEmbeddedAsarIntegrityValidation` e `onlyLoadAppFromAsar` ligados.
 - `scripts/verify-package.mjs` roda como `afterPack` (antes de escrever qualquer artefato) e de novo pelo `npm run verify:package`: falha ao achar arquivo proibido, `.node` dentro do `app.asar`, binário de outro sistema, o prefixo das chaves da Groq, ou ao faltar arquivo obrigatório.
 - O artefato do macOS só é gerado em macOS: **GitHub Actions** (serviço novo, entra por esta ADR), workflow `.github/workflows/release.yml`, disparado por tag `v*` (publica) ou à mão (ensaio, sem publicar), no `windows-latest` e no `macos-14`, com `npm ci`, typecheck, testes, empacotamento e verificação; publica `.exe`, `.dmg`, `.zip` e `SHA256SUMS.txt` num Release, só com o `GITHUB_TOKEN` (escrita só no job do Release); actions fixadas por commit.
-- Sem `electron-updater` (sem atualização automática).
+- Sem `electron-updater`. (A atualização pelo próprio app veio depois, com verificador próprio e sem dependência: [ADR-15](#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github).)
 
 **Consequências**
 
@@ -484,7 +484,7 @@ Substitui a decisão fixa "Windows primeiro; nada de macOS/Linux/mobile antes da
 
 ## ADR-15 — Atualização pelo próprio app a partir do Release público do GitHub
 
-14/dez/2026 (spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md), D1) · **Proposta** — aguarda o aval do Victor · Complementa a [ADR-10](#adr-10--empacotamento-com-electron-builder-sem-bundler-módulos-nativos-sem-recompilar) e a [ADR-11](#adr-11--macos-como-plataforma-suportada-e-distribuição-restrita-antes-da-fase-4), sem substituí-las
+14/dez/2026 (spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md), D1) · Aceita — Victor Alves (14/dez/2026: "termine de subir o que eu lhe pedi, as outras specs que você montou", com as recomendações da spec) · Complementa a [ADR-10](#adr-10--empacotamento-com-electron-builder-sem-bundler-módulos-nativos-sem-recompilar) e a [ADR-11](#adr-11--macos-como-plataforma-suportada-e-distribuição-restrita-antes-da-fase-4), sem substituí-las
 
 **Contexto**
 
@@ -494,7 +494,7 @@ Substitui a decisão fixa "Windows primeiro; nada de macOS/Linux/mobile antes da
 - Windows sem assinatura (D1 da distribuição) e macOS com assinatura ad-hoc (D2). O Electron e o electron-builder documentam que a atualização automática no macOS exige app assinado (Squirrel.Mac).
 - Avaliado o `electron-updater` 6.8.12 (linha do `electron-builder` 26): funcionaria no Windows, mas é dependência de runtime nova com ~8 pacotes, exige mudar o `publish` e o workflow (`latest.yml`, `.blockmap`), e no macOS ficaria igualmente só no aviso (spec §1.4 e §12).
 
-**Decisão** (proposta)
+**Decisão**
 
 - O app **empacotado** procura versão nova pela API pública do GitHub (`GET https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest`, sem token), 10 s depois de abrir e a cada 6 h, se o interruptor "Procurar atualizações automaticamente" (`updates.autoCheck`, ligado por padrão) estiver ligado; "Procurar agora" funciona sempre. Sem empacotar, nada.
 - **Verificador próprio, sem dependência nova** (`fetch`, `node:crypto`, `fs`, `child_process`, `shell`): aceita só tag `vN.N.N` maior que a instalada (comparação número a número), arquivos de nome exato com URL **só** do próprio repositório e da própria tag, linha do `SHA256SUMS.txt` com 64 hexadecimais; o que não passa é recusado.
@@ -509,4 +509,9 @@ Substitui a decisão fixa "Windows primeiro; nada de macOS/Linux/mobile antes da
 - Negativas: segunda saída de rede do app (o GitHub vê o IP de quem procura, a cada 6 h); sem assinatura, a conta do GitHub do Victor é a única garantia de que a atualização é dele (RISK-065); download sempre inteiro (~107 MB); código próprio de download e execução a manter (RISK-069); o macOS continua manual (RISK-062); não se sabe como o SmartScreen trata o instalador sem assinatura iniciado em silêncio (RISK-061).
 - Alternativas rejeitadas: `electron-updater` (comparação na spec §12); só avisar e abrir o link também no Windows (não atualiza "daqui"); Squirrel.Windows (outro formato de instalador); serviço de atualização de terceiros; download automático sem pedir; notificação do sistema (C2).
 
-**Implementação** — nenhuma ainda (spec em `proposta`). Previstos: `src/main/release-check.ts`, `src/main/update-controller.ts`, `src/main/update-port.ts`, campo `updates` no `config.json`, canal `update:action` e `AppStatus.update`; testes TEST-038…040.
+**Implementação** (14/dez/2026)
+
+- `src/main/release-check.ts` — o que é um Release válido (URL exata do repositório e da tag, `draft`/`prerelease`, tamanhos), a linha do `SHA256SUMS.txt` e a comparação de versão; puro (TEST-040).
+- `src/main/update-controller.ts` — `UpdateController`, dono do estado da atualização (só em memória): cadência de 10 s e 6 h, "Procurar agora", pular versão, download com SHA-256, adiamento com a sessão ocupada, instalar ao reiniciar ou ao sair; puro, com porta, relógio e timers injetados (TEST-038).
+- `src/main/update-port.ts` — a porta real: `fetch` com timeout, pasta `%LOCALAPPDATA%\Touch Speaker\updates\` (ao lado do histórico, nunca no perfil Roaming), `.part` com SHA-256 em streaming, `spawn` destacado, `shell.openExternal` da URL fixa.
+- `src/main/index.ts` liga tudo (só empacotado); `config.json` ganha `updates.autoCheck` e `updates.skippedVersion`; canal `update:action` e `AppStatus.update` (TEST-039); card no Início, linhas em Configurações › Geral e item na bandeja.

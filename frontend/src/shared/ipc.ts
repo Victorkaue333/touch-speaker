@@ -51,6 +51,8 @@ export const Channel = {
   ThemeSet: 'theme:set',
   // ---- main ⇄ main window, appearance (spec aparencia-personalizavel §10) ----
   AppearanceSet: 'appearance:set',
+  // ---- main ⇄ main window, update (spec atualizacao-automatica §10) ----
+  UpdateAction: 'update:action',
 } as const;
 
 export type SessionMode = 'hold' | 'handsfree';
@@ -172,7 +174,60 @@ export interface AppStatus {
   theme: ThemePreference;
   /** The appearance in use (config.json `appearance`; aparencia-personalizavel FR-UI-44). */
   appearance: Appearance;
+  /** The update of the installed app (spec atualizacao-automatica §10, D10). */
+  update: UpdateView;
 }
+
+// ---- Update (spec atualizacao-automatica §8.2, §10) -------------------------------------------------
+
+export type UpdateStateName =
+  | 'disabled'
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'skipped'
+  | 'available'
+  | 'downloading'
+  | 'ready'
+  | 'waiting'
+  | 'installing'
+  | 'error';
+
+/** Only of the update; never reaches the pill, so it stays out of ErrorCode (src/main/errors.ts). */
+export type UpdateErrorCode =
+  | 'offline'
+  | 'rate_limited'
+  | 'not_found'
+  | 'invalid_release'
+  | 'checksum'
+  | 'write_failed'
+  | 'spawn_failed'
+  | 'busy'
+  | 'unsupported'
+  | 'unknown';
+
+export type UpdateErrorPhase = 'check' | 'download' | 'install';
+
+export interface UpdateView {
+  state: UpdateStateName;
+  /** app.getVersion(). */
+  current: string;
+  /** The version found (available…ready) or skipped; null otherwise. */
+  latest: string | null;
+  /** Integer 0–100, only in `downloading`. */
+  percent: number | null;
+  /** Only in `error`, which only comes from something the person asked for (FR-PKG-31). */
+  error: { phase: UpdateErrorPhase; code: UpdateErrorCode } | null;
+  autoCheck: boolean;
+  /** false on macOS: only the Release page (D2). */
+  canInstall: boolean;
+}
+
+export type UpdateActionInput =
+  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' }
+  | { action: 'set-auto-check'; enabled: boolean };
+
+export type UpdateActionResult = { ok: true } | { ok: false; code: UpdateErrorCode };
 
 /** appearance:set — main writes config.json `appearance`; on failure, `appearance` is the one still in use (FR-UI-55). */
 export type AppearanceResult =
@@ -327,6 +382,40 @@ export interface MainWindowStrings {
   theme: ThemeStrings;
   settingsPages: SettingsPagesStrings;
   appearance: AppearanceStrings;
+  update: UpdateStrings;
+}
+
+/**
+ * The update texts of the main window (spec atualizacao-automatica §7). `{versao}` and `{percent}` are replaced by
+ * the window, since texts cross IPC as plain strings.
+ */
+export interface UpdateStrings {
+  cardTitle: string;
+  available: string;
+  youAreOn: string;
+  download: string;
+  skip: string;
+  openPage: string;
+  downloading: string;
+  progressLabel: string;
+  ready: string;
+  restart: string;
+  waiting: string;
+  installing: string;
+  rowLabel: string;
+  version: string;
+  versionDev: string;
+  upToDate: string;
+  checking: string;
+  checkNow: string;
+  skipped: string;
+  retry: string;
+  checkFailed: string;
+  downloadFailed: string;
+  installFailed: string;
+  autoCheck: string;
+  autoCheckHint: string;
+  writeFailed: string;
 }
 
 /** The sub-navigation and group labels of Configurações (spec aparencia-personalizavel FR-UI-57, FR-UI-61, D12). */

@@ -44,6 +44,7 @@ import {
   asLoginItemInput,
   asSettingsInput,
   asThemeInput,
+  asUpdateActionInput,
   isEmptyPayload,
 } from './main-window-ipc';
 import { createPermissions } from './permissions';
@@ -58,6 +59,8 @@ import { AppearanceSetting } from './appearance-setting';
 import { hotkeyNames, mainWindowStrings, strings } from './strings';
 import { GroqTranscriber } from './transcribe/groq';
 import { AppTray } from './tray';
+import { trayUpdateItem, UpdateController } from './update-controller';
+import { createUpdatePort, UPDATES_DIR_NAME } from './update-port';
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const RECORDER_ERROR_CODES: readonly RecorderErrorCode[] = ['mic_denied', 'mic_unavailable', 'recorder_failed'];
@@ -270,6 +273,40 @@ async function main(): Promise<void> {
   let hotkey: HotkeyController | null = null;
   let recording = false;
   let keyboardHook = false;
+  let quitting = false;
+
+  // The update of the installed app (spec atualizacao-automatica, ADR-15): packaged only (FR-PKG-21). The folder sits
+  // next to the history, in the Local profile — never the Roaming one; without it, downloads fail (FR-PKG-39).
+  const updatesHome = historyLocation({ platform: process.platform, env: process.env, appData: app.getPath('appData') });
+  const updates = new UpdateController({
+    port: createUpdatePort({
+      dir: updatesHome.ok ? path.join(updatesHome.dir, UPDATES_DIR_NAME) : null,
+      openExternal: (url) => shell.openExternal(url),
+    }),
+    platform: profile.platform,
+    packaged: app.isPackaged,
+    currentVersion: app.getVersion(),
+    autoCheck: config.updates.autoCheck,
+    skippedVersion: config.updates.skippedVersion,
+    writer: configWriter,
+    log,
+    isSessionFree: () => session.phase() === 'idle' && !session.isInserting(),
+    shutdown: () => shutdownAll(),
+    exit: () => {
+      quitting = true;
+      app.quit();
+    },
+    relaunch: () => app.relaunch(),
+    onChange: () => {
+      pushStatus();
+      renderTrayUpdate();
+    },
+  });
+  const renderTrayUpdate = () => {
+    const item = trayUpdateItem(updates.view(), strings);
+    const action = item?.action ?? null;
+    tray?.setUpdateItem(item && { label: item.label, onClick: action ? () => void updates.run({ action }) : null });
+  };
 
   // What the main window shows on Início (spec janela-principal §10). Never the key itself (FR-UI-22).
   const buildStatus = (): AppStatus => {
@@ -285,6 +322,7 @@ async function main(): Promise<void> {
       microphone: config.microphoneDeviceId !== null ? 'custom' : 'default',
       theme: theme.current(),
       appearance: appearance.current(),
+      update: updates.view(),
     };
   };
   const pushStatus = () => mainWindow.send(Channel.AppStatus, buildStatus());
@@ -307,7 +345,11 @@ async function main(): Promise<void> {
     pill: {
       setState: (state) => {
         pill.setState(state);
-        setImmediate(() => hotkey?.onSessionUpdate());
+        setImmediate(() => {
+          hotkey?.onSessionUpdate();
+          // After the queued hotkey had its turn: a pending "Reiniciar e atualizar" goes on only if still free (FR-PKG-28).
+          updates.onSessionUpdate();
+        });
       },
       send: (channel, payload) => pill.send(channel, payload),
     },
@@ -388,15 +430,24 @@ async function main(): Promise<void> {
   // macOS: the system's own Accessibility dialog, once per launch, which also lists the app in the settings.
   if (startHook('startup') === 'needs_accessibility') permissions.promptAccessibility();
 
-  let quitting = false;
-  const quit = () => {
-    if (quitting) return;
-    quitting = true;
+  const shutdownAll = () => {
     session.shutdown();
     stopKeyboard?.();
     tray?.destroy();
     history.close();
+  };
+  const quit = () => {
+    if (quitting) return;
+    quitting = true;
+    shutdownAll();
     app.quit();
+  };
+  // Only "Sair" of the tray installs a verified installer on the way out (FR-PKG-29); relaunches do not.
+  const quitFromTray = () => {
+    if (quitting) return;
+    if (!updates.readyToInstall()) return quit();
+    quitting = true;
+    void updates.install('on_quit');
   };
 
   // ---- IPC main ⇄ main window (spec janela-principal §10, FR-UI-33) ---------------------------------
@@ -497,6 +548,13 @@ async function main(): Promise<void> {
     return input ? appearance.set(input) : rejected(Channel.AppearanceSet);
   });
 
+  // ---- Update (spec atualizacao-automatica §10, FR-PKG-34): shape here; whether the action fits the state and the
+  // system, in the controller — both refusals are ipc_rejected.
+  handleWindow(Channel.UpdateAction, (args) => {
+    const input = asUpdateActionInput(args);
+    return input && updates.allows(input) ? updates.run(input) : rejected(Channel.UpdateAction);
+  });
+
   // ---- History (spec historico §10, FR-HIST-19): same sender check; payloads validated in history/ipc.ts ----
 
   handleWindow(Channel.HistoryList, (args) => {
@@ -560,8 +618,9 @@ async function main(): Promise<void> {
         quit();
       }
     },
-    onQuit: quit,
+    onQuit: quitFromTray,
   });
+  renderTrayUpdate();
 
   // macOS: coming back to the app (e.g. from System Settings) tries the hook again (FR-MAC-03).
   app.on('did-become-active', () => {
@@ -597,6 +656,9 @@ async function main(): Promise<void> {
     self_elevated: selfElevated,
     ...(profile.platform === 'darwin' ? { accessibility: permissions.accessibility() === 'granted' } : {}),
   });
+
+  // Empties the update folder and schedules the first check 10 s later — packaged app only (FR-PKG-19, FR-PKG-39).
+  updates.start();
 
   // The only time the window opens by itself: first run (config.json created now) without a stored key,
   // after the tray exists and before any dictation (FR-UI-35, FR-UI-06).

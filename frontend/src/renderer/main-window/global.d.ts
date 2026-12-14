@@ -57,6 +57,77 @@ interface AppStatus {
   microphone: MicrophoneSource;
   theme: ThemePreference;
   appearance: Appearance;
+  update: UpdateView;
+}
+
+// Spec atualizacao-automatica §10.
+type UpdateStateName =
+  | 'disabled'
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'skipped'
+  | 'available'
+  | 'downloading'
+  | 'ready'
+  | 'waiting'
+  | 'installing'
+  | 'error';
+type UpdateErrorCode =
+  | 'offline'
+  | 'rate_limited'
+  | 'not_found'
+  | 'invalid_release'
+  | 'checksum'
+  | 'write_failed'
+  | 'spawn_failed'
+  | 'busy'
+  | 'unsupported'
+  | 'unknown';
+type UpdateErrorPhase = 'check' | 'download' | 'install';
+
+interface UpdateView {
+  state: UpdateStateName;
+  current: string;
+  latest: string | null;
+  percent: number | null;
+  error: { phase: UpdateErrorPhase; code: UpdateErrorCode } | null;
+  autoCheck: boolean;
+  canInstall: boolean;
+}
+
+type UpdateActionInput =
+  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' }
+  | { action: 'set-auto-check'; enabled: boolean };
+type UpdateActionResult = { ok: true } | { ok: false; code: UpdateErrorCode };
+
+interface UpdateStrings {
+  cardTitle: string;
+  available: string;
+  youAreOn: string;
+  download: string;
+  skip: string;
+  openPage: string;
+  downloading: string;
+  progressLabel: string;
+  ready: string;
+  restart: string;
+  waiting: string;
+  installing: string;
+  rowLabel: string;
+  version: string;
+  versionDev: string;
+  upToDate: string;
+  checking: string;
+  checkNow: string;
+  skipped: string;
+  retry: string;
+  checkFailed: string;
+  downloadFailed: string;
+  installFailed: string;
+  autoCheck: string;
+  autoCheckHint: string;
+  writeFailed: string;
 }
 
 type ThemeResult = { ok: true; theme: ThemePreference } | { ok: false; code: 'write_failed'; theme: ThemePreference };
@@ -172,6 +243,7 @@ interface MainWindowStrings {
   theme: ThemeStrings;
   settingsPages: SettingsPagesStrings;
   appearance: AppearanceStrings;
+  update: UpdateStrings;
 }
 
 interface SettingsPagesStrings {
@@ -384,6 +456,7 @@ interface TouchSpeakerAppApi {
   relaunch(): void;
   setTheme(theme: ThemePreference): Promise<ThemeResult>;
   setAppearance(appearance: Appearance): Promise<AppearanceResult>;
+  updateAction(input: UpdateActionInput): Promise<UpdateActionResult>;
   /** Spec historico §10 (+ stats, FR-HIST-22). */
   history: HistoryApi;
 }

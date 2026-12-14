@@ -315,6 +315,8 @@ function renderStatus(): void {
   const canRemove = status.groqKey === 'stored';
   byId('key-remove-row').hidden = !canRemove;
   if (!canRemove) cancelRemove();
+
+  renderUpdate(s, status.update);
 }
 
 // ---- Status chip (14/dez/2026): the live state at the top right of every section ---------------------
@@ -622,6 +624,166 @@ async function setLoginItem(wanted: boolean): Promise<void> {
     loginSwitch.disabled = !(settingsView?.loginItem.available ?? false);
   }
 }
+
+// ---- Atualização (spec atualizacao-automatica §7): card of Início and row of Configurações › Geral -----
+// Everything comes from app:status.update; the buttons only ask main (update:action), which decides.
+
+type UpdateCommand = 'check' | 'download' | 'install' | 'open-release';
+
+interface UpdateLine {
+  text: string;
+  /** Under the title of the card ("Você está na 0.2.0.", "48%"). */
+  note: string;
+  tone: 'normal' | 'error';
+  primary: { label: string; action: UpdateCommand } | null;
+  /** The primary button shows but cannot be pressed (checking). */
+  busy: boolean;
+  skip: boolean;
+  percent: number | null;
+}
+
+const updateCard = byId('update-card');
+const updateSkipButtons = [byId<HTMLButtonElement>('update-skip'), byId<HTMLButtonElement>('update-row-skip')];
+const updatePrimary = byId<HTMLButtonElement>('update-primary');
+const updateRowAction = byId<HTMLButtonElement>('update-row-action');
+const updateRowStatus = byId<HTMLParagraphElement>('update-row-status');
+const updateAutoSwitch = byId<HTMLInputElement>('update-auto-switch');
+let updateShownState: UpdateStateName | null = null;
+
+function withVersion(text: string, version: string | null): string {
+  return text.split('{versao}').join(version ?? '');
+}
+
+/** What the card of Início shows for `view`, or null: nothing to offer, or only an error of "Procurar agora". */
+function updateCardLine(u: UpdateStrings, view: UpdateView): UpdateLine | null {
+  const line = (text: string, more: Partial<UpdateLine> = {}): UpdateLine => ({
+    text,
+    note: '',
+    tone: 'normal',
+    primary: null,
+    busy: false,
+    skip: false,
+    percent: null,
+    ...more,
+  });
+  switch (view.state) {
+    case 'available':
+      return line(withVersion(u.available, view.latest), {
+        note: withVersion(u.youAreOn, view.current),
+        primary: view.canInstall ? { label: u.download, action: 'download' } : { label: u.openPage, action: 'open-release' },
+        skip: true,
+      });
+    case 'downloading': {
+      const percent = view.percent ?? 0;
+      return line(withVersion(u.downloading, view.latest), { note: `${percent}%`, percent });
+    }
+    case 'ready':
+      return line(withVersion(u.ready, view.latest), { primary: { label: u.restart, action: 'install' } });
+    case 'waiting':
+      return line(u.waiting);
+    case 'installing':
+      return line(u.installing);
+    case 'error':
+      // A failed download or install is retried by downloading again (the file was deleted).
+      if (!view.error || view.error.phase === 'check') return null;
+      return line(view.error.phase === 'install' ? u.installFailed : u.downloadFailed, {
+        tone: 'error',
+        primary: { label: u.retry, action: 'download' },
+      });
+    default:
+      return null;
+  }
+}
+
+/** The "Atualização" row of Geral: always the version in use, then the state and its buttons. */
+function updateRowLine(u: UpdateStrings, view: UpdateView): UpdateLine {
+  const version = withVersion(view.state === 'disabled' ? u.versionDev : u.version, view.current);
+  const check = { label: u.checkNow, action: 'check' as const };
+  const base: UpdateLine = { text: version, note: '', tone: 'normal', primary: null, busy: false, skip: false, percent: null };
+  switch (view.state) {
+    case 'disabled':
+      return base;
+    case 'idle':
+      return { ...base, primary: check };
+    case 'checking':
+      return { ...base, text: `${version} · ${u.checking}`, primary: check, busy: true };
+    case 'up-to-date':
+      return { ...base, text: `${version} · ${u.upToDate}`, primary: check };
+    case 'skipped':
+      return { ...base, text: `${version} · ${withVersion(u.skipped, view.latest)}`, primary: check };
+    case 'error':
+      if (view.error?.phase === 'check') return { ...base, text: u.checkFailed, tone: 'error', primary: { label: u.retry, action: 'check' } };
+      break;
+    default:
+      break;
+  }
+  const card = updateCardLine(u, view);
+  if (!card) return { ...base, primary: check };
+  return { ...card, text: card.percent !== null ? `${card.text} ${card.note}` : `${version} · ${card.text}` };
+}
+
+function paintUpdateButton(button: HTMLButtonElement, line: UpdateLine): void {
+  button.hidden = !line.primary;
+  button.disabled = line.busy;
+  if (line.primary) {
+    button.textContent = line.primary.label;
+    button.dataset.action = line.primary.action;
+  }
+}
+
+function paintUpdateProgress(id: string, percent: number | null): void {
+  const bar = byId<HTMLProgressElement>(id);
+  bar.hidden = percent === null;
+  if (percent !== null) bar.value = percent;
+}
+
+function renderUpdate(s: MainWindowStrings, view: UpdateView): void {
+  const card = updateCardLine(s.update, view);
+  updateCard.hidden = !card;
+  if (card) {
+    byId('update-title').textContent = card.text;
+    byId('update-note').textContent = card.note;
+    setTone(updateCard, card.tone);
+    paintUpdateButton(updatePrimary, card);
+    paintUpdateProgress('update-progress', card.percent);
+  }
+  const row = updateRowLine(s.update, view);
+  const rowText = byId('update-row-text');
+  rowText.textContent = row.text;
+  if (row.tone === 'error') rowText.dataset.tone = 'error';
+  else delete rowText.dataset.tone;
+  paintUpdateButton(updateRowAction, row);
+  paintUpdateProgress('update-row-progress', row.percent);
+  for (const button of updateSkipButtons) button.hidden = !(card?.skip ?? false);
+
+  updateAutoSwitch.checked = view.autoCheck;
+  updateAutoSwitch.disabled = view.state === 'disabled';
+  // "Pronta para instalar" is announced once, when it becomes ready (spec §6, accessibility).
+  if (view.state === 'ready' && updateShownState !== 'ready') announce(card?.text ?? '');
+  updateShownState = view.state;
+}
+
+async function runUpdate(input: UpdateActionInput): Promise<void> {
+  const s = texts;
+  if (!s) return;
+  setMessage(updateRowStatus, '');
+  try {
+    const result = await bridge.updateAction(input);
+    if (!result.ok && result.code === 'write_failed') setMessage(updateRowStatus, s.update.writeFailed, 'error');
+  } catch {
+    // Refused: the state moved on meanwhile, and the next app:status repaints the buttons.
+  }
+}
+
+function onUpdateButton(button: HTMLButtonElement): void {
+  const action = button.dataset.action;
+  if (action === 'check' || action === 'download' || action === 'install' || action === 'open-release') void runUpdate({ action });
+}
+
+updatePrimary.addEventListener('click', () => onUpdateButton(updatePrimary));
+updateRowAction.addEventListener('click', () => onUpdateButton(updateRowAction));
+for (const button of updateSkipButtons) button.addEventListener('click', () => void runUpdate({ action: 'skip' }));
+updateAutoSwitch.addEventListener('change', () => void runUpdate({ action: 'set-auto-check', enabled: updateAutoSwitch.checked }));
 
 // ---- History pieces shared by Início and Histórico (spec historico §7) ------------------------------
 

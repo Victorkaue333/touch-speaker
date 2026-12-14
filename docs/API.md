@@ -82,6 +82,22 @@ Legenda de acesso: **main** = só o processo main · **pílula** = só a janela 
 | --- | --- | --- | --- |
 | `POST` | `https://api.groq.com/openai/v1/audio/transcriptions` | main, `Authorization: Bearer` | Transcreve a gravação inteira de um ditado; API compatível com a da OpenAI — [contrato](#transcrição-groq). Com a legenda ao vivo ligada, a mesma rota recebe também as prévias (o áudio gravado até ali) — [Prévias da legenda ao vivo](#prévias-da-legenda-ao-vivo) |
 
+### GitHub (externo, leitura pública — spec `atualizacao-automatica`, ADR-15)
+
+Só no app **empacotado**, só no main, sem autenticação nem token, com o `fetch` do Node (`src/main/update-port.ts`).
+Nenhum dado do usuário vai em nenhum pedido. Com a procura automática desligada (`updates.autoCheck: false`) ou sem
+empacotar, nenhum pedido sai sozinho.
+
+| Método | Rota | Acesso | Descrição |
+| --- | --- | --- | --- |
+| `GET` | `https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest` | main; `Accept: application/vnd.github+json`, `User-Agent: Touch-Speaker`; timeout 10 s; corpo até 1 MB | O último Release estável (nunca rascunho nem pré-lançamento). Usados só `tag_name`, `draft`, `prerelease` e `assets[].name`/`size`/`browser_download_url`, validados por `readRelease` (`src/main/release-check.ts`) — [Atualização](#atualização-updateaction) |
+| `GET` | `https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/SHA256SUMS.txt` | main; timeout 10 s; até 16 KB | A linha `<64 hex>  Touch-Speaker-Setup-win-x64.exe` (Windows, só no download pedido) |
+| `GET` | `https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/Touch-Speaker-Setup-win-x64.exe` | main; sem timeout total, 30 s sem bytes = falha; até 300 MB | O instalador, para `%LOCALAPPDATA%\Touch Speaker\updates\…exe.part`, com SHA-256 calculado no caminho (Windows, só a pedido) |
+
+Os downloads de Release redirecionam para outro host do GitHub: o app segue o redirecionamento só por HTTPS e não fixa
+esse host — o que vale é a URL inicial (exatamente a do próprio repositório e da própria tag) e o SHA-256.
+`403`/`429` → `rate_limited`; `404` → `not_found`; sem rede ou timeout → `offline`.
+
 ### IPC main → pílula
 
 Enviados pelo main com `webContents.send` (`src/main/pill-window.ts:63-65`); a pílula escuta pelas funções `on*` do preload.
@@ -121,6 +137,7 @@ Canais da [spec `janela-principal`](spec/features/janela-principal.md#10-contrat
 | `app:relaunch` | janela → main (`send`) | nenhum | janela; nenhum argumento |
 | `theme:set` | janela → main (`invoke`) | `{ theme: 'system' \| 'light' \| 'dark' }` → `ThemeResult` | janela; só `theme`, um dos três valores (senão `ipc_rejected`) — [Tema](#tema-themeset) |
 | `appearance:set` | janela → main (`invoke`) | `{ accent, radius, fontScale, density, pillBackground, pillMeter }` → `AppearanceResult` | janela; exatamente as seis chaves, cada uma na sua lista fechada (senão `ipc_rejected`) — [Aparência](#aparência-appearanceset). Spec `aparencia-personalizavel`, no código desde 10/dez/2026 (`main/index.ts:468`) |
+| `update:action` | janela → main (`invoke`) | `{ action: 'check' \| 'download' \| 'install' \| 'open-release' \| 'skip' }` ou `{ action: 'set-auto-check', enabled: boolean }` → `UpdateActionResult` | janela; exatamente uma das seis formas (`asUpdateActionInput`), e a ação tem de valer no estado e no sistema (`UpdateController.allows`; ex.: `download` no macOS) — senão `ipc_rejected` — [Atualização](#atualização-updateaction). Spec `atualizacao-automatica`, 14/dez/2026 |
 | `history:list` | janela → main (`invoke`) | `{ query?, cursor?, limit? }` → `HistoryListResult` | janela; só chaves dessas três, todas opcionais; `query` até 200 caracteres depois do `trim`; `cursor` no formato do main, até 128; `limit` inteiro de 1 a 100 (senão `ipc_rejected`) — [Histórico](#histórico-history) |
 | `history:copy` | janela → main (`invoke`) | `{ id: string }` → `HistoryCopyResult` | janela; só `id`, UUID v4 (senão `ipc_rejected`) |
 | `history:delete` | janela → main (`invoke`) | `{ id: string }` → `HistoryDeleteResult` | janela; só `id`, UUID v4 (senão `ipc_rejected`) |
@@ -520,6 +537,51 @@ setAppearance(appearance: Appearance): Promise<AppearanceResult>;  // invoke app
 - **Efeitos colaterais:** grava o `config.json`; não mexe em clipboard nem bandeja.
 - **Compatibilidade:** só adiciona — `AppStatus` e `PillState` ganham um campo cada, e o main e os renderers vão no mesmo pacote. Um `config.json` com `appearance` abre numa versão anterior sem perda.
 
+### Atualização (`update:action`)
+
+Spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md) §10, ADR-15. O estado vai à janela no
+`app:status` (campo `update`), reenviado a cada mudança; a bandeja lê o mesmo estado e chama o controlador direto.
+
+```ts
+// src/shared/ipc.ts
+Channel.UpdateAction = 'update:action';
+interface AppStatus { /* … */ update: UpdateView }
+type UpdateStateName = 'disabled' | 'idle' | 'checking' | 'up-to-date' | 'skipped' | 'available' | 'downloading'
+  | 'ready' | 'waiting' | 'installing' | 'error';
+interface UpdateView {
+  state: UpdateStateName;
+  current: string;                 // app.getVersion()
+  latest: string | null;           // a versão achada (available…ready) ou a pulada
+  percent: number | null;          // inteiro 0–100, só em downloading
+  error: { phase: 'check' | 'download' | 'install'; code: UpdateErrorCode } | null; // só de um pedido da pessoa
+  autoCheck: boolean;
+  canInstall: boolean;             // false no macOS: só a página do Release
+}
+type UpdateActionInput =
+  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' }
+  | { action: 'set-auto-check'; enabled: boolean };
+type UpdateActionResult = { ok: true } | { ok: false; code: UpdateErrorCode };
+```
+
+- **`disabled`** sem empacotar (`npm run dev`, `npm start`): nenhuma procura, nenhum botão; toda ação é recusada.
+- **`check`** ("Procurar agora") ignora o interruptor e a versão pulada; mostra `checking` e depois o resultado. A
+  procura automática (10 s depois de abrir e a cada 6 h, contadas do fim da última) não mostra `checking` e, se falha,
+  só registra no log: a tela fica como estava (FR-PKG-31).
+- **`download`** (Windows): `SHA256SUMS.txt`, depois o instalador para `.part`; hash diferente → arquivo apagado,
+  `error` `checksum`; igual → `ready`. Repetir depois de um erro de download ou instalação baixa de novo.
+- **`install`**: com a sessão ocupada → `waiting`, e instala quando ela fica livre (depois da tecla guardada);
+  livre → `installing`, confere o SHA-256 de novo, encerra sessão, hook, bandeja e histórico, inicia o NSIS com
+  `--updated /S --force-run` e sai. Se o instalador não inicia, o app reabre (`app.relaunch()`).
+  "Sair" da bandeja com `ready`/`waiting` instala com `--updated /S`, sem reabrir.
+- **`open-release`** (macOS): abre `https://github.com/Victorkaue333/touch-speaker/releases/latest`, URL fixa no main.
+- **`skip`** grava `updates.skippedVersion`; **`set-auto-check`** grava `updates.autoCheck` e vale na hora — os dois
+  pela fila única do `config.json` (`withUpdates`); falha → `write_failed`, e o interruptor volta.
+- **Log** (só metadados): `update_check` (`trigger`, `outcome`, `current`, `latest`, `ms`), `update_download`
+  (`outcome`, `ms`, `bytes`), `update_install` (`mode`, `from`, `to`), `update_failed` (`phase`, `code`, `status`
+  HTTP quando houver), `update_skipped` (`version`), `update_auto_check` (`enabled`), `update_open_release`
+  (`latest`), `update_config_write_failed` (`name`). Nunca caminho, conteúdo baixado nem texto.
+- **Compatibilidade:** só adiciona — `AppStatus` ganha `update`; o `settings:save` não muda.
+
 ### Histórico (`history:*`)
 
 Spec [`historico`](spec/features/historico.md#10-contrato) §10 (FR-HIST-08…26) e spec de migração [`historico-dados-v1`](spec/features/historico-dados-v1.md) (banco e `history.retentionDays`). Os canais servem a tela Histórico, o controle "Guardar histórico" de Configurações e os cards "Ditados recentes" e "Seu uso" do Início. Quem responde é o `HistoryService` (`src/main/history/service.ts:129-378`); o banco é o SQLite local de [`DATABASE.md`](DATABASE.md). Sem rede: o histórico nunca sai da máquina.
@@ -639,6 +701,7 @@ interface HistoryApi {
 - A chave vai ao main uma vez, em `setGroqKey`, e nenhuma função a devolve. O texto dos ditados vem só nas respostas do `history.list`, nunca no `history.stats`.
 - O preload da pílula não tem nenhuma destas funções.
 - `setAppearance(appearance)` → `invoke appearance:set`, repassando o objeto como veio (spec `aparencia-personalizavel`, `preload/main-window.ts:48`) — [Aparência](#aparência-appearanceset).
+- `updateAction(input)` → `invoke update:action`, repassando o objeto como veio (spec `atualizacao-automatica`) — [Atualização](#atualização-updateaction).
 
 ## Códigos de erro
 
@@ -678,6 +741,24 @@ Os códigos que os canais da janela principal devolvem nunca chegam à pílula e
 | `not_found` | `history:copy`, `history:delete` (`result`) | a entrada não existe mais (apagada ou vencida pela retenção); o clipboard não é tocado | *(nenhuma — a tela recarrega a lista)* |
 | `unavailable` | `history:copy`, `history:delete`, `history:clear` (`result`); `history:list`, `history:stats` (`status`) | o banco não abriu na abertura do app, ou a leitura ou a gravação falhou agora | "Histórico indisponível — o ditado continua funcionando" (na tela Histórico e nos cards do Início) |
 | `disabled` | `history:list`, `history:stats` (`status`) | retenção `0` ("Nunca guardar"): nada é guardado e a lista vem vazia | "O histórico está desligado — nada é guardado. Ligue em Configurações" (Histórico) · "O histórico está desligado — os ditados recentes e os números aparecem quando ele estiver ligado em Configurações" (Início) |
+
+### Códigos da atualização
+
+`UpdateErrorCode` (`src/shared/ipc.ts`), só do `update:action` e do `AppStatus.update.error`; nunca chega à pílula.
+Mensagens em `mainWindowStrings().update` — a tela mostra a da fase (procurar, baixar, instalar), não a de cada código;
+o código vai ao log (`update_failed`).
+
+| Código | Quando |
+| --- | --- |
+| `offline` | sem rede, timeout, ou a conexão caiu no meio do download |
+| `rate_limited` | GitHub `403` ou `429` (limite de 60 pedidos/h por IP sem autenticação) |
+| `not_found` | GitHub `404` (Release apagado, repositório renomeado ou privado) |
+| `invalid_release` | o JSON ou o `SHA256SUMS.txt` não passou na validação (FR-PKG-35), redirecionamento para fora de HTTPS, ou o arquivo passou do limite |
+| `checksum` | o SHA-256 do instalador não bate com o `SHA256SUMS.txt` — no fim do download ou na conferência logo antes de executar; o arquivo é apagado |
+| `write_failed` | a pasta de atualização não existe ou não grava (inclusive sem `LOCALAPPDATA`); ou o `config.json` não gravou (`skip`, `set-auto-check`) |
+| `spawn_failed` | o instalador não iniciou depois de o app encerrar a sessão: o app reabre |
+| `busy` · `unsupported` | ação fora de hora (vinda da bandeja) · app não empacotado |
+| `unknown` | outro status HTTP ou exceção inesperada |
 
 ## Rotas quebradas
 

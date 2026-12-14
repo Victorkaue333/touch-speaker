@@ -110,6 +110,8 @@ Local: `%APPDATA%\Touch Speaker\config.json`. Criado com os defaults na primeira
 | `appearance` | objeto | seis subchaves (abaixo) | Spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md), no código desde 10/dez/2026 (`src/main/config.ts:137-140`). Tipos, valores, defaults e regra de inválido em [`appearance`](#appearance) |
 | `voiceCommands` | bool | `false` | Spec [`pontuacao-por-voz`](spec/features/pontuacao-por-voz.md) (FR-DICT-29, D3), no código desde 13/dez/2026: com `true` **e** `language` `pt`, os comandos falados ("vírgula", "ponto final", "nova linha"…) viram os sinais antes do `Refiner`; com outro idioma, nada muda. Booleano, conferido como `sounds` (`normalizeConfig`); outro valor → `false` com `config_invalid_field` `field: "voiceCommands"`; ausente (o `config.json` de antes) → `false`, sem aviso. Campo **aditivo**: `version` continua `1`. Gravado pela janela pelo `settings:save` (oitavo campo de Configurações › Ditado) e vale **depois de reiniciar**, como os outros (D9) |
 | `liveCaption` | bool | `false` | Spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md) (FR-DICT-57, D4, ADR-14), no código desde 13/dez/2026 (`config.ts:70`, `:122`): com `true`, a pílula mostra o que a pessoa está falando nos primeiros 30 s, a partir de prévias mandadas à Groq com a mesma chave (mais uso da cota). Booleano, conferido como `sounds`; outro valor → `false` com `config_invalid_field` `field: "liveCaption"`; ausente → `false`, sem aviso. Campo **aditivo**: `version` continua `1`. Gravado pela janela pelo `settings:save` (nono campo de Configurações › Ditado) e vale **depois de reiniciar** (D15). O áudio das prévias e o orçamento delas (prévias das últimas 24 h, resfriamento) vivem só na memória do main e zeram ao reiniciar; nada disso vai a disco |
+| `updates.autoCheck` | bool | `true` | Spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md) (FR-PKG-37, D7, ADR-15), no código desde 14/dez/2026: com `true`, o app **empacotado** procura versão nova no Release do GitHub 10 s depois de abrir e a cada 6 h; com `false`, só em "Procurar agora". Não booleano → `true` com `config_invalid_field` `field: "updates"`. Gravado pela janela pelo `update:action` (`set-auto-check`), pela fila única, e vale **na hora** (não passa pelo `settings:save`) |
+| `updates.skippedVersion` | string \| `null` | `null` | Spec `atualizacao-automatica` (FR-PKG-38, D15): a versão que a pessoa pulou ("Pular esta versão"); as procuras automáticas não avisam dela, uma versão maior volta a avisar, "Procurar agora" a ignora. `null` ou `<n>.<n>.<n>` só com dígitos; outro valor → `null` com `config_invalid_field` `field: "updates"`. Gravado pelo `update:action` (`skip`). Os dois campos são **aditivos**: `version` continua `1`; cada um inválido cai no seu default sem apagar o outro |
 
 Como a validação trata cada caso (`normalizeConfig` e `loadConfig`; testes em `src/test/config.test.ts`, TEST-004):
 
@@ -205,6 +207,16 @@ A retenção e o tema seguem a mesma tabela, com os seus resultados e eventos:
 | `config.json` que não é objeto JSON, ou falha ao gravar | `write_failed`, arquivo intacto, a retenção de antes continua em uso (FR-HIST-21); log `config_write_failed` (`name`, nível `error`) | `{ ok: false, code: 'write_failed', theme }` com o tema que continua em uso; log `theme_write_failed` (`name`, nível `error`) |
 
 Editar o `config.json` à mão com a janela aberta continua possível; mudar uma preferência depois disso regrava os nove campos com os valores da tela (RISK-025 — mitigado por Configurações reler o disco toda vez que aparece).
+
+### Pasta de atualização (`updates\`)
+
+Spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md) (FR-PKG-25, 26, 39; ADR-15). No Windows,
+`%LOCALAPPDATA%\Touch Speaker\updates\` — ao lado do `touch-speaker.db`, fora do perfil que viaja (sem
+`LOCALAPPDATA`, não há pasta e o download falha com `write_failed`; nunca cai no Roaming). Guarda no máximo um arquivo:
+`Touch-Speaker-Setup-win-x64.exe.part` durante o download, renomeado para `Touch-Speaker-Setup-win-x64.exe` só depois de
+o SHA-256 bater com o `SHA256SUMS.txt`. Apagada quando o hash não bate e **esvaziada a cada abertura do app
+empacotado** (arquivo ainda preso, como o instalador que acabou de rodar, fica para a próxima). Só existe com o app
+instalado e só no Windows; o estado da atualização (versão achada, hash esperado, progresso) vive só na memória.
 
 ### `.env`
 

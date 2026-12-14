@@ -46,7 +46,7 @@ Para conferir se o arquivo chegou inteiro (opcional), o Release traz o `SHA256SU
 
 Se o aviso não tiver **Executar assim mesmo**, o Controle Inteligente de Aplicativos (Smart App Control) do Windows está ligado e bloqueia app sem assinatura — por enquanto o instalador não passa por ele.
 
-**Atualizar:** baixe a versão nova e instale por cima (feche o Touch Speaker antes, pelo menu da bandeja → **Sair**); configuração, chave e histórico ficam. **Desinstalar:** Configurações do Windows → Aplicativos → Aplicativos instalados → Touch Speaker → Desinstalar. Seus dados ficam em `%APPDATA%\Touch Speaker` e `%LOCALAPPDATA%\Touch Speaker`; apague as duas pastas se quiser tirar tudo.
+**Atualizar:** a partir da primeira versão com a atualização pelo app (a 0.1.2 ainda não tem; a próxima, instalada à mão uma última vez), o Touch Speaker avisa sozinho quando sai versão nova — no **Início**, no menu da bandeja e em **Configurações › Geral**. Clique em **Baixar e instalar** e depois em **Reiniciar e atualizar**: o app confere o arquivo pelo `SHA256SUMS.txt` do Release, fecha, instala em silêncio e abre de novo — nunca no meio de um ditado. Se preferir, **Pular esta versão**. A procura consulta só a página de versões no GitHub (nada seu é enviado) e pode ser desligada em Configurações › Geral → **Procurar atualizações automaticamente**; **Procurar agora** funciona sempre. Instalar à mão por cima também continua valendo (feche antes pelo menu da bandeja → **Sair**); configuração, chave e histórico ficam. **Desinstalar:** Configurações do Windows → Aplicativos → Aplicativos instalados → Touch Speaker → Desinstalar. Seus dados ficam em `%APPDATA%\Touch Speaker` e `%LOCALAPPDATA%\Touch Speaker`; apague as duas pastas se quiser tirar tudo.
 
 ### 🍎 macOS (Apple Silicon)
 
@@ -60,7 +60,7 @@ Se o aviso não tiver **Executar assim mesmo**, o Controle Inteligente de Aplica
 
 O Touch Speaker fica só na barra de menus, sem ícone no Dock. Em campos de senha e no Terminal com "Entrada Segura de Teclado", o macOS esconde as teclas dos outros apps: ali a tecla de ditado pode não responder e o texto fica no clipboard — cole com ⌘V.
 
-**Atualizar no Mac:** saia pelo menu da barra de menus (**Sair**), arraste a versão nova para Aplicativos e substitua. O macOS pode pedir a liberação do passo 2 de novo, e a Acessibilidade pode aparecer ligada sem valer: em Acessibilidade, remova o Touch Speaker (botão **−**), adicione de novo (**+**) e use **Tentar de novo**. Se a chave da Groq não for lida, salve-a de novo em Configurações.
+**Atualizar no Mac:** o app avisa da versão nova (como no Windows), mas no Mac o botão só abre a página de download — a assinatura ad-hoc não deixa instalar sozinho. Saia pelo menu da barra de menus (**Sair**), arraste a versão nova para Aplicativos e substitua. O macOS pode pedir a liberação do passo 2 de novo, e a Acessibilidade pode aparecer ligada sem valer: em Acessibilidade, remova o Touch Speaker (botão **−**), adicione de novo (**+**) e use **Tentar de novo**. Se a chave da Groq não for lida, salve-a de novo em Configurações.
 
 ### Depois de instalar: a chave da Groq
 
@@ -68,7 +68,7 @@ O Touch Speaker fica só na barra de menus, sem ícone no Dock. Em campos de sen
 2. Vá em **Configurações**, cole a chave em **Chave da Groq** e clique em **Salvar chave**. Ainda não tem a chave? Veja [Como obter sua chave da Groq](#-como-obter-sua-chave-da-groq-gratuita) — é gratuita.
 3. Pronto: clique num campo de texto de qualquer app, **segure a tecla de ditado** (Ctrl direito no Windows, Command direito no Mac), fale e solte.
 
-**O que sai do seu computador:** só o áudio de cada ditado, para a Groq, com a **sua** chave. Não há conta, servidor do Touch Speaker nem telemetria. Se algo der errado, o log (`main.log`, só metadados — nunca o texto ditado) fica em `%APPDATA%\Touch Speaker\logs` no Windows e em `~/Library/Application Support/Touch Speaker/logs` no Mac; mande-o ao Victor.
+**O que sai do seu computador:** o áudio de cada ditado, para a Groq, com a **sua** chave; e, no app instalado, a consulta à página de versões do Touch Speaker no GitHub (sem nada seu; desligável). Não há conta, servidor do Touch Speaker nem telemetria. Se algo der errado, o log (`main.log`, só metadados — nunca o texto ditado) fica em `%APPDATA%\Touch Speaker\logs` no Windows e em `~/Library/Application Support/Touch Speaker/logs` no Mac; mande-o ao Victor.
 
 🐧 **Linux:** planejado para depois, sem data.
 
@@ -436,7 +436,13 @@ Para o Victor. O workflow [`.github/workflows/release.yml`](.github/workflows/re
 3. Acompanhe em **Actions → Release**: typecheck e testes no Windows e no macOS, o `.exe` (Windows) e o `.dmg` + `.zip` (Mac arm64, assinatura ad-hoc), a verificação do pacote e o Release com o `SHA256SUMS.txt`. Se a tag não for igual à versão do `package.json`, o build para.
 4. Passe o link [github.com/Victorkaue333/touch-speaker/releases/latest](https://github.com/Victorkaue333/touch-speaker/releases/latest). O repositório é público: o Release também é, e qualquer pessoa com o link baixa.
 
-**Ensaio sem publicar:** Actions → Release → **Run workflow** gera os mesmos arquivos como artefatos da execução, sem criar Release — bom para testar um build do Mac antes da tag. Errou a tag? Apague o Release e a tag no GitHub (`git push origin :refs/tags/v0.1.0` e `git tag -d v0.1.0`), corrija e crie de novo.
+**Ensaio sem publicar:** Actions → Release → **Run workflow** gera os mesmos arquivos como artefatos da execução, sem criar Release — bom para testar um build do Mac antes da tag. Errou a tag e ninguém pode ter atualizado ainda? Apague o Release e a tag no GitHub (`git push origin :refs/tags/v0.1.0` e `git tag -d v0.1.0`), corrija e crie de novo.
+
+**Regras da atualização pelo app** (spec [`atualizacao-automatica`](docs/spec/features/atualizacao-automatica.md), ADR-15): os apps instalados leem o último Release e só executam o instalador cujo SHA-256 bate com o `SHA256SUMS.txt` do mesmo Release — por isso:
+
+- **Nunca suba arquivo à mão** no Release: o `SHA256SUMS.txt` é gerado pelo workflow junto com os instaladores, e um arquivo trocado faz o download falhar.
+- **Nunca apague um Release publicado** para "voltar" uma versão: o app nunca oferece versão menor. Corrija publicando uma versão **maior** (ex.: `0.2.2`).
+- Só tags `vN.N.N` (sem `-beta`) são oferecidas. Quem tem escrita no repositório publica uma atualização que os apps aceitam: proteja a conta do GitHub (RISK-065).
 
 ---
 
@@ -476,7 +482,7 @@ Para o Victor. O workflow [`.github/workflows/release.yml`](.github/workflows/re
 | **1** | Ditado básico: atalho, gravação, Groq, colagem no app em foco                                       | 🟡 Implementada, em verificação |
 | **2** | Limpeza do texto com IA (Claude Haiku), dicionário pessoal, histórico local, tela de configurações | 🟡 Tela de configurações, chave no `safeStorage` e **histórico local** adiantados pela M2 — no código desde 18/out/2026, verificação manual pendente; limpeza por IA e dicionário ⏳ |
 | **3** | Contexto do app em foco (UI Automation), Ask Anything, tradução, aprendizado com as correções      | ⏳                                |
-| **4** | Backend próprio, contas, streaming de áudio, instalador assinado e atualização automática         | ⏳                                |
+| **4** | Backend próprio, contas, streaming de áudio, instalador assinado e atualização automática         | ⏳ — a atualização pelo próprio app (a pedido, sem assinatura) foi adiantada pela M2 em 14/dez/2026 |
 
 **Plataformas:** Windows 10/11 x64 e macOS 13+ em Apple Silicon, com instalador ([Download](#download); spec [`distribuicao-windows-macos`](docs/spec/features/distribuicao-windows-macos.md) — no código desde 18/out/2026, roteiros no Windows e no Mac pendentes); Linux depois, sem data; mobile fora ([ADR-11](docs/DECISIONS.md#adr-11--macos-como-plataforma-suportada-e-distribuição-restrita-antes-da-fase-4)).
 

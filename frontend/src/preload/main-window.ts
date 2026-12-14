@@ -26,6 +26,7 @@ const CH = {
   historyChanged: 'history:changed',
   setTheme: 'theme:set',
   setAppearance: 'appearance:set',
+  updateAction: 'update:action',
 } as const;
 
 contextBridge.exposeInMainWorld('touchSpeakerApp', {
@@ -46,6 +47,8 @@ contextBridge.exposeInMainWorld('touchSpeakerApp', {
   setTheme: (theme: unknown) => ipcRenderer.invoke(CH.setTheme, { theme }),
   // Same model (aparencia-personalizavel FR-UI-52): the window shows the new appearance first; this persists it.
   setAppearance: (appearance: unknown) => ipcRenderer.invoke(CH.setAppearance, appearance),
+  // Spec atualizacao-automatica §10: the action goes as is; main checks shape, state and system (FR-PKG-34).
+  updateAction: (input: unknown) => ipcRenderer.invoke(CH.updateAction, input),
   // Payloads are validated in main (src/main/history/ipc.ts); nothing here decides anything.
   history: {
     list: (input: unknown) => ipcRenderer.invoke(CH.historyList, input),

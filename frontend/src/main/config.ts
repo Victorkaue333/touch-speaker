@@ -44,6 +44,11 @@ export interface AppConfig {
    * the pill. Off by default: it sends ~4× the requests and audio to Groq (ADR-14). Additive: version stays 1.
    */
   liveCaption: boolean;
+  /**
+   * Spec atualizacao-automatica §9 (Victor, 14/dez/2026, D7, D15): look for a new Release by itself (on by default,
+   * applies at once) and the version the person skipped. Additive: version stays 1.
+   */
+  updates: { autoCheck: boolean; skippedVersion: string | null };
 }
 
 export const MAX_RECORDING_MS = 5 * 60 * 1000;
@@ -68,6 +73,7 @@ export function defaultConfig(platform: NodeJS.Platform): AppConfig {
     appearance: { ...DEFAULT_APPEARANCE },
     voiceCommands: false,
     liveCaption: false,
+    updates: { autoCheck: true, skippedVersion: null },
   };
 }
 
@@ -154,7 +160,32 @@ export function normalizeConfig(raw: unknown, warn: Warn, platform: NodeJS.Platf
     else warn('appearance');
   }
 
+  // Field by field: an invalid one falls back to its default, the other stays (atualizacao-automatica §9).
+  if (raw.updates !== undefined) {
+    const u = isRecord(raw.updates) ? raw.updates : {};
+    let valid = isRecord(raw.updates);
+    if (typeof u.autoCheck === 'boolean') config.updates.autoCheck = u.autoCheck;
+    else if (u.autoCheck !== undefined) valid = false;
+    if (u.skippedVersion === null || isPlainVersion(u.skippedVersion)) config.updates.skippedVersion = u.skippedVersion;
+    else if (u.skippedVersion !== undefined) valid = false;
+    if (!valid) warn('updates');
+  }
+
   return config;
+}
+
+/** `<n>.<n>.<n>`, digits only — the form of updates.skippedVersion. */
+function isPlainVersion(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(value);
+}
+
+/**
+ * The rewrite of the update fields (atualizacao-automatica FR-PKG-37, FR-PKG-38): only the given keys of `updates`
+ * change — other keys inside it, every other field, unknown fields and `version` stay.
+ */
+export function withUpdates(raw: RawConfig, updates: Partial<AppConfig['updates']>): RawConfig {
+  const current = isRecord(raw.updates) ? raw.updates : {};
+  return { ...raw, updates: { ...current, ...updates } };
 }
 
 /**

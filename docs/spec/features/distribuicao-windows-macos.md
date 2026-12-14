@@ -187,9 +187,14 @@ roteiro VDM no Mac do amigo (§14).
 **Não-objetivos** (o que esta feature explicitamente NÃO faz):
 
 - **Atualização automática** — não é "de graça": no macOS, a atualização automática do Electron (Squirrel.Mac,
-  usada pelo `electron-updater`) exige app assinado com Developer ID, e o D2 (18/out/2026) escolheu ad-hoc; no Windows exigiria
-  canal de publicação e manifesto assinado. A versão nova se instala por cima da antiga (FR-PKG-07). Fica
-  para a Fase 4, como no PRD.
+  usada pelo `electron-updater`) exige app assinado com Developer ID, e o D2 (18/out/2026) escolheu ad-hoc. A versão
+  nova se instala por cima da antiga (FR-PKG-07). *Revisto em 14/dez/2026:* a atualização **a pedido, sem
+  assinatura** saiu deste não-objetivo e entrou pela spec [`atualizacao-automatica`](atualizacao-automatica.md)
+  (ADR-15, FR-PKG-19…39): no Windows o app baixa o instalador do Release, confere o SHA-256 pelo `SHA256SUMS.txt` e
+  instala em silêncio; no macOS só avisa e abre a página. A frase que estava aqui — "no Windows exigiria canal de
+  publicação e manifesto assinado" — não valia: o `latest.yml` do `electron-builder` 26 não é assinado, e o
+  verificador próprio usa o `SHA256SUMS.txt` que o Release já publica (pesquisa no §1.4 daquela spec). O instalador
+  assinado continua na Fase 4.
 - **Linux, mobile e Windows arm64** — fora até a Fase 4 (ADR-11).
 - **Lojas** (Mac App Store, Microsoft Store) — exigem sandbox, empacotamento próprio e revisão; ninguém pediu.
 - **Backend, contas, cotas, chave embutida** — Fase 4 e ADR-06.

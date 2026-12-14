@@ -98,6 +98,21 @@
           <p class="section-subtitle" id="home-subtitle"></p>
           <div class="section-body">
             <div class="cards">
+              <!-- Atualização (spec atualizacao-automatica §7, D6): only with a version to offer, a download, an installer
+                   ready, or the error of something asked here. Never opens a window nor takes the focus. -->
+              <article class="card card-wide update-card" id="update-card" aria-labelledby="update-title" hidden>
+                <div class="card-head">
+                  <div>
+                    <h2 class="update-title" id="update-title"></h2>
+                    <p class="muted" id="update-note"></p>
+                  </div>
+                  <div class="row">
+                    <button type="button" class="button button-ghost" id="update-skip" data-text="update.skip" hidden></button>
+                    <button type="button" class="button button-primary" id="update-primary" hidden></button>
+                  </div>
+                </div>
+                <progress class="update-progress" id="update-progress" max="100" aria-labelledby="update-title" hidden></progress>
+              </article>
               <!-- "Pronto para ditar" (14/dez/2026, docs/DESIGN.md §6.5): the old Como ditar, Tecla and Estado cards in one.
                    The title is the state (ready, listening, no key, hotkey down) with its glyph; the hotkey as a key cap;
                    the "Como ditar" lines built in main (hold, tap, Esc). The mic is Lucide 1.52.0, unmodified. -->
@@ -371,6 +386,23 @@
                   </div>
                 </div>
                 <p class="message" id="theme-status" role="status" aria-live="polite"></p>
+                <!-- Atualização (spec atualizacao-automatica §7, FR-PKG-22, 36, 37): the version in use, the state of the
+                     update with its buttons, and the switch of the automatic check. -->
+                <div class="field">
+                  <span class="field-label" id="update-row-label" data-text="update.rowLabel"></span>
+                  <div class="field-value update-row" role="group" aria-labelledby="update-row-label">
+                    <span class="update-row-text" id="update-row-text"></span>
+                    <progress class="update-progress" id="update-row-progress" max="100" hidden></progress>
+                    <button type="button" class="button button-ghost button-sm" id="update-row-skip" data-text="update.skip" hidden></button>
+                    <button type="button" class="button button-outline button-sm" id="update-row-action" hidden></button>
+                  </div>
+                </div>
+                <p class="message" id="update-row-status" role="status" aria-live="polite"></p>
+                <div class="field field-check">
+                  <label for="update-auto-switch" data-text="update.autoCheck"></label>
+                  <input id="update-auto-switch" type="checkbox" role="switch" aria-describedby="update-auto-note" />
+                  <p class="hint" id="update-auto-note" data-text="update.autoCheckHint"></p>
+                </div>
               </div>
             </div>
 

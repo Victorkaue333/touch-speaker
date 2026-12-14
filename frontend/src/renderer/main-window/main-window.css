@@ -1814,3 +1814,41 @@ select[aria-invalid='true'] {
     transform: none;
   }
 }
+
+/* ---- Atualização (spec atualizacao-automatica §7): the card of Início and the row of Geral ---- */
+
+.update-title {
+  margin: 0;
+  font-size: var(--ts-font-size-md);
+  font-weight: var(--ts-font-weight-semibold);
+}
+
+.update-card .muted {
+  margin: 0;
+}
+
+.update-row {
+  flex-wrap: wrap;
+}
+
+.update-progress {
+  width: 100%;
+  height: var(--ts-space-2);
+  appearance: none;
+  border: 0;
+  border-radius: var(--ts-radius-pill);
+  overflow: hidden;
+  background: var(--ts-secondary-fill);
+}
+
+.update-progress::-webkit-progress-bar {
+  background: var(--ts-secondary-fill);
+}
+
+.update-progress::-webkit-progress-value {
+  background: var(--ts-accent-fill);
+}
+
+.update-row-text[data-tone='error'] {
+  color: var(--ts-error);
+}

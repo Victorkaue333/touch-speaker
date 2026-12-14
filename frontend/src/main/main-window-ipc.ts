@@ -6,7 +6,7 @@
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APPEARANCE_KEYS, type Appearance, isAppearanceValue } from '../shared/appearance';
-import { EDITABLE_SETTINGS_KEYS } from '../shared/ipc';
+import { EDITABLE_SETTINGS_KEYS, type UpdateActionInput } from '../shared/ipc';
 import { isThemePreference, type ThemePreference } from '../shared/theme';
 import { normalizeGroqKey } from './credentials';
 import type { SettingsInput } from './settings';
@@ -85,6 +85,25 @@ export function asLoginItemInput(args: readonly unknown[]): { enabled: boolean }
   const [payload] = args;
   if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, ['enabled'])) return null;
   return typeof payload.enabled === 'boolean' ? { enabled: payload.enabled } : null;
+}
+
+const UPDATE_ACTIONS = ['check', 'download', 'install', 'open-release', 'skip'] as const;
+
+/**
+ * update:action (spec atualizacao-automatica §10, FR-PKG-34) — `{ action }` with one of the five actions, or
+ * `{ action: 'set-auto-check', enabled: boolean }`, and nothing else. Whether the action fits the state and the
+ * system is the UpdateController's call.
+ */
+export function asUpdateActionInput(args: readonly unknown[]): UpdateActionInput | null {
+  const [payload] = args;
+  if (args.length !== 1 || !isPlainRecord(payload)) return null;
+  if (payload.action === 'set-auto-check') {
+    return hasExactKeys(payload, ['action', 'enabled']) && typeof payload.enabled === 'boolean'
+      ? { action: 'set-auto-check', enabled: payload.enabled }
+      : null;
+  }
+  const action = UPDATE_ACTIONS.find((a) => a === payload.action);
+  return action && hasExactKeys(payload, ['action']) ? { action } : null;
 }
 
 // ---- Sender -----------------------------------------------------------------------------------------

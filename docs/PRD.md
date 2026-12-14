@@ -232,7 +232,7 @@ roadmap abaixo.
 | 1 | Ditado básico (este documento) | Chave Groq gratuita | Implementada (T1–T8); em verificação (PEND-001, PEND-002) |
 | 2 | Limpeza por IA, dicionário, histórico local, tela de configurações | Chave Anthropic; `database/` local | Planejada; o histórico local e a tela de configurações foram adiantados pela M2 — no código desde 18/out/2026, em verificação ([Adiantado pela M2](#adiantado-pela-m2-18out2026)) |
 | 3 | Contexto do app (UI Automation), Ask Anything, tradução, aprendizado por edição | Fase 2 | Planejada |
-| 4 | Backend próprio, contas, cotas, instalador assinado, auto-update | Decisão de produto [PRECISA ESCLARECER: qual decisão de produto abre a Fase 4 — quando e com que critério o app passa a ser distribuído para outras pessoas?] | Planejada |
+| 4 | Backend próprio, contas, cotas, instalador assinado, auto-update (a atualização **a pedido, sem assinatura** foi adiantada pela M2 em 14/dez/2026 — spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md), ADR-15; o instalador assinado continua aqui) | Decisão de produto [PRECISA ESCLARECER: qual decisão de produto abre a Fase 4 — quando e com que critério o app passa a ser distribuído para outras pessoas?] | Planejada |
 
 **Plataformas** (fora da tabela de fases — [ADR-11](DECISIONS.md#adr-11--macos-como-plataforma-suportada-e-distribuição-restrita-antes-da-fase-4)):
 

@@ -185,6 +185,7 @@ explorer "$env:APPDATA\Touch Speaker\logs"
 | `%LOCALAPPDATA%\Touch Speaker\` | Pasta **Local** do histórico, que não acompanha perfil móvel do Windows; vem da variável `LOCALAPPDATA` ([Variáveis](#variáveis)) | o app, ao abrir o histórico pela primeira vez |
 | `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db` (+ `touch-speaker.db-wal`, `touch-speaker.db-shm`) | O banco SQLite do histórico, com o **texto ditado** — sem criptografia além da conta do Windows (RISK-030) ([`DATABASE.md`](DATABASE.md#touch-speakerdb)) | o app, na primeira abertura, com a migration `0001` |
 | `~/Library/Application Support/Touch Speaker/` | **macOS:** a mesma pasta de dados (`app.getPath('appData')` + `Touch Speaker`), com `config.json`, `groq-key.bin`, `logs/` e também o banco do histórico, `touch-speaker.db` (`historyLocation`) — no Mac não há pasta Local separada | o app, na primeira execução |
+| `%LOCALAPPDATA%\Touch Speaker\updates\` | O instalador de uma versão nova baixado pelo próprio app (`.part` durante o download), só no app **instalado** e só depois de "Baixar e instalar"; esvaziada a cada abertura (spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md), [`DATABASE.md`](DATABASE.md#pasta-de-atualização-updates)) | o app instalado, sob demanda |
 | `%LOCALAPPDATA%\Programs\Touch Speaker\` | O app instalado pelo instalador do Windows (por usuário) | o instalador; o desinstalador apaga |
 | `frontend/.env` | Chave da Groq em desenvolvimento ([O arquivo .env](#o-arquivo-env)) | você, a partir do `.env.example` |
 | `frontend/release/` | Saída do `electron-builder`: instalador, `win-unpacked/` (ou `mac-arm64/`), a lista `package-files-*.txt`; fora do git | `npm run dist:win` / `dist:mac` |
@@ -199,6 +200,12 @@ Remove-Item "$env:LOCALAPPDATA\Touch Speaker\touch-speaker.db*"   # com o app fe
 ```
 
 ## Problemas comuns
+
+> **Atualização pelo app não funciona em `npm run dev`/`npm start`** (spec `atualizacao-automatica`, FR-PKG-21): sem
+> empacotar, o app não procura nem baixa nada, Configurações › Geral mostra "Versão X (desenvolvimento)" sem botões e o
+> interruptor fica desabilitado. Para testar a atualização, use o app instalado e dois Releases publicados (roteiro
+> V-UP da spec). O app consulta `https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest`; sem rede ou
+> com o limite de 60 pedidos/h por IP, a procura automática só registra `update_failed` no `main.log`.
 
 | Sintoma | Causa e solução |
 | --- | --- |

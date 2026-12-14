@@ -1,6 +1,6 @@
-# INTEGRATION — Touch Speaker ⇄ Groq
+# INTEGRATION — Touch Speaker ⇄ Groq (e ⇄ GitHub, desde 14/dez/2026)
 
-> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
+> Última atualização: 14/dez/2026 · Mantenedor: Victor Alves
 
 > **Status:** na Fase 1 a única integração é externa: o processo main → Groq Cloud. Não há integração interna entre sistemas (o IPC main ⇄ pílula e o IPC main ⇄ janela principal são contratos internos do app, em [`API.md`](API.md#contratos)). Tudo o que está descrito aqui foi lido no código em 17/out/2026 e, depois da [spec `janela-principal`](spec/features/janela-principal.md) (chave da Groq digitada em Configurações, guardada pelo `safeStorage`), reconferido em 18/out/2026 no código ainda não commitado (**FATO**); o que vem nas fases seguintes aparece como **PLANEJADO** no fim. A janela principal **não** trouxe chamada HTTP nova: mudou só de onde o main tira a chave.
 
@@ -170,7 +170,21 @@ A URL da Groq, o timeout, a nova tentativa e o limite de 25 MB são fixos no có
 | Anthropic (Claude Haiku) — limpeza do texto por IA, atrás da interface `Refiner` (FR-CLEAN-01, ADR-05) | 2 | **PLANEJADO** — `[PRECISA ESCLARECER: a definir na spec da Fase 2]` |
 | Backend próprio — contas, chaves dos provedores fora do app, cota por usuário, streaming de áudio (a legenda ao vivo de 13/dez/2026 é prévia por HTTP, não esse streaming) | 4 | **PLANEJADO** — rascunho em [`API.md`](API.md#api-própria-fase-4--rascunho) |
 
-Nenhuma outra integração existe na Fase 1: sem telemetria, sem atualização automática, sem serviço remoto de erros. A única saída de rede é `https://api.groq.com` ([Security Guide §4](Security-Guide.md#4-rotas-públicas-e-rede)).
+## Segunda integração: Release público do GitHub (atualização pelo app)
+
+Desde 14/dez/2026 (spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md), [ADR-15](DECISIONS.md#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github)), o app **empacotado** tem uma segunda saída de rede: leituras públicas do Release do próprio repositório no GitHub. Contrato HTTP em [`API.md`](API.md#github-externo-leitura-pública--spec-atualizacao-automatica-adr-15).
+
+| | |
+| --- | --- |
+| **Papéis** | O main (`UpdateController` + `update-port.ts`) lê; o GitHub serve o JSON do último Release, o `SHA256SUMS.txt` e o instalador; o workflow de release (`.github/workflows/release.yml`) publica os três, com o `SHA256SUMS.txt` gerado no mesmo job |
+| **Autenticação** | Nenhuma: repositório e Releases públicos (D19 da `distribuicao-windows-macos`); nenhum token no app |
+| **O que sai** | Só os pedidos `GET` com `User-Agent: Touch-Speaker`, sem versão nem dado da máquina. Nada do usuário: nem texto, nem chave, nem configuração. O GitHub vê o IP de quem procura |
+| **Quando** | 10 s depois de abrir e a cada 6 h (≤ 1 pedido a cada 6 h — NFR-13), só com `updates.autoCheck` ligado (padrão); "Procurar agora" a qualquer hora. O `SHA256SUMS.txt` e o instalador (~107 MB) só quando a pessoa pede "Baixar e instalar" (Windows). Sem empacotar (`npm run dev`), nada |
+| **Garantias** | URL inicial exatamente `https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/<nome>`; só tag `vN.N.N` maior que a instalada; instalador executado só se o SHA-256 bater com o `SHA256SUMS.txt` do mesmo Release, conferido no fim do download e de novo logo antes de executar; só HTTPS |
+| **Limites** | 60 pedidos/h por IP sem autenticação (`403`/`429` → `rate_limited`); falha da procura automática só no log; o instalador não é assinado — a conta do GitHub do Victor é a garantia de autoria (RISK-065: verificação em duas etapas ativada em 14/dez/2026; quem mais escreve no repositório, em aberto) |
+| **macOS** | Só a procura e o aviso; o botão abre a página do último Release no navegador (assinatura ad-hoc — D2) |
+
+Fora isso, nenhuma outra integração: sem telemetria, sem serviço remoto de erros. As saídas de rede são `https://api.groq.com` e, só no app empacotado, `https://api.github.com` + `https://github.com` (e o host de download para onde o GitHub redireciona) ([Security Guide §4](Security-Guide.md#4-rotas-públicas-e-rede)).
 
 ---
 

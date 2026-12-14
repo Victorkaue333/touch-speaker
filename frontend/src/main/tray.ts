@@ -6,6 +6,12 @@ import { stringsFor } from './strings';
 
 export type TrayOpenTrigger = 'tray_menu' | 'tray_double_click';
 
+/** The update item of the menu (spec atualizacao-automatica §7): a label, clickable when there is something to do. */
+export interface TrayUpdateItem {
+  label: string;
+  onClick: (() => void) | null;
+}
+
 export interface TrayOptions {
   profile: PlatformProfile;
   configDir: string;
@@ -31,6 +37,7 @@ export class AppTray {
   private hasApiKey: boolean;
   private hook: HookState;
   private retryFailed = false;
+  private updateItem: TrayUpdateItem | null = null;
   // Windows: the tray follows the Windows mode (taskbar); the pill follows the app mode by itself, through
   // prefers-color-scheme in tokens.css. Event-driven, no polling (spec design-system FR-DS-16, NFR-03).
   // macOS: a template image, which the system already paints for the menu bar — nothing to follow.
@@ -64,6 +71,13 @@ export class AppTray {
   setHookState(hook: HookState, retryFailed: boolean): void {
     this.hook = hook;
     this.retryFailed = retryFailed;
+    this.render();
+  }
+
+  /** The update item, or null for none (FR-PKG-23, FR-PKG-25…28). */
+  setUpdateItem(item: TrayUpdateItem | null): void {
+    if (item?.label === this.updateItem?.label && Boolean(item?.onClick) === Boolean(this.updateItem?.onClick)) return;
+    this.updateItem = item;
     this.render();
   }
 
@@ -111,6 +125,7 @@ export class AppTray {
       Menu.buildFromTemplate([
         // "pronto" / "ouvindo" stay in the tooltip only; a problem also heads the menu, above what to do about it.
         ...(statusKey === 'ready' || statusKey === 'recording' ? [] : [{ label: status, enabled: false }]),
+        ...this.updateMenu(),
         { label: this.opts.customMicrophone ? t.trayMicCustom : t.trayMicDefault, enabled: false },
         { type: 'separator' },
         ...extra,
@@ -119,6 +134,13 @@ export class AppTray {
         { label: t.trayQuit, click: this.opts.onQuit },
       ]),
     );
+  }
+
+  private updateMenu(): MenuItemConstructorOptions[] {
+    const item = this.updateItem;
+    if (!item) return [];
+    const click = item.onClick;
+    return [click ? { label: item.label, click: () => click() } : { label: item.label, enabled: false }];
   }
 
   /** Redraws both icons in the variant of the new Windows mode, keeping "recording" if it is on (FR-DS-16). */
