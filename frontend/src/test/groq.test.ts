@@ -182,3 +182,35 @@ describe('GroqTranscriber — options of the live caption previews (TEST-034, FR
     assert.deepEqual(await slow, { kind: 'error', code: 'network_error' });
   });
 });
+
+// TEST-047 — spec dicionario-pessoal FR-VOCAB-22, 23 (criterion 20): `prompt` in the body only when not empty.
+describe('GroqTranscriber prompt (TEST-047)', () => {
+  const ok = () => json(200, { text: 'VS Code.', duration: 1, segments: [{ no_speech_prob: 0.01 }] });
+  const fields = (req: { init: RequestInit | undefined } | undefined) => [...((req?.init?.body as FormData).keys())].sort();
+
+  it('with a prompt: the field goes as given, the other fields as always', async () => {
+    const { t, requests } = transcriber([ok()]);
+    await t.transcribe(audio, 'audio/webm', { ...opts, prompt: 'Groq, VS Code' });
+    assert.equal((requests[0]?.init?.body as FormData).get('prompt'), 'Groq, VS Code');
+    assert.deepEqual(fields(requests[0]), ['file', 'language', 'model', 'prompt', 'response_format', 'temperature']);
+  });
+
+  it('without a prompt, or an empty one: exactly the fields of before', async () => {
+    const { t, requests } = transcriber([ok(), ok()]);
+    await t.transcribe(audio, 'audio/webm', opts);
+    await t.transcribe(audio, 'audio/webm', { ...opts, prompt: '' });
+    for (const req of requests) assert.deepEqual(fields(req), ['file', 'language', 'model', 'response_format', 'temperature']);
+  });
+
+  it('the retry after a 5xx keeps the prompt', async () => {
+    const { t, requests } = transcriber([json(503, {}), ok()]);
+    await t.transcribe(audio, 'audio/webm', { ...opts, prompt: 'Groq' });
+    assert.equal(requests.length, 2);
+    assert.equal((requests[1]?.init?.body as FormData).get('prompt'), 'Groq');
+  });
+
+  it('a 400 comes back with its status, for the session to redo without prompt (FR-VOCAB-24)', async () => {
+    const { t } = transcriber([json(400, { error: { message: 'x' } })]);
+    assert.deepEqual(await t.transcribe(audio, 'audio/webm', { ...opts, prompt: 'Groq' }), { kind: 'error', code: 'provider_error', status: 400 });
+  });
+});

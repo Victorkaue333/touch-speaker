@@ -56,7 +56,7 @@ export class GroqTranscriber implements Transcriber {
   async transcribe(
     audio: ArrayBuffer,
     mimeType: string,
-    { language, speechEndMs, signal, timeoutMs, retry = true, model }: TranscribeOptions,
+    { language, speechEndMs, signal, timeoutMs, retry = true, model, prompt }: TranscribeOptions,
   ): Promise<TranscriptionResult> {
     const apiKey = this.opts.getApiKey();
     if (!apiKey) return { kind: 'error', code: 'no_api_key' };
@@ -69,6 +69,8 @@ export class GroqTranscriber implements Transcriber {
       form.append('language', language);
       form.append('temperature', '0');
       form.append('response_format', 'verbose_json');
+      // Inside the loop: the retry on 5xx sends the same body (spec dicionario-pessoal FR-VOCAB-22, 23).
+      if (prompt) form.append('prompt', prompt);
 
       let response: Response;
       try {

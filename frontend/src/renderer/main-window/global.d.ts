@@ -242,7 +242,7 @@ interface MainWindowStrings {
     invalidField: string;
     settingsWriteFailed: string;
   };
-  dictionarySoon: string;
+  dictionary: DictionaryStrings;
   history: HistoryStrings;
   retention: RetentionStrings;
   home: HomeHistoryStrings;
@@ -395,6 +395,29 @@ interface HistoryStrings {
   retry: string;
 }
 
+interface DictionaryStrings {
+  help: string;
+  heard: string;
+  written: string;
+  add: string;
+  actions: string;
+  countOne: string;
+  count: string;
+  empty: string;
+  loading: string;
+  unavailable: string;
+  limit: string;
+  invalidHeard: string;
+  invalidWritten: string;
+  duplicate: string;
+  failed: string;
+  added: string;
+  deleted: string;
+  remove: string;
+  cancel: string;
+  deleteLabel: string;
+}
+
 interface RetentionStrings {
   label: string;
   never: string;
@@ -544,6 +567,32 @@ interface HistoryApi {
   onChanged(callback: (payload: HistoryChangedPayload) => void): void;
 }
 
+// ---- Personal dictionary (spec dicionario-pessoal §10) ----
+
+interface DictionaryTerm {
+  id: string;
+  heard: string;
+  written: string;
+}
+
+interface DictionaryListResult {
+  status: 'ok' | 'unavailable';
+  terms: DictionaryTerm[];
+  max: number;
+}
+
+type DictionaryAddResult =
+  | { ok: true; term: DictionaryTerm; count: number }
+  | { ok: false; code: 'invalid' | 'duplicate' | 'limit_reached' | 'unavailable' | 'write_failed'; field?: 'heard' | 'written' };
+
+type DictionaryDeleteResult = { ok: true; count: number } | { ok: false; code: 'not_found' | 'unavailable' | 'write_failed' };
+
+interface DictionaryApi {
+  list(): Promise<DictionaryListResult>;
+  add(heard: string, written: string): Promise<DictionaryAddResult>;
+  delete(id: string): Promise<DictionaryDeleteResult>;
+}
+
 interface TouchSpeakerAppApi {
   getStrings(): Promise<MainWindowStrings>;
   getStatus(): Promise<AppStatus>;
@@ -563,6 +612,8 @@ interface TouchSpeakerAppApi {
   micTest: MicTestApi;
   microphone: MicrophoneApi;
   hotkey: HotkeyApi;
+  /** Spec dicionario-pessoal §10. */
+  dictionary: DictionaryApi;
 }
 
 interface Window {

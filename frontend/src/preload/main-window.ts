@@ -24,6 +24,9 @@ const CH = {
   historySetRetention: 'history:set-retention',
   historyStats: 'history:stats',
   historyChanged: 'history:changed',
+  dictionaryList: 'dictionary:list',
+  dictionaryAdd: 'dictionary:add',
+  dictionaryDelete: 'dictionary:delete',
   setTheme: 'theme:set',
   setAppearance: 'appearance:set',
   // spec microfone-e-atalho §10.
@@ -103,5 +106,11 @@ contextBridge.exposeInMainWorld('touchSpeakerApp', {
     onChanged: (callback: (payload: unknown) => void) => {
       ipcRenderer.on(CH.historyChanged, (_event, payload: unknown) => callback(payload));
     },
+  },
+  // Spec dicionario-pessoal §10: validated in main (src/main/dictionary/ipc.ts and service.ts).
+  dictionary: {
+    list: () => ipcRenderer.invoke(CH.dictionaryList),
+    add: (heard: unknown, written: unknown) => ipcRenderer.invoke(CH.dictionaryAdd, { heard, written }),
+    delete: (id: unknown) => ipcRenderer.invoke(CH.dictionaryDelete, { id }),
   },
 });

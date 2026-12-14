@@ -211,6 +211,8 @@ function showSection(name: SectionName, focusTitle = true): void {
     void loadMicrophone();
   } else if (name === 'history') {
     void loadHistory('fresh');
+  } else if (name === 'dictionary') {
+    void loadDictionary();
   }
 }
 
@@ -1284,6 +1286,198 @@ function reloadVisible(): void {
   if (currentSection === 'history') void loadHistory('keep');
   else if (currentSection === 'home') void loadHome();
 }
+
+// ---- Dicionário (spec dicionario-pessoal §7; FR-VOCAB-02…12) ----------------------------------------
+
+const dictionaryHeard = byId<HTMLInputElement>('dictionary-heard');
+const dictionaryWritten = byId<HTMLInputElement>('dictionary-written');
+const dictionaryAdd = byId<HTMLButtonElement>('dictionary-add');
+const dictionaryStatus = byId<HTMLParagraphElement>('dictionary-status');
+let dictionaryTerms: DictionaryTerm[] = [];
+let dictionaryMax = 200;
+let dictionaryAvailable = false;
+let dictionaryLoaded = false;
+let dictionaryBusy = false;
+let dictionaryRequest = 0;
+
+/** "1 termo", "N termos" (FR-VOCAB-03). */
+function termCount(d: DictionaryStrings, n: number): string {
+  return n === 1 ? d.countOne : d.count.replace('{n}', String(n));
+}
+
+/** The list comes from main's memory; "Carregando…" only when the answer takes longer than ~200 ms (§7). */
+async function loadDictionary(): Promise<void> {
+  const s = texts;
+  if (!s) return;
+  const request = ++dictionaryRequest;
+  dictionaryLoaded = false;
+  const slow = window.setTimeout(() => {
+    if (request === dictionaryRequest && !dictionaryLoaded) renderDictionary(s);
+  }, 200);
+  let result: DictionaryListResult;
+  try {
+    result = await bridge.dictionary.list();
+  } catch {
+    result = { status: 'unavailable', terms: [], max: dictionaryMax };
+  }
+  window.clearTimeout(slow);
+  if (request !== dictionaryRequest) return;
+  dictionaryLoaded = true;
+  dictionaryAvailable = result.status === 'ok';
+  dictionaryTerms = result.terms;
+  dictionaryMax = result.max;
+  renderDictionary(s);
+}
+
+function renderDictionary(s: MainWindowStrings): void {
+  const d = s.dictionary;
+  const usable = dictionaryLoaded && dictionaryAvailable;
+  const full = dictionaryTerms.length >= dictionaryMax;
+  dictionaryHeard.disabled = !usable;
+  dictionaryWritten.disabled = !usable;
+  dictionaryAdd.disabled = !usable || full || dictionaryBusy;
+  byId('dictionary-limit').hidden = !usable || !full;
+  byId('dictionary-count').textContent = usable ? termCount(d, dictionaryTerms.length) : '';
+  const state = byId('dictionary-state');
+  const stateText = !dictionaryLoaded ? d.loading : !dictionaryAvailable ? d.unavailable : dictionaryTerms.length === 0 ? d.empty : null;
+  state.hidden = stateText === null;
+  state.textContent = stateText ?? '';
+  byId('dictionary-table').hidden = !usable || dictionaryTerms.length === 0;
+  byId('dictionary-rows').replaceChildren(...(usable ? dictionaryTerms.map((term) => dictionaryRow(s, term)) : []));
+}
+
+function dictionaryRow(s: MainWindowStrings, term: DictionaryTerm): HTMLTableRowElement {
+  const row = element('tr');
+  const actions = element('td', 'dictionary-actions');
+  actions.append(...dictionaryDeleteControls(s, term));
+  row.append(element('td', undefined, term.heard), element('td', undefined, term.written), actions);
+  return row;
+}
+
+/** "Apagar" asks on its row (FR-VOCAB-09, D10), the same way as an entry of Histórico, and shares its Esc (cancelEntryDelete). */
+function dictionaryDeleteControls(s: MainWindowStrings, term: DictionaryTerm): HTMLButtonElement[] {
+  const label = s.dictionary.deleteLabel.replace('{heard}', term.heard);
+  const remove = element('button', 'button button-ghost button-sm');
+  remove.type = 'button';
+  remove.setAttribute('aria-label', label);
+  remove.dataset.termId = term.id;
+  setButtonContent(remove, ICONS.trash, s.dictionary.remove);
+  const cancel = element('button', 'button button-ghost button-sm', s.dictionary.cancel);
+  cancel.type = 'button';
+  const confirm = element('button', 'button button-destructive button-sm');
+  confirm.type = 'button';
+  confirm.setAttribute('aria-label', label);
+  setButtonContent(confirm, ICONS.trash, s.dictionary.remove);
+  const toggle = (open: boolean) => {
+    remove.hidden = open;
+    cancel.hidden = !open;
+    confirm.hidden = !open;
+  };
+  const close = () => {
+    if (cancelEntryDelete === close) cancelEntryDelete = null;
+    toggle(false);
+    remove.focus();
+  };
+  toggle(false);
+  remove.addEventListener('click', () => {
+    cancelEntryDelete?.();
+    toggle(true);
+    cancelEntryDelete = close;
+    cancel.focus();
+  });
+  cancel.addEventListener('click', close);
+  confirm.addEventListener('click', () => {
+    cancelEntryDelete = null;
+    void deleteDictionaryTerm(s, term.id, confirm);
+  });
+  return [remove, cancel, confirm];
+}
+
+/** The message of a field (FR-VOCAB-06, 07), or none; the value typed stays, the focus goes to the field. */
+function setDictionaryError(field: 'heard' | 'written' | null, text = ''): void {
+  for (const [name, input] of [['heard', dictionaryHeard], ['written', dictionaryWritten]] as const) {
+    const error = byId(`dictionary-${name}-error`);
+    const on = name === field;
+    error.hidden = !on;
+    error.textContent = on ? text : '';
+    if (on) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+  if (field) {
+    (field === 'heard' ? dictionaryHeard : dictionaryWritten).focus();
+    announce(text);
+  }
+}
+
+async function addDictionaryTerm(): Promise<void> {
+  const s = texts;
+  if (!s || dictionaryBusy || dictionaryAdd.disabled) return;
+  const d = s.dictionary;
+  setDictionaryError(null);
+  setMessage(dictionaryStatus, '');
+  dictionaryBusy = true;
+  dictionaryAdd.disabled = true;
+  let result: DictionaryAddResult;
+  try {
+    result = await bridge.dictionary.add(dictionaryHeard.value, dictionaryWritten.value);
+  } catch {
+    result = { ok: false, code: 'write_failed' };
+  }
+  dictionaryBusy = false;
+  if (result.ok) {
+    // FR-VOCAB-05: on top, fields cleared, counter, announcement, focus back on "Quando ouvir".
+    dictionaryTerms = [result.term, ...dictionaryTerms];
+    dictionaryHeard.value = '';
+    dictionaryWritten.value = '';
+    renderDictionary(s);
+    announce(d.added);
+    dictionaryHeard.focus();
+    return;
+  }
+  if (result.code === 'invalid') setDictionaryError(result.field ?? 'heard', result.field === 'written' ? d.invalidWritten : d.invalidHeard);
+  else if (result.code === 'duplicate') setDictionaryError('heard', d.duplicate);
+  else if (result.code === 'write_failed') setMessage(dictionaryStatus, d.failed, 'error');
+  else {
+    // limit_reached or unavailable: the list of main says how things are now.
+    void loadDictionary();
+    return;
+  }
+  renderDictionary(s);
+}
+
+async function deleteDictionaryTerm(s: MainWindowStrings, id: string, button: HTMLButtonElement): Promise<void> {
+  button.disabled = true;
+  setMessage(dictionaryStatus, '');
+  const before = dictionaryTerms.map((term) => term.id);
+  let result: DictionaryDeleteResult;
+  try {
+    result = await bridge.dictionary.delete(id);
+  } catch {
+    result = { ok: false, code: 'write_failed' };
+  }
+  if (!result.ok && result.code === 'write_failed') {
+    // FR-VOCAB-12: the table stays as it was.
+    button.disabled = false;
+    setMessage(dictionaryStatus, s.dictionary.failed, 'error');
+    return;
+  }
+  if (!result.ok && result.code === 'unavailable') {
+    void loadDictionary();
+    return;
+  }
+  dictionaryTerms = dictionaryTerms.filter((term) => term.id !== id);
+  renderDictionary(s);
+  if (result.ok) announce(s.dictionary.deleted);
+  // FR-VOCAB-10: the "Apagar" of the row that took its place (or the one above); the field when the list is empty.
+  const next = focusTargetAfterDelete(before, id, dictionaryTerms.map((term) => term.id));
+  const buttons = Array.from(byId('dictionary-rows').querySelectorAll<HTMLButtonElement>('button[data-term-id]'));
+  (buttons.find((b) => b.dataset.termId === next) ?? dictionaryHeard).focus();
+}
+
+byId<HTMLFormElement>('dictionary-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  void addDictionaryTerm();
+});
 
 // ---- Histórico (spec historico §7, §7.1; FR-UI-16) --------------------------------------------------
 

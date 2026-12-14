@@ -1,6 +1,9 @@
 # Dicionário pessoal — spec
 
-> Criado: 14/dez/2026 · Autor: agente de IA (investigação e redação), para revisão do Victor · Status: **proposta** | aprovada | implementada
+> Criado: 14/dez/2026 · Autor: agente de IA (investigação e redação), para revisão do Victor · Status: proposta | **aprovada** | implementada
+> Aprovada pelo Victor em 14/dez/2026 ("termine de subir o que eu lhe pedi, as outras specs que você montou"), com as
+> recomendações de D1–D14 — inclusive mandar os termos no `prompt` da Groq (D6). Implementada no código no mesmo dia
+> (T1, T3–T7); passa a `implementada` depois do spike T2 (PEND-018) e do roteiro V-DIC-1…13 (PEND-017)
 > Origem: pedido do Victor transmitido pela orquestração em 14/dez/2026: "Dicionário" na janela principal, hoje "em
 > breve" — a pessoa ensina o app a escrever nomes e termos do jeito dela, com o par "quando ouvir" → "escrever" (ex.:
 > "vê esse code" → "VS Code", "uísper" → "Whisper"); tela com formulário de dois campos + Adicionar, tabela com os
@@ -12,8 +15,8 @@
 > (`session.ts`, `strings.ts`, `index.html`, `main-window.ts`, `shared/ipc.ts`, `live-caption.ts`); reconferir as
 > âncoras na T1
 > Milestone: M2 — [`M2-app-com-interface`](../../milestones/M2-app-com-interface.md) (D1)
-> Spec de migração companheira: `dicionario-dados-v1` (a escrever na T1, D3) — o desenho da migration `0002` já está
-> nos §9 e §15 desta spec
+> Spec de migração companheira: [`dicionario-dados-v1`](dicionario-dados-v1.md) (modo leve, D3), aprovada e no código
+> em 14/dez/2026
 
 Hoje o Whisper erra nomes próprios e termos técnicos, e a pessoa corrige à mão depois de cada ditado (RISK-012). Esta
 feature abre a seção **Dicionário** da janela principal: a pessoa cadastra pares "quando ouvir" → "escrever" ("vê esse
@@ -53,7 +56,7 @@ máquina, vale no próximo ditado sem reiniciar, e com o dicionário vazio o app
 
 | O que fura | Por que é necessário | Alternativa rejeitada e por quê | Aval |
 | --- | --- | --- | --- |
-| C8 — Fase 2 dentro da M2 | A dor (RISK-012) aparece em todo ditado com nome próprio ou termo técnico; a seção já está na tela como "em breve" | Esperar a Fase 2 inteira (com a limpeza por IA): o dicionário não depende dela | Victor (D1, pendente) |
+| C8 — Fase 2 dentro da M2 | A dor (RISK-012) aparece em todo ditado com nome próprio ou termo técnico; a seção já está na tela como "em breve" | Esperar a Fase 2 inteira (com a limpeza por IA): o dicionário não depende dela | Victor (D1, 14/dez/2026) |
 
 ### 0.1 Diagramas obrigatórios
 
@@ -389,10 +392,10 @@ da janela principal. Canal novo mexe nos três arquivos que mudam juntos: `share
 | `dictionary/ipc.ts` | validadores dos três canais (FR-VOCAB-30), no padrão de `history/ipc.ts` | sim |
 | `dictionary/service.ts` | dono do cache em memória: carrega na abertura, grava/apaga e troca o retrato (termos, `prompt`, `apply`); expõe `current()` e `refusePrompt()` | não |
 
-O banco continua um só e aberto num lugar só: `openSqliteHistory` passa a devolver também o acesso ao dicionário, ou o
-`index.ts` passa a conexão aos dois serviços — escolha de implementação (T3), desde que a regra "só os arquivos do
-banco local tocam o driver" vire `history/store.ts`, `history/migrations.ts` e `dictionary/store.ts` (§16,
-`docs/DATABASE.md`).
+O banco continua um só e aberto num lugar só. **Implementado (T3):** `openSqliteHistory` devolve também o acesso ao
+dicionário (`HistoryStore.dictionary`, um `SqliteDictionaryStore` sobre a mesma conexão, criado só com o banco na
+versão 2 ou mais), e o `index.ts` o entrega ao `DictionaryService`; a regra "só os arquivos do banco local tocam o
+driver" vale para `history/store.ts`, `history/migrations.ts` e `dictionary/store.ts` (§16, `docs/DATABASE.md`).
 
 **Onde o passo entra (D4):** `SessionDeps` ganha `dictionary?: DictionaryPort` — `{ current(): DictionarySnapshot | null; refusePrompt(): void }`,
 com `DictionarySnapshot = { prompt: string | null; promptTerms: number; apply(text): { text, replaced } }`, um retrato
@@ -537,7 +540,7 @@ sequenceDiagram
 `docs/templates/README.md`, isso pede a spec de migração companheira (`dicionario-dados-v1`, modo leve: cria tabela,
 não transforma dado existente — D3, T1). O desenho dela está aqui e no §15.
 
-**Migration proposta (PROPOSTA):**
+**Migration (no código em 14/dez/2026, `database/local/0002_dictionary.sql`):**
 
 ```sql
 -- 0002_dictionary — o dicionário pessoal (spec dicionario-pessoal §9, spec dicionario-dados-v1).
@@ -644,6 +647,7 @@ respostas da tela, com textos em `strings.ts`.
 | Evento | Nível | Campos |
 | --- | --- | --- |
 | `dictionary_ready` (novo) | info | `terms`, `prompt_terms` |
+| `dictionary_unavailable` (novo, na implementação) | warn | `name` — o banco abriu, mas a leitura dos termos falhou na abertura; a seção fica indisponível e o ditado segue sem dicionário (FR-VOCAB-11) |
 | `dictionary_added` (novo) | info | `terms` (total depois) |
 | `dictionary_deleted` (novo) | info | `terms` (total depois) |
 | `dictionary_rejected` (novo) | info | `code` (`invalid`, `duplicate`, `limit_reached`) |
@@ -864,55 +868,57 @@ termos e frases sintéticos, nada de nome real de cliente):
 
 ## 16. Impacto na documentação (mesmo PR da implementação)
 
-- [ ] `docs/CHANGELOG.md` — o quê e o porquê (RISK-012; por que SQLite e não `config.json`; o `prompt` como dado que
+- [x] `docs/CHANGELOG.md` — o quê e o porquê (RISK-012; por que SQLite e não `config.json`; o `prompt` como dado que
       sai da máquina)
-- [ ] `docs/spec/features/dicionario-dados-v1.md` — spec de migração companheira, modo leve (D3, T1)
-- [ ] `docs/PRD.md` — FR-VOCAB-01 decomposto, fase e status (D1)
-- [ ] SDD — §4.3 (FR-VOCAB-02…, ver abaixo), §4 FR-UI-17 revista, §9 (`dictionary_terms`), §10 (canais), §20 (TEST),
+- [x] `docs/spec/features/dicionario-dados-v1.md` — spec de migração companheira, modo leve (D3, T1)
+- [x] `docs/PRD.md` — FR-VOCAB-01 decomposto, fase e status (D1)
+- [x] SDD — §4.3 (FR-VOCAB-02…, ver abaixo), §4 FR-UI-17 revista, §9 (`dictionary_terms`), §10 (canais), §20 (TEST),
       §23 (eventos), §26 (RISK novos, RISK-012 e RISK-030 atualizados), §29 (fase), Apêndices B (PEND) e C (AC), §0.3
       (versão) — **feito por quem registrar os IDs, não nesta spec**
-- [ ] `docs/DECISIONS.md` — ADR-09: nota de consequência "o mesmo banco guarda o dicionário; uma migration nova deixa
+- [x] `docs/DECISIONS.md` — ADR-09: nota de consequência "o mesmo banco guarda o dicionário; uma migration nova deixa
       o app anterior sem histórico (`schema_too_new`)". Sem ADR nova
-- [ ] `docs/DATABASE.md` — `dictionary_terms` de PLANEJADO para FATO com o desenho do §9 (substitui o `term`/`source`/
+- [x] `docs/DATABASE.md` — `dictionary_terms` de PLANEJADO para FATO com o desenho do §9 (substitui o `term`/`source`/
       `use_count`), diagrama, `schema_migrations` em 2, regra dos três arquivos que tocam o driver, e o aviso de que
       apagar `touch-speaker.db*` à mão apaga também o dicionário
-- [ ] `docs/API.md` — `dictionary:list`, `dictionary:add`, `dictionary:delete`; `prompt` de "não enviado" para
+- [x] `docs/API.md` — `dictionary:list`, `dictionary:add`, `dictionary:delete`; `prompt` de "não enviado" para
       enviado com termos; eventos de log
-- [ ] `docs/INTEGRATION.md` — `prompt` enviado (o que sai da máquina, quando, teto de 400 caracteres, `400` tratado)
-- [ ] `docs/ARCHITECTURE.md` — o passo do dicionário no fluxo e o módulo `dictionary/`
-- [ ] `docs/DESIGN.md` — a seção Dicionário (§7)
-- [ ] `docs/Security-Guide.md` — o `prompt` como dado de usuário enviado à Groq
-- [ ] `docs/spec/features/janela-principal.md` — FR-UI-17 revista (§5.1)
-- [ ] `docs/templates/README.md` — índice de specs
-- [ ] `README.md` — uma linha sobre o Dicionário
-- [ ] `CLAUDE.md` — estado atual (só ao implementar)
-- [ ] `docs/ENVIRONMENT.md` — eventos de log novos na lista
+- [x] `docs/INTEGRATION.md` — `prompt` enviado (o que sai da máquina, quando, teto de 400 caracteres, `400` tratado)
+- [x] `docs/ARCHITECTURE.md` — o passo do dicionário no fluxo e o módulo `dictionary/`
+- [x] `docs/DESIGN.md` — a seção Dicionário (§7)
+- [x] `docs/Security-Guide.md` — o `prompt` como dado de usuário enviado à Groq
+- [x] `docs/spec/features/janela-principal.md` — FR-UI-17 revista (§5.1)
+- [x] `docs/templates/README.md` — índice de specs
+- [x] `README.md` — uma linha sobre o Dicionário
+- [x] `CLAUDE.md` — estado atual (só ao implementar)
+- [x] `docs/ENVIRONMENT.md` — eventos de log novos na lista
 
 ---
 
-## 17. Decisões em aberto
+## 17. Decisões
 
-Recomendação marcada em cada uma; nenhuma decidida ainda.
+Todas decididas pelo Victor em 14/dez/2026 com a recomendação marcada ("termine de subir o que eu lhe pedi, as outras
+specs que você montou").
 
-| # | Questão | Default proposto (recomendação) | Decide |
+| # | Questão | Decisão (a recomendação aceita) | Decidiu |
 | --- | --- | --- | --- |
-| D1 | Fase e milestone (C8) | **Fase 2 (FR-VOCAB-01) adiantada na M2**, como o histórico e a pontuação por voz | Victor |
-| D2 | Onde guardar os pares: SQLite (`0002`), `config.json` ou arquivo SQLite próprio | **Tabela `dictionary_terms` no `touch-speaker.db`, migration `0002`**, com o desenho do §9 no lugar do planejado; aceitar o RISK-070 (versão anterior do app sem histórico depois da migração) | Victor |
-| D3 | Spec de migração companheira | **Escrever `dicionario-dados-v1` em modo leve** (cria tabela, não transforma dado) na T1, antes do código, como a `historico-dados-v1` | Victor |
-| D4 | Onde aplicar | **Depois da transcrição e dos comandos de pontuação, antes do `Refiner`**, como passo próprio da sessão (dependência opcional, `try` próprio), fora do `textCommands` e do `Refiner` | Victor |
-| D5 | Regras de casamento e troca | **Sem caixa e sem acento, palavra inteira Unicode, mais palavras e depois mais caracteres primeiro, uma passada, separadores espaço/hífen/vírgula dentro da frase, troca pelo "escrever" literal** (sem ajustar maiúscula de início de frase); o "quando ouvir" só com letras, números, espaços e hífens (sinais como `++` e `.` vão no "escrever") | Victor |
-| D6 | Mandar os termos no `prompt` da Groq e como cortar | **Sim:** só as formas "escrever", distintas, escolhidas da mais nova para a mais antiga dentro de um orçamento de 400 caracteres (HIPÓTESE: a T2 mede com nomes raros e ajusta) e escritas com a mais nova no fim — a ponta que o Whisper mantém; nada com o dicionário vazio; `400` → refaz sem `prompt` e, se a refeita der certo, desliga até reiniciar | Victor |
-| D7 | `prompt` e trocas nas prévias da legenda ao vivo | **Não na v1**: não muda a spec `legenda-ao-vivo` nem arrisca o `refused` das prévias por causa do `prompt`; rever depois do V-DIC-9 | Victor |
-| D8 | Avisar que os termos vão à Groq | **Sim, na linha de ajuda da seção** ("Os termos também vão para a Groq, junto com o áudio, para ajudar o reconhecimento.") | Victor |
-| D9 | Limites | **200 termos e 60 caracteres por campo**; "quando ouvir" com ao menos uma letra ou número | Victor |
-| D10 | Apagar: confirmação ou desfazer | **Confirmação em dois passos na própria linha**, o padrão do Histórico (`main-window.ts:692-733`) | Victor |
-| D11 | Interruptor | **Sem interruptor**: o dicionário vazio é o comportamento de hoje, e apagar os pares desliga | Victor |
-| D12 | Nomes dos canais | **`dictionary:list`, `dictionary:add`, `dictionary:delete`** — espelho de `history:list`/`history:delete`; `dictionary:remove` (do pedido, como `groq-key:remove`) é a alternativa | Victor |
-| D13 | Quando um par passa a valer | **No próximo ditado, sem reiniciar** (cache em memória no main), diferente das preferências de Ditado | Victor |
-| D14 | Texto guardado no histórico | **O texto já corrigido**, o mesmo que foi colado, como na pontuação por voz | Victor |
+| D1 | Fase e milestone (C8) | **Fase 2 (FR-VOCAB-01) adiantada na M2**, como o histórico e a pontuação por voz | Victor, 14/dez/2026 |
+| D2 | Onde guardar os pares: SQLite (`0002`), `config.json` ou arquivo SQLite próprio | **Tabela `dictionary_terms` no `touch-speaker.db`, migration `0002`**, com o desenho do §9 no lugar do planejado; aceitar o RISK-070 (versão anterior do app sem histórico depois da migração) | Victor, 14/dez/2026 |
+| D3 | Spec de migração companheira | **Escrever `dicionario-dados-v1` em modo leve** (cria tabela, não transforma dado) na T1, antes do código, como a `historico-dados-v1` | Victor, 14/dez/2026 |
+| D4 | Onde aplicar | **Depois da transcrição e dos comandos de pontuação, antes do `Refiner`**, como passo próprio da sessão (dependência opcional, `try` próprio), fora do `textCommands` e do `Refiner` | Victor, 14/dez/2026 |
+| D5 | Regras de casamento e troca | **Sem caixa e sem acento, palavra inteira Unicode, mais palavras e depois mais caracteres primeiro, uma passada, separadores espaço/hífen/vírgula dentro da frase, troca pelo "escrever" literal** (sem ajustar maiúscula de início de frase); o "quando ouvir" só com letras, números, espaços e hífens (sinais como `++` e `.` vão no "escrever") | Victor, 14/dez/2026 |
+| D6 | Mandar os termos no `prompt` da Groq e como cortar | **Sim:** só as formas "escrever", distintas, escolhidas da mais nova para a mais antiga dentro de um orçamento de 400 caracteres (HIPÓTESE: a T2 mede com nomes raros e ajusta) e escritas com a mais nova no fim — a ponta que o Whisper mantém; nada com o dicionário vazio; `400` → refaz sem `prompt` e, se a refeita der certo, desliga até reiniciar | Victor, 14/dez/2026 |
+| D7 | `prompt` e trocas nas prévias da legenda ao vivo | **Não na v1**: não muda a spec `legenda-ao-vivo` nem arrisca o `refused` das prévias por causa do `prompt`; rever depois do V-DIC-9 | Victor, 14/dez/2026 |
+| D8 | Avisar que os termos vão à Groq | **Sim, na linha de ajuda da seção** ("Os termos também vão para a Groq, junto com o áudio, para ajudar o reconhecimento.") | Victor, 14/dez/2026 |
+| D9 | Limites | **200 termos e 60 caracteres por campo**; "quando ouvir" com ao menos uma letra ou número | Victor, 14/dez/2026 |
+| D10 | Apagar: confirmação ou desfazer | **Confirmação em dois passos na própria linha**, o padrão do Histórico (`main-window.ts:692-733`) | Victor, 14/dez/2026 |
+| D11 | Interruptor | **Sem interruptor**: o dicionário vazio é o comportamento de hoje, e apagar os pares desliga | Victor, 14/dez/2026 |
+| D12 | Nomes dos canais | **`dictionary:list`, `dictionary:add`, `dictionary:delete`** — espelho de `history:list`/`history:delete`; `dictionary:remove` (do pedido, como `groq-key:remove`) é a alternativa | Victor, 14/dez/2026 |
+| D13 | Quando um par passa a valer | **No próximo ditado, sem reiniciar** (cache em memória no main), diferente das preferências de Ditado | Victor, 14/dez/2026 |
+| D14 | Texto guardado no histórico | **O texto já corrigido**, o mesmo que foi colado, como na pontuação por voz | Victor, 14/dez/2026 |
 
 Nenhum marcador de esclarecimento aberto: o que depende da Groq (corte do `prompt`, eco) está como HIPÓTESE com spike
-(T2) e proteção no código (FR-VOCAB-24, FR-VOCAB-25).
+(T2, PEND-018) e proteção no código (FR-VOCAB-24, FR-VOCAB-25). O orçamento de 400 caracteres segue HIPÓTESE até a T2
+(`PROMPT_BUDGET`, `frontend/src/main/dictionary/prompt.ts`).
 
 ---
 
@@ -931,22 +937,23 @@ sessão; a seção na janela; docs do §16; roteiro V-DIC anotado aqui.
 
 Subtarefas:
 
-1. [ ] T1 — Spec de migração `dicionario-dados-v1` (modo leve) e o formato em `docs/DATABASE.md` antes do código (D3).
+1. [x] T1 — Spec de migração `dicionario-dados-v1` (modo leve) e o formato em `docs/DATABASE.md` antes do código (D3).
    (FR-VOCAB-28, 29)
-2. [ ] T2 — **Spike do `prompt`** (meio dia, com a chave do Victor): nomes raros somando o orçamento aceitos ou `400`, e o número do orçamento; eco em
+2. [ ] T2 — **Spike do `prompt`** (meio dia, com a chave do Victor; **pendente — PEND-018**: não dá para fazer sem a chave; o código já se protege com o orçamento, o `400` refeito e o eco): nomes raros somando o orçamento aceitos ou `400`, e o número do orçamento; eco em
    silêncio e em palavra curta; efeito no estilo. Resultado anotado no §1.5 e nos riscos 2, 3 e 8. (FR-VOCAB-22, 24, 25)
-3. [ ] T3 — `database/local/0002_dictionary.sql`, `dictionary/store.ts` na conexão do histórico, `dictionary/service.ts`
+3. [x] T3 — `database/local/0002_dictionary.sql`, `dictionary/store.ts` na conexão do histórico, `dictionary/service.ts`
    com o cache e `dictionary_ready`; `TEST-045`. (FR-VOCAB-05…08, 10, 11, 12, 13, 28, 29)
-4. [ ] T4 — `dictionary/match.ts` e `dictionary/prompt.ts` puros; `TEST-041`, `2`, `3`. (FR-VOCAB-15…18, 22, 25)
-5. [ ] T5 — `TranscribeOptions.prompt`, `groq.ts` (campo só quando não vazio), `DictionaryPort` em `SessionDeps`, ordem,
+4. [x] T4 — `dictionary/match.ts` e `dictionary/prompt.ts` puros; `TEST-041`, `2`, `3`. (FR-VOCAB-15…18, 22, 25)
+5. [x] T5 — `TranscribeOptions.prompt`, `groq.ts` (campo só quando não vazio), `DictionaryPort` em `SessionDeps`, ordem,
    `try`, `400` refeito, eco, contagens, histórico; ligação no `index.ts`; prévias sem `prompt`; `TEST-046`, `7`.
    (FR-VOCAB-13, 14, 19, 20, 21, 23, 24, 26, 27)
-6. [ ] T6 — Canais `dictionary:*` em `shared/ipc.ts`, preload e `global.d.ts`; `dictionary/ipc.ts` e registro no main;
+6. [x] T6 — Canais `dictionary:*` em `shared/ipc.ts`, preload e `global.d.ts`; `dictionary/ipc.ts` e registro no main;
    seção no `index.html`/`main-window.ts`/`main-window.css` com os tokens; textos no `strings.ts` (sai o
    `dictionarySoon` e o "em breve"); `TEST-044`. (FR-VOCAB-02…12, 30)
-7. [ ] T7 — Documentação afetada (§16).
+7. [x] T7 — Documentação afetada (§16).
 8. [ ] T8 — Testes (`npm run typecheck`, `npm test`), roteiro V-DIC-1…13 anotado nesta spec, medida dos 5 ms no PC do
-   Victor, self-review.
+   Victor, self-review. **Parcial:** `npm run typecheck` limpo e `npm test` 859/859 (56 testes novos, TEST-041…047) e self-review feitos em 14/dez/2026; roteiro
+   V-DIC-1…13 e a medida dos 5 ms pendentes (PEND-017).
 
 ---
 
@@ -959,11 +966,11 @@ mesma ordem (o requisito N provisório é o FR-VOCAB-(N+1)).
 | ID definitivo | O que é |
 | --- | --- |
 | FR-VOCAB-02…30 | requisitos do §5 (SDD §4.3) |
-| — | FR-UI-17 revista e FR-VOCAB-01 com status atualizado — só com a aprovação (§5.1) |
+| — | FR-UI-17 revista e FR-VOCAB-01 com status atualizado — feito com a aprovação (14/dez/2026) |
 | TEST-041…047 | testes previstos do §14 (SDD §20.1) |
 | RISK-070…077 | riscos do §13 (SDD §26.1) |
 | PEND-017 | roteiro V-DIC-1…13 e a medida dos 5 ms (T8) |
 | PEND-018 | spike do `prompt` na Groq (T2): corte ou `400` acima de 224 tokens, eco, estilo |
-| — | AC no Apêndice C: os critérios do §14 desta spec valem como estão aqui, até a aprovação |
-| — | eventos `dictionary_*` e campos `dictionary`, `prompt_terms` (SDD §23) — na implementação |
-| — | RISK-012 (mitigado), RISK-030 (alcance maior) (SDD §26) — só com a aprovação |
+| — | AC no Apêndice C: os critérios do §14 desta spec valem como estão aqui |
+| — | eventos `dictionary_*` e campos `dictionary`, `prompt_terms` (SDD §23) — registrados na implementação (14/dez/2026), mais `dictionary_unavailable` (leitura dos termos falhou na abertura) |
+| — | RISK-012 (mitigado), RISK-030 (alcance maior) (SDD §26) — atualizados com a aprovação |

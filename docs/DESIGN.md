@@ -503,7 +503,7 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
   - **Estados da barra lateral** (12/dez/2026): **aberta** (256 px, como descrito aqui) ou **recolhida**, um trilho
     só de ícones (`.app.sidebar-collapsed`). No trilho, o botão da barra lateral (agora "menu") fica no topo e o
     de tema embaixo dele; o logo e o nome somem; os itens mostram só o ícone, centrado, com o nome em `aria-label`
-    e na dica (`title`) — "Dicionário (em breve)" —, e o selo "em breve" some; o item atual continua preenchido e
+    e na dica (`title`) — o nome do item, mais " (em breve)" quando o item tem o selo; desde 14/dez/2026 nenhum tem —, e o selo "em breve" some; o item atual continua preenchido e
     com o ícone no acento; Configurações continua embaixo, depois da divisória. Quem esconde rótulos e logo é a
     largura da própria barra (`@container (max-width: 160px)`, `main-window.css:252-278`), então nada quebra de
     linha enquanto ela desliza. A largura muda com transição de `--ts-duration-exit` e sem animação com "reduzir
@@ -513,8 +513,8 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     janela abre com menos de 860 px de largura (o breakpoint do §8); redimensionar depois não muda o estado.
   - **Itens:** Início, Histórico e Dicionário; embaixo, depois de uma divisória, Configurações
     (`main-window.css:94-162`). Cada item tem à esquerda um **ícone Lucide** de 16 px em `currentColor` (§11),
-    com o rótulo ao lado. O Dicionário leva o selo "em breve": contorno de 1 px `--ts-border`, raio
-    `--ts-radius-sm`, 12 px em `--ts-text-muted`. Se não couber, o selo desce para a linha de baixo (escala de
+    com o rótulo ao lado. Até 14/dez/2026 o Dicionário levava o selo "em breve" (`.nav-soon`): contorno de 1 px `--ts-border`, raio
+    `--ts-radius-sm`, 12 px em `--ts-text-muted`; o estilo e a string `navSoon` ficaram para um item futuro, sem uso hoje. Se não couber, o selo desce para a linha de baixo (escala de
     texto grande).
   - **Estados do item** (revistos em 10/dez/2026, revisão de UX aprovada pelo Victor: hover e item atual tinham
     o mesmo fundo): em repouso, texto `--ts-text-muted` sem fundo. Ao passar o mouse, um fundo **mais sutil** —
@@ -753,7 +753,10 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 | Histórico | confirmar "Apagar tudo" · falhas de gravação | Faixa de confirmação em dois passos; faixa de aviso com o número de ditados não guardados |
 | Histórico | carregando · falha ao carregar | "Carregando o histórico…" enquanto não há lista; "Não foi possível carregar o histórico" com "Tentar de novo" (10/dez/2026) |
 | Histórico | confirmar "Apagar" de uma entrada | "Cancelar" (com o foco) e "Apagar" destrutivo no lugar do botão; `Esc` desfaz (10/dez/2026) |
-| Dicionário | em breve | Item com a marca "em breve"; seção com o título e "O dicionário pessoal chega numa próxima versão.", sem ação (FR-UI-17) |
+| Dicionário (spec `dicionario-pessoal`, 14/dez/2026) | lista | Ajuda no topo ("Ensine o app a escrever nomes e termos do seu jeito… Os termos também vão para a Groq, junto com o áudio…", D8); formulário com "Quando ouvir" e "Escrever" lado a lado (empilhados abaixo de 600 px), 60 caracteres cada, e "Adicionar" (botão primário; Enter num campo também adiciona); contador "N termos"; tabela de duas colunas com cabeçalho e "Apagar" (ícone `trash` + texto) por linha, o mais novo em cima (FR-VOCAB-02…05) |
+| Dicionário | carregando · vazio · indisponível | "Carregando o dicionário…" só depois de 200 ms sem resposta; "Nenhum termo ainda. Ex.: quando ouvir "vê esse code", escrever "VS Code"." com "0 termos"; "Dicionário indisponível — o ditado continua funcionando", com o formulário desabilitado (FR-VOCAB-04, 11) |
+| Dicionário | campo inválido · repetido · limite | Mensagem embaixo do campo apontado, com `aria-invalid` e o foco nele: "Use de 1 a 60 caracteres: só letras, números, espaços e hífens" ("Quando ouvir") ou "Use de 1 a 60 caracteres, sem quebra de linha" ("Escrever"); "Já existe um termo para essa forma"; com 200 termos, formulário desabilitado e "Limite de 200 termos — apague um para adicionar outro" (FR-VOCAB-06…08) |
+| Dicionário | adicionado · confirmar "Apagar" · apagado · falha | Linha nova em cima, campos limpos, foco em "Quando ouvir" e "Termo adicionado" anunciado; "Apagar" vira "Cancelar" (com o foco) + "Apagar" destrutivo, `Esc` desfaz — o mesmo padrão do Histórico; depois de apagar, foco na linha seguinte (ou na anterior, ou no campo) e "Termo apagado"; falha → "Não foi possível concluir — tente de novo" em `role="status"`, a tabela como estava (FR-VOCAB-09, 10, 12) |
 | Configurações · chave | `stored` · `env` · `none` · `unreadable` | Card "Chave da Groq": "Estado: …" com o mesmo texto do Início; campo de senha "Chave da Groq", sem preenchimento automático nem corretor; "Salvar chave"; a ajuda "A chave fica cifrada neste computador e só é usada para falar com a Groq."; "Remover chave" só quando o estado é `stored` |
 | Configurações · chave | salvando · salvo · erro | Campo e botão desabilitados enquanto salva; depois, "Chave salva" ou a mensagem do erro — "Chave em formato inválido — confira se colou a chave inteira", "Este computador não permite guardar a chave com segurança" ou "Não foi possível salvar a chave" —, em `role="status"`. O campo é limpo depois de toda resposta, sucesso ou erro (`src/renderer/main-window/main-window.ts:188-206`) |
 | Configurações · chave | confirmar remoção | "Remover chave" vira "Confirmar remoção" + "Cancelar", na própria tela, sem diálogo nativo; o foco vai para "Cancelar"; `Esc` desfaz a confirmação; depois, "Chave removida" (`src/renderer/main-window/main-window.ts:208-251`) |
@@ -782,7 +785,7 @@ Duas janelas — a pílula, **nunca focável**, e a **janela principal**, aberta
 e o menu da bandeja. Não há onboarding: na primeira execução sem chave salva, a janela principal abre sozinha,
 uma vez, em Configurações. A configuração tem duas portas: Configurações (a chave da Groq, nove campos do
 `config.json` e o início com o Windows) e o próprio `config.json`, aberto pelo menu "Abrir pasta de
-configuração". Desde 18/out/2026 o Histórico tem o conteúdo real (§6.5); o Dicionário aparece como "em breve".
+configuração". Desde 18/out/2026 o Histórico tem o conteúdo real (§6.5); desde 14/dez/2026 o Dicionário também (spec `dicionario-pessoal`, §6.5).
 Quem decide o estado do ditado é o
 `SessionController` (`src/main/session.ts`); a pílula só mostra o que recebe por `pill:state`
 ([`API.md`](API.md#pillstate)), e a janela principal só observa, pelo `app:status`
@@ -862,12 +865,11 @@ conferida no roteiro (VJ18).
 
 ## 9. Navegação e rotas
 
-A navegação existe só na **janela principal**: a barra lateral com Início, Histórico, Dicionário (marcado
-"em breve") e, separado embaixo, Configurações. Escolher um item, com mouse ou teclado, troca a seção **na
+A navegação existe só na **janela principal**: a barra lateral com Início, Histórico, Dicionário e, separado embaixo, Configurações. Escolher um item, com mouse ou teclado, troca a seção **na
 mesma página** — a URL não muda — e marca o item atual com `aria-current="page"`
 (`src/renderer/main-window/main-window.ts:110-118`). A janela abre em Início, ou em Configurações na primeira
 execução. Histórico mostra a lista da spec [`historico`](spec/features/historico.md) (desde 18/out/2026);
-Dicionário mostra "O dicionário pessoal chega numa próxima versão.", sem ação. No Início, "Configurar chave" leva
+Dicionário mostra os termos e o formulário da spec [`dicionario-pessoal`](spec/features/dicionario-pessoal.md) (desde 14/dez/2026; até então, "em breve"). No Início, "Configurar chave" leva
 a Configurações, "Ver todos" leva ao Histórico e o aviso de histórico desligado tem "Abrir Configurações"; no
 Histórico, o estado desligado também. O botão de tema e o da barra lateral, no topo dela, não navegam: um troca o tema, o outro recolhe ou abre a barra. Não há rotas: navegar para outro endereço e abrir janela nova
 são negados em todo `webContents` (`src/main/index.ts:131-134`).
@@ -926,7 +928,7 @@ repositório oficial na tag [`1.52.0`](https://github.com/lucide-icons/lucide/tr
 | Botão de tema, claro (18/out/2026) | `sun` | `icons/sun.svg` (`a3955c8b0425fcc5c9ba12d2bdd77fe53b2cd5dd05e7742a56f342e996fb2ef8`) |
 | Botão de tema, escuro | `moon` (F) | `icons/moon.svg` (`205b959e940d5841f0ce1d09c933153da9d9c94130a54d5cc0c68c2af1d403da`) |
 | "Copiar" (Histórico e Início) | `copy` | `icons/copy.svg` (`ea80e566c7a12628a447cb53179b19aea4f60b9143e2becd0d0f20bf260e5718`) |
-| "Apagar" e "Apagar tudo" | `trash` (F) — na 1.52.0 não existe mais `trash-2` | `icons/trash.svg` (`27299f69ad7c6272be64b1b8e2d48cbd6dcf0ef0d4f92827a1affa945c91700e`) |
+| "Apagar" e "Apagar tudo" e, desde 14/dez/2026, o "Apagar" de cada termo do Dicionário (o mesmo `<template>`, nenhum ícone novo) | `trash` (F) — na 1.52.0 não existe mais `trash-2` | `icons/trash.svg` (`27299f69ad7c6272be64b1b8e2d48cbd6dcf0ef0d4f92827a1affa945c91700e`) |
 | Busca do Histórico | `search` (F) | `icons/search.svg` (`283d371c2e433817bb9c0c8310caa6c77fa4177c0f4f1168d9c83b97af7389dc`) |
 | "Copiado", opção escolhida das listas, o card "Pronto para ditar" pronto e, desde 14/dez/2026, o "Colado" do selo de estado | `check` (F) | `icons/check.svg` (`7f33acc9a77a61659531044525fc008edebe215bf4dcf1c789c8674ad3277db0`) |
 | "Ver todos" | `arrow-right` (F) | `icons/arrow-right.svg` (`288397fdb73bb4f783cf9eabb726ff47357df1d4e3f1201dd748090579f108b9`) |

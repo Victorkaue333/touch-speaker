@@ -44,9 +44,9 @@ afterEach(() => {
 });
 
 describe('migration 0001 (historico-dados-v1)', () => {
-  it('creates dictations with exactly the five columns of §9, the index, and records version 1 (criterion 6)', () => {
+  it('creates dictations with exactly the five columns of §9, the index, and records versions 1 and 2 (criterion 6)', () => {
     const store = open();
-    assert.equal(store.schemaVersion, 1);
+    assert.equal(store.schemaVersion, 2); // 0002_dictionary (spec dicionario-dados-v1)
     store.close();
     const db = new DatabaseSync(dbFile());
     const columns = (db.prepare('PRAGMA table_info(dictations)').all() as { name: string }[]).map((c) => c.name);
@@ -56,7 +56,10 @@ describe('migration 0001 (historico-dados-v1)', () => {
     }[]).map((i) => i.name);
     assert.ok(indexes.includes('idx_dictations_created_at'));
     const applied = db.prepare('SELECT version, applied_at FROM schema_migrations').all().map((r) => ({ ...r }));
-    assert.deepEqual(applied, [{ version: 1, applied_at: nowIso() }]);
+    assert.deepEqual(applied, [
+      { version: 1, applied_at: nowIso() },
+      { version: 2, applied_at: nowIso() },
+    ]);
     assert.equal((db.prepare('PRAGMA journal_mode').get() as { journal_mode: string }).journal_mode, 'wal');
     db.close();
   });
@@ -66,7 +69,7 @@ describe('migration 0001 (historico-dados-v1)', () => {
     first.save(row(1, 'continua aqui'), { kind: 'none' });
     first.close();
     const again = open();
-    assert.equal(again.schemaVersion, 1);
+    assert.equal(again.schemaVersion, 2);
     assert.equal(again.count(), 1);
     again.close();
   });
@@ -74,7 +77,7 @@ describe('migration 0001 (historico-dados-v1)', () => {
   it('a database already past the newest known migration is left untouched: schema_too_new (FR-HIST-28)', () => {
     open().close();
     const db = new DatabaseSync(dbFile());
-    db.exec("INSERT INTO schema_migrations (version, applied_at) VALUES (2, '2026-12-01T00:00:00.000Z')");
+    db.exec("INSERT INTO schema_migrations (version, applied_at) VALUES (3, '2026-12-01T00:00:00.000Z')");
     db.close();
     const before = fs.readFileSync(dbFile());
     assert.throws(() => open(), { name: 'schema_too_new' });
@@ -84,12 +87,12 @@ describe('migration 0001 (historico-dados-v1)', () => {
   it('a failing migration rolls back whole: no half table, no version recorded (FR-HIST-29)', () => {
     const migrations: Migration[] = [
       ...readMigrations(MIGRATIONS_DIR),
-      { version: 2, name: 'broken', sql: 'CREATE TABLE half (a TEXT); SELECT * FROM missing_table;' },
+      { version: 3, name: 'broken', sql: 'CREATE TABLE half (a TEXT); SELECT * FROM missing_table;' },
     ];
     assert.throws(() => open(migrations));
     const db = new DatabaseSync(dbFile());
     const versions = (db.prepare('SELECT version FROM schema_migrations').all() as { version: number }[]).map((r) => r.version);
-    assert.deepEqual(versions, [1]);
+    assert.deepEqual(versions, [1, 2]);
     assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE name = 'half'").get(), undefined);
     db.close();
   });
@@ -97,7 +100,10 @@ describe('migration 0001 (historico-dados-v1)', () => {
   it('readMigrations: numbered files only, in order; none at all is an error', () => {
     assert.deepEqual(
       readMigrations(MIGRATIONS_DIR).map((m) => [m.version, m.name]),
-      [[1, 'init']],
+      [
+        [1, 'init'],
+        [2, 'dictionary'],
+      ],
     );
     const empty = path.join(dir, 'empty');
     fs.mkdirSync(empty);
@@ -107,8 +113,8 @@ describe('migration 0001 (historico-dados-v1)', () => {
 
   it('applyMigrations on an in-memory database', () => {
     const db = new DatabaseSync(':memory:');
-    assert.deepEqual(applyMigrations(db, readMigrations(MIGRATIONS_DIR), nowIso), { version: 1, applied: 1 });
-    assert.deepEqual(applyMigrations(db, readMigrations(MIGRATIONS_DIR), nowIso), { version: 1, applied: 0 });
+    assert.deepEqual(applyMigrations(db, readMigrations(MIGRATIONS_DIR), nowIso), { version: 2, applied: 2 });
+    assert.deepEqual(applyMigrations(db, readMigrations(MIGRATIONS_DIR), nowIso), { version: 2, applied: 0 });
     db.close();
   });
 });

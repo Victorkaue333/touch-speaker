@@ -149,6 +149,9 @@ Canais da [spec `janela-principal`](spec/features/janela-principal.md#10-contrat
 | `history:get-retention` | janela → main (`invoke`) | nenhum → `HistoryRetentionView` | janela; nenhum argumento |
 | `history:set-retention` | janela → main (`invoke`) | `{ retentionDays: number \| null }` → `HistorySetRetentionResult` | janela; só `retentionDays`, inteiro de 0 a 3650 ou `null` (senão `ipc_rejected`) |
 | `history:stats` | janela → main (`invoke`) | nenhum → `HistoryStatsView` | janela; nenhum argumento |
+| `dictionary:list` | janela → main (`invoke`) | nenhum → `DictionaryListResult` | janela; nenhum argumento — [Dicionário](#dicionário-dictionary). Spec `dicionario-pessoal`, 14/dez/2026 |
+| `dictionary:add` | janela → main (`invoke`) | `{ heard: string; written: string }` → `DictionaryAddResult` | janela; exatamente essas duas chaves, strings de até 200 unidades (`asDictionaryAddInput`; senão `ipc_rejected`); as regras de verdade (60 caracteres, 200 termos) ficam no `DictionaryService` |
+| `dictionary:delete` | janela → main (`invoke`) | `{ id: string }` → `DictionaryDeleteResult` | janela; só `id`, UUID v4 (senão `ipc_rejected`) |
 | `history:changed` | main → janela (`send`) | `{ reason: 'saved' \| 'deleted' \| 'cleared' \| 'purged' }` | só o main envia, e só se a janela existir (`src/main/index.ts:197`, `src/main/main-window.ts:73-75`); sem conteúdo |
 
 Os canais `history:*` passam pela mesma checagem de remetente dos outros (`handleWindow`, `src/main/index.ts:292-296`) e só então pelos validadores de `src/main/history/ipc.ts:52-99`; o `theme:set`, pelo `asThemeInput` (`src/main/main-window-ipc.ts:63-68`). A pílula não tem nenhum deles: o preload dela não os expõe e o main recusa o remetente.
@@ -201,9 +204,11 @@ Content-Type: multipart/form-data; boundary=…
 | `language` | `pt` | Vem do `config.json` (`language`), ISO-639-1. Fixar o idioma melhora precisão e latência |
 | `temperature` | `0` | Saída determinística |
 | `response_format` | `verbose_json` | Necessário para ler os `segments` (`no_speech_prob`, `avg_logprob`, `start`, `end`, `text`) |
-| `prompt` | *(não enviado na Fase 1)* | **PLANEJADO (Fase 2):** termos do dicionário pessoal (FR-VOCAB-01) |
+| `prompt` | as formas "escrever" do dicionário pessoal, separadas por `, `, só quando há ao menos um termo — senão o campo **não vai** (corpo idêntico ao de antes) | Desde 14/dez/2026 (spec [`dicionario-pessoal`](spec/features/dicionario-pessoal.md), FR-VOCAB-22…26): distintas, inteiras, até 400 caracteres (orçamento local, HIPÓTESE até o spike T2 — PEND-018), escolhidas das mais novas e escritas com a mais nova no fim (`buildPrompt`, `src/main/dictionary/prompt.ts`). Só na transcrição final; as prévias da legenda ao vivo nunca o mandam |
 
 Timeout de **20 s** por tentativa (`AbortSignal.timeout`, `groq.ts:40`, `:68`).
+
+**`prompt` recusado ou ecoado** (desde 14/dez/2026, `src/main/session.ts`): se a transcrição final enviada **com** `prompt` volta `400` (`bad_request`), o `SessionController` refaz o pedido uma vez, **sem** o `prompt`; se o refeito dá certo, o app para de mandar o `prompt` até reiniciar (`DictionaryPort.refusePrompt`, log `dictionary_prompt_refused`) e o ditado segue (FR-VOCAB-24). Se o texto devolvido é o próprio `prompt` (com dois termos ou mais, comparado pelo `normalizeForSearch`), é tratado como vazio — "Nada ouvido" — e nada é colado (FR-VOCAB-25, `isPromptEcho`).
 
 Desde 13/dez/2026 (ADR-14) o `transcribe` aceita opções além do `language`: `signal` (cancela a requisição; combinado com o timeout por `AbortSignal.any`, `groq.ts:80`), `timeoutMs`, `retry` (padrão `true`; `false` desliga a nova tentativa em `5xx`, `groq.ts:100`) e `model` (troca o do `config.json` só nesta chamada). O ditado final não usa nenhuma delas e continua igual; quem as usa são as [prévias da legenda ao vivo](#prévias-da-legenda-ao-vivo). O resultado de erro passou a levar o `status` HTTP (quando houve resposta) e, só no `429`, `retryAfterMs` (`groq.ts:104-106`).
 
@@ -690,6 +695,18 @@ Fonte: `src/shared/ipc.ts:313-419`, espelhado em `src/renderer/main-window/globa
 
 **Gravação** — a entrada não chega por IPC: o `SessionController` a entrega à porta `HistoryPort` (`save`, que nunca lança) depois do log `dictation_done` (ou `session_exception`, com `status: 'failed'`, se o texto já existia) (`src/main/session.ts:215-249`). Com retenção `0` nada é gravado. Falha ao gravar não muda o ditado: log `history_write_failed` e +1 no `unsavedCount` da tela Histórico (`src/main/history/service.ts:152-172`).
 
+### Dicionário (`dictionary:*`)
+
+Spec [`dicionario-pessoal`](spec/features/dicionario-pessoal.md) (14/dez/2026). Os três canais passam pela checagem de remetente (`handleWindow`) e pelos validadores de `src/main/dictionary/ipc.ts`; quem decide é o `DictionaryService` (`src/main/dictionary/service.ts`). Tipos em `src/shared/ipc.ts` (`DictionaryTerm`, `DictionaryListResult`, `DictionaryAddResult`, `DictionaryDeleteResult`).
+
+**`dictionary:list`** — nenhum argumento. `{ status: 'ok' | 'unavailable', terms: { id, heard, written }[], max: 200 }`, o mais novo primeiro, lido da memória (o banco só é lido na abertura). `unavailable` quando o banco local não abriu: `terms` vazio e a tela mostra o aviso (FR-VOCAB-11).
+
+**`dictionary:add`** — `{ heard, written }`. O main apara as pontas e confere: 1 a 60 caracteres (pontos de código) em cada campo, nenhum caractere de controle nem quebra de linha, e o "quando ouvir" só com letras, números, marcas, espaço e hífen (`checkTerm`). Depois, numa transação: `heard_key` repetido → `duplicate`; 200 termos → `limit_reached`; senão grava. Respostas: `{ ok: true, term, count }` · `{ ok: false, code: 'invalid', field: 'heard' | 'written' }` · `{ ok: false, code: 'duplicate' | 'limit_reached' | 'unavailable' | 'write_failed' }`. Gravou → o instantâneo do dicionário é refeito e vale a partir do próximo ditado (FR-VOCAB-13); log `dictionary_added` (`terms`). Recusou → `dictionary_rejected` (`code`); falhou → `dictionary_write_failed` (`name`). Nenhum log leva o termo.
+
+**`dictionary:delete`** — `{ id }`, UUID v4. `DELETE` + checkpoint do WAL; `{ ok: true, count }` · `{ ok: false, code: 'not_found' | 'unavailable' | 'write_failed' }`; log `dictionary_deleted` (`terms`). A confirmação ("Apagar" → "Cancelar"/"Apagar") é só da tela.
+
+**Uso no ditado** — sem IPC: o `SessionController` lê o instantâneo pela porta `DictionaryPort.current()` uma vez por ditado, antes do primeiro `await`; o `prompt` vai à Groq ([Transcrição](#transcrição-groq)) e a troca local roda depois dos comandos de pontuação e antes do `Refiner` (FR-VOCAB-14…19). O `dictation_done` ganha `dictionary` (trocas feitas) e `prompt_terms` (termos no `prompt`, `0` sem ele).
+
 ### API do preload (`window.touchSpeakerApp`)
 
 O preload da janela (`src/preload/main-window.ts`) expõe só isto, por `contextBridge.exposeInMainWorld('touchSpeakerApp', …)` (`src/preload/main-window.ts:30-60`). O formato que o renderer enxerga está em `src/renderer/main-window/global.d.ts:283-307`:
@@ -707,6 +724,13 @@ interface TouchSpeakerAppApi {
   relaunch(): void;                                               // send app:relaunch
   setTheme(theme: ThemePreference): Promise<ThemeResult>;         // invoke theme:set, com { theme }
   history: HistoryApi;
+  dictionary: DictionaryApi;                                       // desde 14/dez/2026
+}
+
+interface DictionaryApi {
+  list(): Promise<DictionaryListResult>;                                              // invoke dictionary:list
+  add(heard: string, written: string): Promise<DictionaryAddResult>;                  // invoke dictionary:add, com { heard, written }
+  delete(id: string): Promise<DictionaryDeleteResult>;                                // invoke dictionary:delete, com { id }
 }
 
 interface HistoryApi {
@@ -766,6 +790,8 @@ Os códigos que os canais da janela principal devolvem nunca chegam à pílula e
 | `write_failed` | `history:set-retention` (`result`) | o `config.json` não pôde ser lido como objeto JSON ou a gravação falhou; o arquivo não é sobrescrito e a retenção em uso continua | "Não foi possível salvar — o config.json não pôde ser lido ou gravado" |
 | `not_found` | `history:copy`, `history:delete` (`result`) | a entrada não existe mais (apagada ou vencida pela retenção); o clipboard não é tocado | *(nenhuma — a tela recarrega a lista)* |
 | `unavailable` | `history:copy`, `history:delete`, `history:clear` (`result`); `history:list`, `history:stats` (`status`) | o banco não abriu na abertura do app, ou a leitura ou a gravação falhou agora | "Histórico indisponível — o ditado continua funcionando" (na tela Histórico e nos cards do Início) |
+| `invalid` · `duplicate` · `limit_reached` | `dictionary:add` (`code`) | campo fora da regra (com `field`) · "quando ouvir" que já existe sem caixa e sem acento · 200 termos | "Use de 1 a 60 caracteres: só letras, números, espaços e hífens" / "Use de 1 a 60 caracteres, sem quebra de linha" · "Já existe um termo para essa forma" · "Limite de 200 termos — apague um para adicionar outro" |
+| `unavailable` · `write_failed` · `not_found` | `dictionary:add`, `dictionary:delete` (`code`); `dictionary:list` (`status`, só `unavailable`) | banco não abriu · gravar ou apagar falhou · termo já apagado | "Dicionário indisponível — o ditado continua funcionando" · "Não foi possível concluir — tente de novo" · *(nenhuma — a tela recarrega a lista)* |
 | `disabled` | `history:list`, `history:stats` (`status`) | retenção `0` ("Nunca guardar"): nada é guardado e a lista vem vazia | "O histórico está desligado — nada é guardado. Ligue em Configurações" (Histórico) · "O histórico está desligado — os ditados recentes e os números aparecem quando ele estiver ligado em Configurações" (Início) |
 
 ### Códigos da atualização

@@ -3,9 +3,11 @@
 // spike T1): no third-party package. It is required inside openSqliteHistory, not at import time, so a runtime
 // without it makes the history unavailable instead of stopping the app (FR-HIST-16). With migrations.ts, the
 // only file that touches the driver. Never logs and never sees anything but the five columns of §9.
+// The same connection also serves the personal dictionary (spec dicionario-pessoal §8, D2): `dictionary`.
 import * as fs from 'node:fs';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import type { HistoryEntryStatus } from '../../shared/ipc';
+import { type DictionaryStore, SqliteDictionaryStore } from '../dictionary/store';
 import type { PagePosition } from './ipc';
 import { applyMigrations, type Migration } from './migrations';
 import type { RetentionCutoff } from './retention';
@@ -55,6 +57,8 @@ export interface HistoryStore {
   /** Visits the entries created at or after `sinceIso` (all of them when null), newest first. */
   scan(sinceIso: string | null, visit: (row: UsageRow) => void): void;
   close(): void;
+  /** dictionary_terms on this same connection (migration 0002); absent in test fakes = no dictionary. */
+  readonly dictionary?: DictionaryStore | undefined;
 }
 
 interface RawRow {
@@ -86,11 +90,14 @@ class SqliteHistoryStore implements HistoryStore {
   private readonly deleteBefore: StatementSync;
   private readonly countAll: StatementSync;
   private readonly pages = new Map<string, StatementSync>();
+  readonly dictionary: DictionaryStore | undefined;
 
   constructor(
     private readonly db: DatabaseSync,
     readonly schemaVersion: number,
   ) {
+    // dictionary_terms exists from migration 0002 on (dicionario-dados-v1).
+    this.dictionary = schemaVersion >= 2 ? new SqliteDictionaryStore(db) : undefined;
     // ON CONFLICT (id) DO NOTHING, not INSERT OR IGNORE: only the repeated sessionId is ignored; a CHECK or
     // NOT NULL violation still fails, so it counts as a failed write (FR-HIST-17) instead of vanishing.
     this.insert = db.prepare(

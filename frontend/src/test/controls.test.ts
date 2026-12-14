@@ -356,9 +356,12 @@ describe('Configurações in sub-pages, saved on change (aparencia-personalizave
     assert.match(script, /byId\('recent-open-settings'\)\.addEventListener\('click', openRetentionSettings\);/);
   });
 
-  it('no "Salvar" button but "Salvar chave"; preferences and retention save on change', () => {
+  it('no "Salvar" button but "Salvar chave" (and "Adicionar" of Dicionário); preferences and retention save on change', () => {
     const buttons = [...html.matchAll(/<button type="submit"[^>]*>/g)].map((m) => m[0]);
-    assert.deepEqual(buttons, ['<button type="submit" class="button button-primary" id="key-save" data-text="keySave">']);
+    assert.deepEqual(buttons, [
+      '<button type="submit" class="button button-primary" id="dictionary-add" data-text="dictionary.add" disabled>',
+      '<button type="submit" class="button button-primary" id="key-save" data-text="keySave">',
+    ]);
     assert.match(script, /byId<HTMLFormElement>\('prefs-form'\)\.addEventListener\('change', \(\) => void savePreferences\(\)\);/);
     assert.match(script, /byId<HTMLFormElement>\('retention-form'\)\.addEventListener\('change', \(\) => onRetentionChange\(\)\);/);
     assert.match(script, /loginSwitch\.addEventListener\('change', \(\) => void setLoginItem\(loginSwitch\.checked\)\);/);

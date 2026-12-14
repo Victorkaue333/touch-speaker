@@ -14,6 +14,8 @@ import {
   type SessionMode,
 } from '../shared/ipc';
 import type { AppConfig } from './config';
+import { isPromptEcho } from './dictionary/prompt';
+import type { DictionaryPort, DictionarySnapshot } from './dictionary/service';
 import type { ErrorCode } from './errors';
 import type { HistoryPort } from './history/service';
 import type { HotkeyHost, SessionPhase } from './hotkey';
@@ -66,6 +68,12 @@ export interface SessionDeps {
    * no recorder:chunk, one request per dictation (FR-DICT-36).
    */
   liveCaption?: LiveCaptionController;
+  /**
+   * Spec dicionario-pessoal (D4, D13): the personal dictionary, from the in-memory cache of main. Its snapshot is read
+   * once per dictation, before the transcription: the `prompt` to Groq and the replacements after the punctuation
+   * commands, before the Refiner. Absent, or `current()` null (no database) → today: no `prompt`, no replacement.
+   */
+  dictionary?: DictionaryPort;
 }
 
 type State = 'idle' | 'recording' | 'transcribing' | 'inserting';
@@ -273,12 +281,26 @@ export class SessionController implements HotkeyHost {
     // Set once the text exists (after the Refiner): an exception before it records nothing (FR-HIST-02).
     let text = '';
     let recorded = false;
+    // One snapshot for the whole dictation, taken before the first await (FR-VOCAB-13).
+    const dictionary = this.deps.dictionary?.current() ?? null;
     try {
       const uploadStarted = this.now();
-      const result = await this.deps.transcriber.transcribe(payload.audio, payload.mimeType, {
-        language: this.deps.config.language,
-        speechEndMs: payload.speechEndMs,
+      const options = { language: this.deps.config.language, speechEndMs: payload.speechEndMs };
+      let prompt = dictionary?.prompt ? { prompt: dictionary.prompt, terms: dictionary.promptTerms } : null;
+      let result = await this.deps.transcriber.transcribe(payload.audio, payload.mimeType, {
+        ...options,
+        ...(prompt ? { prompt: prompt.prompt } : {}),
       });
+      // FR-VOCAB-24: a 400 to a request with `prompt` is redone once without it; only a redo that works turns the
+      // prompt off (until restart). A redo that fails goes down the error path of today.
+      if (prompt && result.kind === 'error' && result.status === 400) {
+        prompt = null;
+        result = await this.deps.transcriber.transcribe(payload.audio, payload.mimeType, options);
+        if (result.kind !== 'error') {
+          this.deps.dictionary?.refusePrompt();
+          this.deps.log.warn('dictionary_prompt_refused', { session });
+        }
+      }
       const transcribeMs = this.now() - uploadStarted;
 
       if (result.kind === 'error') {
@@ -293,8 +315,15 @@ export class SessionController implements HotkeyHost {
         return;
       }
 
+      // FR-VOCAB-25: the whole prompt back as the text, from a request that carried it, is no speech.
+      if (prompt && isPromptEcho(result.text, prompt)) {
+        this.finishEmpty(session);
+        return;
+      }
+
       const commanded = this.applyTextCommands(session, result.text);
-      const refined = await this.deps.refiner.refine(commanded.text);
+      const corrected = this.applyDictionary(session, dictionary, commanded.text);
+      const refined = await this.deps.refiner.refine(corrected.text);
       if (!refined) {
         this.finishEmpty(session);
         return;
@@ -313,6 +342,8 @@ export class SessionController implements HotkeyHost {
         total_ms: this.now() - this.releasedAt,
         chars: text.length,
         commands: commanded.commands,
+        dictionary: corrected.replaced,
+        prompt_terms: prompt?.terms ?? 0,
         outcome,
       });
       recorded = true;
@@ -343,6 +374,20 @@ export class SessionController implements HotkeyHost {
     } catch (err) {
       this.deps.log.warn('voice_commands_failed', { session, name: err instanceof Error ? err.name : 'unknown' });
       return { text, commands: 0 };
+    }
+  }
+
+  /**
+   * The personal dictionary step (FR-VOCAB-14, 19), after the punctuation commands. Its own try: a throw goes on with
+   * the text that came in, logging only the error name — never the text nor a term (FR-VOCAB-27).
+   */
+  private applyDictionary(session: string, dictionary: DictionarySnapshot | null, text: string): { text: string; replaced: number } {
+    if (!dictionary) return { text, replaced: 0 };
+    try {
+      return dictionary.apply(text);
+    } catch (err) {
+      this.deps.log.warn('dictionary_failed', { session, name: err instanceof Error ? err.name : 'unknown' });
+      return { text, replaced: 0 };
     }
   }
 

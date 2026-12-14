@@ -1084,6 +1084,77 @@ select[aria-invalid='true'] {
   text-align: center;
 }
 
+/* ---- Dicionário (spec dicionario-pessoal §7): the two fields and "Adicionar" side by side, stacked when narrow; the
+   table with the rows of Histórico's entries (subtle border between rows, actions at the right). ---- */
+.dictionary-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: var(--ts-space-2) var(--ts-space-3);
+}
+
+.dictionary-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-1);
+  min-width: 0;
+}
+
+.dictionary-field .field-error,
+.dictionary-limit {
+  margin: 0;
+  font-size: var(--ts-font-size-sm);
+}
+
+.dictionary-limit {
+  grid-column: 1 / -1;
+  color: var(--ts-text-muted);
+}
+
+/* The button lines up with the inputs, under the labels. */
+.dictionary-form > .button {
+  margin-top: calc(var(--ts-font-size-sm) * 1.45 + var(--ts-space-1));
+}
+
+@media (max-width: 600px) {
+  .dictionary-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dictionary-form > .button {
+    margin-top: 0;
+  }
+}
+
+.dictionary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ts-font-size-sm);
+}
+
+.dictionary-table th {
+  padding: var(--ts-space-2) var(--ts-space-3);
+  color: var(--ts-text-muted);
+  font-weight: var(--ts-font-weight-medium);
+  text-align: left;
+}
+
+.dictionary-table td {
+  padding: var(--ts-space-2) var(--ts-space-3);
+  border-top: 1px solid var(--ts-border);
+  overflow-wrap: anywhere;
+}
+
+.dictionary-actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.dictionary-actions .button + .button {
+  margin-left: var(--ts-space-2);
+}
+
 /* ---- Início · "Pronto para ditar" (14/dez/2026): the mic in the accent, the state as the title, the hotkey as a key
    cap on the right, then the "Como ditar" lines. ---- */
 .hero {

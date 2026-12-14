@@ -309,7 +309,7 @@ couber, sem bloquear.
 | # | Requisito | Origem | Prioridade |
 | --- | --- | --- | --- |
 | FR-UI-16 | QUANDO a pessoa abre Histórico O SISTEMA DEVE mostrar a tela Histórico com o conteúdo, os estados, os textos e as ações definidos pela spec `historico` (§7, §7.1 e §10 dela), desenhada por esta spec com os componentes e tokens comuns da janela e falando com o main só pelas funções `history.*` da ponte (§10). A `historico` entra na mesma milestone; se a janela for implementada antes dela, a seção mostra o mesmo aviso "em breve" da FR-UI-17 até a `historico` entrar | Victor; PRD FR-HIST-01; spec `historico` ("a tela é desenhada pela `janela-principal`; aqui, conteúdo e estados"); decisão Q1 de 18/out/2026 — **dependência da spec `historico`** | P1 |
-| FR-UI-17 | ENQUANTO não existe a feature de dicionário O SISTEMA DEVE mostrar o item Dicionário na barra lateral marcado como "em breve" e, ao ser escolhido, uma seção só com o título e o aviso "em breve", sem nenhuma ação | decisão Q1 de 18/out/2026; Victor (aba pedida); FR-VOCAB-01 sem spec | P2 |
+| FR-UI-17 | ~~ENQUANTO não existe a feature de dicionário O SISTEMA DEVE mostrar o item Dicionário na barra lateral marcado como "em breve" e, ao ser escolhido, uma seção só com o título e o aviso "em breve", sem nenhuma ação~~ — **revista em 14/dez/2026** pela spec [`dicionario-pessoal`](dicionario-pessoal.md) (§5.1, aval do Victor): o item perde o "em breve" e a seção é a do dicionário (FR-VOCAB-02…13) | decisão Q1 de 18/out/2026; Victor (aba pedida); revisão: spec `dicionario-pessoal` | P2 |
 
 ### 5.5 Configurações — chave da Groq
 
@@ -514,7 +514,7 @@ demais são propostos e entram com a aprovação final da spec; nenhum vem de ou
 | posições da pílula | `bottom-center` "Embaixo, no centro" · `top-center` "Em cima, no centro" |
 | erros da janela (§10) | `invalid_format` "Chave em formato inválido — confira se colou a chave inteira" · `encryption_unavailable` "Este computador não permite guardar a chave com segurança" · `write_failed` (chave) "Não foi possível salvar a chave" · `invalid_field` "Valor fora do permitido" · `write_failed` (preferências) "Não foi possível salvar as configurações" |
 | `noApiKey` (pílula, substitui o atual) | "Falta a chave da Groq — abra o Touch Speaker pela bandeja" |
-| `navSoon` · `dictionarySoon` | "em breve" · "O dicionário pessoal chega numa próxima versão." |
+| `navSoon` · `dictionarySoon` | "em breve" · "O dicionário pessoal chega numa próxima versão." — o `dictionarySoon` saiu em 14/dez/2026, trocado pelo bloco `dictionary` da spec `dicionario-pessoal`; o `navSoon` ficou sem uso |
 | `historySoon` (só se a janela entrar antes da `historico`) | "O histórico chega em breve." |
 | `micReadOnly` | reaproveita `trayMicDefault` / `trayMicCustom` (`strings.ts:12-13`) |
 | retenção do histórico | rótulo "Guardar histórico por" e os textos de "Nunca guardar", "{n} dias", "Para sempre" e da falha: os que a spec `historico` define em `strings.ts` (o `history:get-retention` já devolve o `retentionLabel` pronto); esta spec não cria outros |
@@ -1248,7 +1248,7 @@ todo ramo termina num estado de tela, num estado da bandeja ou na pílula.
 | 14 | DADO `microphoneDeviceId` diferente de `null` QUANDO o Início é mostrado ENTÃO aparece "definido no config.json" | FR-UI-14 |
 | 15 | DADO a spec `historico` não implementada QUANDO o Início é mostrado ENTÃO não há card de uso; DADO a spec implementada ENTÃO os cards mostram os números que ela expõe | FR-UI-15 |
 | 16 | DADO a spec `historico` implementada QUANDO a pessoa escolhe Histórico ENTÃO aparece a tela com o conteúdo e os estados da `historico`; DADO a `historico` ainda não implementada ENTÃO aparece só o título e o aviso "em breve" | FR-UI-16 |
-| 17 | DADO a janela aberta QUANDO a pessoa escolhe Dicionário ENTÃO aparece só o título e "O dicionário pessoal chega numa próxima versão.", sem botão nem campo | FR-UI-17 |
+| 17 | ~~DADO a janela aberta QUANDO a pessoa escolhe Dicionário ENTÃO aparece só o título e "O dicionário pessoal chega numa próxima versão.", sem botão nem campo~~ — substituído em 14/dez/2026 pelos critérios da spec `dicionario-pessoal` §14 | FR-UI-17 |
 | 18 | DADO o app sem `.env` e sem chave QUANDO a pessoa salva uma chave válida e dita, sem reiniciar ENTÃO o texto é inserido, o campo da chave fica vazio e o log tem `groq_key_saved` | FR-UI-18 |
 | 19 | DADO uma chave salva QUANDO a pessoa tenta salvar " abc def " ENTÃO aparece a mensagem de formato inválido, `groq-key.bin` não muda e o ditado segue com a chave anterior | FR-UI-19 |
 | 20 | DADO o `safeStorage` simulado como indisponível (teste) QUANDO a pessoa salva ENTÃO o resultado é `encryption_unavailable`, nenhum arquivo é gravado e nada da chave aparece em disco | FR-UI-20 |

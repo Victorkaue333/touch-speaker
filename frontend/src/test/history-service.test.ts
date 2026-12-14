@@ -303,7 +303,7 @@ describe('openHistory (FR-HIST-07 at startup, FR-HIST-16)', () => {
     assert.equal(again?.count(), 1);
     again?.close();
     const ready = log.lines.filter((l) => l.event === 'history_ready').at(-1);
-    assert.deepEqual(ready?.fields, { schema_version: 1, entries: 1, purged: 1, open_ms: 0 });
+    assert.deepEqual(ready?.fields, { schema_version: 2, entries: 1, purged: 1, open_ms: 0 });
   });
 
   it('no LOCALAPPDATA, a corrupt file or missing migrations: null and history_unavailable with the name only', () => {

@@ -281,7 +281,8 @@ A arquitetura foi estudada por engenharia reversa do Typeless 2.8.2 ([`referenci
   - nenhuma dependência de terceiro nem binário nativo novo: nada a confiar além do próprio Electron, que já está em versão exata; o RISK-004 (módulos nativos e versão do Electron) não piora;
   - o mesmo SQLite nos testes e no app: o `npm test` roda o banco real (TEST-015), e não há rebuild por ABI;
   - o empacotamento não leva prebuilds nem tira nada do `asar` — só as migrations vão no pacote;
-  - consultas indexadas, transação, exclusão segura e compactação pelo próprio SQLite; trocar de driver mexe em dois arquivos.
+  - consultas indexadas, transação, exclusão segura e compactação pelo próprio SQLite; trocar de driver mexe em dois arquivos (três desde 14/dez/2026, com o `src/main/dictionary/store.ts`).
+  - desde 14/dez/2026 o mesmo arquivo e a mesma conexão guardam o dicionário pessoal (`dictionary_terms`, migration `0002`, spec `dicionario-pessoal` D2–D3), sem ADR nova: mesmo driver, mesma pasta, mesmas regras de migração.
 - Negativas:
   - o `node:sqlite` é "release candidate", não "stable": uma atualização do Electron (que traz outro Node) pode mudar a API — mitigado pela versão exata do Electron e pelos testes do banco no `npm test`, que quebram na atualização (RISK-032);
   - a versão do SQLite é a que o Electron traz: atualizar o SQLite é atualizar o Electron;
@@ -295,6 +296,7 @@ A arquitetura foi estudada por engenharia reversa do Typeless 2.8.2 ([`referenci
 **Implementação** (código da spec `historico`, não commitado, 18/out/2026)
 
 - `database/local/0001_init.sql` — `dictations` (cinco colunas, `CHECK`s) e `idx_dictations_created_at`.
+- `database/local/0002_dictionary.sql` (14/dez/2026) — `dictionary_terms`; `src/main/dictionary/store.ts` (`SqliteDictionaryStore`) usa a conexão do `SqliteHistoryStore`.
 - `src/main/history/store.ts` — `openSqliteHistory` (carrega o driver, cria a pasta, WAL, `secure_delete`, migrations, função `ts_normalize`) e `HistoryStore` (`save` com purga na mesma transação e `ON CONFLICT (id) DO NOTHING`, `list` paginada por `created_at` + `id`, `get`, `remove` e `purge` com `wal_checkpoint(TRUNCATE)`, `clear` com checkpoint + `VACUUM`, `scan`).
 - `src/main/history/migrations.ts` — `readMigrations`, `applyMigrations` (uma transação por migration; `schema_too_new` sem tocar no arquivo).
 - `src/main/history/paths.ts` — `historyLocation` (`LOCALAPPDATA` no Windows, `appData` no macOS).

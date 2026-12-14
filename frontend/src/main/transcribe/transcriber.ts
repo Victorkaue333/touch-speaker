@@ -16,6 +16,12 @@ export interface TranscribeOptions {
   language: string;
   /** When the pill last heard voice, in ms from the start of the audio (0: never; absent: not measured). */
   speechEndMs?: number;
+  /**
+   * Spec dicionario-pessoal FR-VOCAB-22, 23: the spelling hint (the "escrever" forms of the dictionary). Absent or
+   * empty → no `prompt` field, the request of before. Only the final transcription sends it, never the previews.
+   * An adapter without a prompt may ignore it (C5).
+   */
+  prompt?: string;
   // ---- Previews of the live caption (spec legenda-ao-vivo FR-DICT-40). Absent → the final of today. ----
   /** Aborts the request (the key was released, Esc). */
   signal?: AbortSignal;

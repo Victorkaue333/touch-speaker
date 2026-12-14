@@ -13,7 +13,7 @@ Este documento descreve a integração: papéis, fluxos, garantias e riscos. O c
 | Lado | Componente | Papel |
 | --- | --- | --- |
 | **Cliente** (processo main) | `GroqTranscriber` (`src/main/transcribe/groq.ts`) | Monta o `multipart/form-data`, chama a Groq com timeout e uma nova tentativa em `5xx`, traduz o status HTTP num código interno e aplica os filtros anti-lixo (`src/main/transcribe/filters.ts`) |
-| **Contrato** | `Transcriber` (`src/main/transcribe/transcriber.ts`) | Interface com `hasCredentials()` e `transcribe(audio, mimeType, { language })`, que é o que o `SessionController` enxerga. Trocar de provedor (OpenAI, whisper.cpp local) é escrever outra implementação dela |
+| **Contrato** | `Transcriber` (`src/main/transcribe/transcriber.ts`) | Interface com `hasCredentials()` e `transcribe(audio, mimeType, { language, prompt? })`, que é o que o `SessionController` enxerga. Trocar de provedor (OpenAI, whisper.cpp local) é escrever outra implementação dela |
 | **Credencial** (processo main) | `CredentialStore` (`src/main/credentials.ts`) | Guarda a chave da Groq em memória e a entrega ao `GroqTranscriber` por `current()`; carrega, salva (cifrada pelo `safeStorage`) e remove o `groq-key.bin` ([ADR-08](DECISIONS.md#adr-08--chave-da-groq-no-safestorage-do-electron-com-o-env-só-como-reserva-de-desenvolvimento)) |
 | **Provedor** | Groq Cloud, modelo `whisper-large-v3-turbo` | Transcreve o áudio e devolve texto, duração e segmentos com `no_speech_prob` |
 
@@ -24,11 +24,11 @@ Os caminhos de arquivo deste documento são relativos a `frontend/`.
 1. A tecla de ditado é pressionada. Sem chave em uso, a sessão nem começa: a pílula mostra `no_api_key` ("Falta a chave da Groq — abra o Touch Speaker pela bandeja") e nada é gravado (`SessionController.start`, `src/main/session.ts:86-90`).
 2. Quando a fala termina, a pílula manda o áudio inteiro por `recorder:result` e o main valida o payload (`src/main/index.ts:87-94`).
 3. Gravação com menos de 500 ms (`MIN_AUDIO_MS`) é descartada em silêncio, sem chamar a Groq (`session.ts:173-176`, BR-005).
-4. O `GroqTranscriber` lê a chave em uso agora (`getApiKey`), confere de novo se ela existe e o tamanho (até 25 MB) e manda **um** `POST` multipart para `https://api.groq.com/openai/v1/audio/transcriptions`, com `model` e `language` do `config.json` (`groq.ts:49-69`).
+4. O `GroqTranscriber` lê a chave em uso agora (`getApiKey`), confere de novo se ela existe e o tamanho (até 25 MB) e manda **um** `POST` multipart para `https://api.groq.com/openai/v1/audio/transcriptions`, com `model` e `language` do `config.json` (`groq.ts:49-69`). Desde 14/dez/2026, com ao menos um termo no dicionário pessoal, o `POST` leva também o campo `prompt`, com as formas "escrever" dos termos (até 400 caracteres); se a Groq responde `400` a esse pedido, o `SessionController` refaz uma vez sem o `prompt` e, dando certo, para de mandá-lo até reiniciar (FR-VOCAB-22…24, spec [`dicionario-pessoal`](spec/features/dicionario-pessoal.md)).
 5. A Groq responde em `verbose_json`. O app lê `text`, `duration` e `segments[].no_speech_prob` (`groq.ts:74-82`).
 6. Os filtros anti-lixo decidem se aquilo é fala de verdade (`isNoSpeech`, `filters.ts:41-54`, BR-006). Silêncio ou alucinação → descarte sem aviso (`session_empty` no log).
-7. O texto, já com `trim()`, passa pelo `Refiner` — identidade na Fase 1 (`src/main/refine.ts`, ADR-05) — e vai para a inserção por clipboard + Ctrl+V (`src/main/insert/inserter.ts`).
-8. O log registra só metadados: `transcribe_ms`, `audio_ms`, `audio_bytes`, `chars`, `commands` (desde 13/dez/2026, só a contagem de comandos de pontuação), `total_ms` e o resultado da inserção (`dictation_done`, `session.ts:204-213`).
+7. O texto, já com `trim()`, passa pelos comandos de pontuação (se ligados), pelo dicionário pessoal (troca local, desde 14/dez/2026) e pelo `Refiner` — identidade na Fase 1 (`src/main/refine.ts`, ADR-05) — e vai para a inserção por clipboard + Ctrl+V (`src/main/insert/inserter.ts`).
+8. O log registra só metadados: `transcribe_ms`, `audio_ms`, `audio_bytes`, `chars`, `commands` (desde 13/dez/2026, só a contagem de comandos de pontuação), `dictionary` e `prompt_terms` (desde 14/dez/2026, só contagens do dicionário), `total_ms` e o resultado da inserção (`dictation_done`, `session.ts:204-213`).
 
 ## Fluxo: prévias da legenda ao vivo
 
@@ -86,9 +86,9 @@ Montados por `GroqTranscriber.transcribe` (`groq.ts:55-60`). Detalhe de cada cam
 | `language` | `pt` | `config.json`, `language` |
 | `temperature` | `0` | fixo no código |
 | `response_format` | `verbose_json` | fixo no código |
-| `prompt` | não enviado | **PLANEJADO (Fase 2):** termos do dicionário pessoal (FR-VOCAB-01) |
+| `prompt` | as formas "escrever" do dicionário pessoal, separadas por `, `, até 400 caracteres, a mais nova no fim; **só** na transcrição final e só com ao menos um termo — sem termos o campo não vai | dicionário pessoal (`dictionary_terms`, via `buildPrompt`, `src/main/dictionary/prompt.ts`) — desde 14/dez/2026 |
 
-Nada mais sai do app nessa chamada: nem texto de ditados anteriores, nem o nome do app em foco, nem dado do usuário além da voz.
+Nada mais sai do app nessa chamada: nem texto de ditados anteriores, nem o nome do app em foco, nem dado do usuário além da voz e, desde 14/dez/2026, dos termos do dicionário que a pessoa digitou (só as formas "escrever"; as "quando ouvir" nunca saem). A seção Dicionário avisa isso na tela (spec `dicionario-pessoal` D8).
 
 ### Mapa HTTP → código interno
 
@@ -100,6 +100,7 @@ Nada mais sai do app nessa chamada: nem texto de ditados anteriores, nem o nome 
 | `413` | `audio_too_large` | não |
 | `429` | `rate_limited` | não |
 | `5xx` | `provider_error` | uma, após 500 ms |
+| `400` com `prompt` (desde 14/dez/2026) | refeito pelo `SessionController` uma vez **sem** o `prompt`; se o refeito falha, o código dele | uma, sem `prompt` |
 | outro status de erro | `provider_error` | não |
 | timeout (20 s) ou falha de rede | `network_error` | não |
 | `200` com JSON inválido | `provider_error` | não |
@@ -146,14 +147,15 @@ Registrados no SDD ([§26](spec/spec-driven-development.md#26-riscos-e-mitigaç�
 
 - **RISK-001 — Groq muda ou corta o plano gratuito:** o MVP para de transcrever. Mitigação: `Transcriber` atrás de interface; trocar por OpenAI ou whisper.cpp local é um adapter novo (ADR-04). Aberto.
 - **RISK-002 — Whisper "alucina" frases em silêncio** ("Legendas pela comunidade Amara.org"): texto falso inserido no documento. Mitigado pelos filtros anti-lixo (FR-DICT-08, `src/main/transcribe/filters.ts`, 8 testes).
-- **RISK-012 — Whisper erra termos técnicos:** o usuário corrige à mão. Mitigação na Fase 2: `prompt` com o dicionário pessoal (FR-VOCAB-01). Aberto.
+- **RISK-012 — Whisper erra termos técnicos:** o usuário corrige à mão. Mitigado no código desde 14/dez/2026: `prompt` com o dicionário pessoal e troca local depois da transcrição (FR-VOCAB-14…25); o efeito real ainda não foi medido (PEND-017).
+- **RISK-071, RISK-072, RISK-077 — o `prompt` na Groq** (corte ou `400` acima de 224 tokens, eco do `prompt` em áudio curto, mudança de estilo do texto): orçamento local de 400 caracteres, refazer sem `prompt` no `400` e descarte do eco inteiro — tudo sem conferência real ainda (spike T2, PEND-018). Abertos.
 - **RISK-014 — Latência cresce com falas longas** (upload do áudio inteiro ao soltar): NFR-01 só é garantido para falas ≤ 30 s. Aceito; streaming fica para a Fase 4, com o backend.
 - **RISK-021 — A DPAPI protege por usuário do Windows, não por app:** outro processo rodando na mesma conta consegue decifrar o `groq-key.bin`. Aceito; a chave é revogável no console da Groq ([Security Guide §10](Security-Guide.md#10-segredos-e-configuração)).
 - **RISK-022 — O `groq-key.bin` não sobrevive a troca de máquina, de perfil do Windows ou à perda do dado de cifra do Chromium:** o ditado volta a `no_api_key`. Mitigação: estado `unreadable` visível no Início e em Configurações, com "salve de novo".
 
 - **RISK-053…059 — legenda ao vivo** (prefixo WebM recusado pela Groq, orçamento que zera ao reiniciar, prévia que consome a cota do final, legenda que distrai, leitor de tela, pílula maior, colisão no `settings:save`): mitigações na [spec `legenda-ao-vivo` §13](spec/features/legenda-ao-vivo.md#13-riscos). O primeiro passo do roteiro (V-LV-1) confirma se a Groq aceita a prévia.
 
-A voz sai da máquina para a Groq, e a política de dados da Groq se aplica a esse áudio (com a legenda ao vivo, os primeiros 30 s vão mais de uma vez): [Security Guide §13](Security-Guide.md#13-privacidade-lgpd).
+A voz — e, com dicionário, as formas "escrever" dos termos — sai da máquina para a Groq, e a política de dados da Groq se aplica a esse áudio e a esse texto (com a legenda ao vivo, os primeiros 30 s vão mais de uma vez): [Security Guide §13](Security-Guide.md#13-privacidade-lgpd).
 
 ## Variáveis
 

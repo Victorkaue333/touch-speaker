@@ -135,9 +135,16 @@ explorer "$env:APPDATA\Touch Speaker\logs"
 | `transcribe_failed` | warn | a transcrição devolveu erro | `session`, `code`, `transcribe_ms` (`session.ts:199`) |
 | `session_error` | warn | a sessão terminou com erro | `session`, `code` (`session.ts:270`) |
 | `session_exception` | error | exceção inesperada durante o ditado | `session`, `name` (`session.ts:233`) |
-| `dictation_done` | info | texto inserido ou deixado no clipboard | `session`, `mode`, `audio_ms`, `audio_bytes`, `transcribe_ms`, `total_ms`, `chars`, `commands` (comandos de pontuação trocados, desde 13/dez/2026), `outcome` (`session.ts:218-227`) |
+| `dictation_done` | info | texto inserido ou deixado no clipboard | `session`, `mode`, `audio_ms`, `audio_bytes`, `transcribe_ms`, `total_ms`, `chars`, `dictionary` e `prompt_terms` (desde 14/dez/2026: trocas do dicionário e termos no `prompt`), `commands` (comandos de pontuação trocados, desde 13/dez/2026), `outcome` (`session.ts:218-227`) |
 | `history_ready` | info | o banco do histórico abriu, migrou e purgou, na abertura | `schema_version`, `entries`, `purged`, `open_ms` (`openHistory`, `src/main/history/service.ts`) |
 | `history_unavailable` | warn | o histórico não abriu; o app abre e dita igual (FR-HIST-16) | `name`: `no_localappdata`, `unsupported_platform`, `schema_too_new`, `migrations_missing`, `migration_duplicated`, `SQLITE_<código>` para erro do SQLite (`SQLITE_26` = o arquivo não é um banco) ou o código errno (`ENOENT`, `EPERM`…) (`openHistory`, `historyErrorName`) |
+| `dictionary_ready` | info | o dicionário pessoal foi lido do banco, na abertura (desde 14/dez/2026) | `terms`, `prompt_terms` (`DictionaryService`, `src/main/dictionary/service.ts`) |
+| `dictionary_unavailable` | warn | o banco abriu, mas a leitura dos termos falhou na abertura: a seção mostra o aviso e o ditado segue sem dicionário (banco que nem abriu já aparece no `history_unavailable`) | `name` |
+| `dictionary_added` · `dictionary_deleted` | info | "Adicionar" ou "Apagar" na seção Dicionário | `terms` (total depois) — nunca o termo |
+| `dictionary_rejected` | info | "Adicionar" recusado | `code`: `invalid`, `duplicate` ou `limit_reached` |
+| `dictionary_write_failed` | warn | gravar ou apagar um termo falhou | `name` |
+| `dictionary_failed` | warn | a troca do dicionário lançou durante um ditado; o ditado seguiu com o texto sem ela (FR-VOCAB-19) | `session`, `name` (`src/main/session.ts`) |
+| `dictionary_prompt_refused` | warn | a Groq respondeu `400` à transcrição com `prompt` e o pedido refeito sem ele deu certo: o `prompt` fica desligado até reiniciar (FR-VOCAB-24) | `session` |
 | `history_saved` | info | um ditado foi gravado no histórico, depois do `dictation_done` | `session`, `write_ms` (`HistoryService.save`) |
 | `history_purged` | info | a gravação de um ditado também apagou entradas vencidas | `count` (`HistoryService.save`) |
 | `history_purge_failed` | warn | a purga da abertura ou da mudança de retenção falhou; o app segue | `name` |
@@ -172,7 +179,7 @@ explorer "$env:APPDATA\Touch Speaker\logs"
 | `login_item_failed` | error | o item de login não pôde ser gravado ou não ficou como pedido | `name` (`index.ts:427`) |
 | `app_relaunch` | info | "Reiniciar agora", ou "Reabrir o Touch Speaker" no menu do macOS: o app fecha e abre de novo | — (`index.ts:475`, `:497`) |
 
-`session` é só o começo do `sessionId` (8 caracteres); erros entram pelo `name` da exceção ou pelo código errno, nunca pela mensagem. **Nunca entram no log:** texto transcrito (que vai só para o banco do histórico), áudio, conteúdo do clipboard, teclas, título de janela, a chave, o valor de um campo das preferências (o `settings_saved` leva só os nomes), o termo de busca do histórico nem as mensagens do console da janela principal ([Security Guide §12](Security-Guide.md#12-logs-e-observabilidade)). A retenção e o tema entram com o valor escolhido (`history_retention_changed`, `theme_changed`). O evento `second_instance_ignored` deixou de existir em 18/out/2026: virou `second_instance_focus`.
+`session` é só o começo do `sessionId` (8 caracteres); erros entram pelo `name` da exceção ou pelo código errno, nunca pela mensagem. **Nunca entram no log:** texto transcrito (que vai só para o banco do histórico), áudio, conteúdo do clipboard, teclas, título de janela, a chave, o valor de um campo das preferências (o `settings_saved` leva só os nomes), o termo de busca do histórico, os termos do dicionário pessoal nem as mensagens do console da janela principal ([Security Guide §12](Security-Guide.md#12-logs-e-observabilidade)). A retenção e o tema entram com o valor escolhido (`history_retention_changed`, `theme_changed`). O evento `second_instance_ignored` deixou de existir em 18/out/2026: virou `second_instance_focus`.
 
 ## Caminhos e arquivos
 

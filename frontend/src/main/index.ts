@@ -31,6 +31,8 @@ import {
 } from '../shared/ipc';
 import { ConfigWriter, loadConfig, withHotkey, withMicrophone } from './config';
 import { CredentialStore } from './credentials';
+import { asDictionaryAddInput, asDictionaryIdInput } from './dictionary/ipc';
+import { DictionaryService } from './dictionary/service';
 import { asHistoryClearInput, asHistoryIdInput, asHistoryListInput, asRetentionInput } from './history/ipc';
 import { historyLocation } from './history/paths';
 import { HistoryService, openHistory } from './history/service';
@@ -273,19 +275,23 @@ async function main(): Promise<void> {
 
   // The dictation history (spec historico): SQLite in %LOCALAPPDATA%\Touch Speaker (never the Roaming folder),
   // opened before the session. If it does not open, dictation works exactly as before (FR-HIST-16).
+  const historyStore = openHistory({
+    location: historyLocation({ platform: process.platform, env: process.env, appData: app.getPath('appData') }),
+    migrationsDir: path.join(distDir, 'database', 'local'),
+    retentionDays: config.history.retentionDays,
+    log,
+  });
   const history = new HistoryService({
-    store: openHistory({
-      location: historyLocation({ platform: process.platform, env: process.env, appData: app.getPath('appData') }),
-      migrationsDir: path.join(distDir, 'database', 'local'),
-      retentionDays: config.history.retentionDays,
-      log,
-    }),
+    store: historyStore,
     retentionDays: config.history.retentionDays,
     writer: configWriter,
     clipboard: { writeText: (text) => clipboard.writeText(text) },
     notify: (reason) => mainWindow.send(Channel.HistoryChanged, { reason }),
     log,
   });
+  // The personal dictionary (spec dicionario-pessoal): the same database and connection; no database, no dictionary
+  // (FR-VOCAB-11). Its pairs live in memory, so a change counts from the next dictation (D13).
+  const dictionary = new DictionaryService({ store: historyStore?.dictionary ?? null, log });
 
   let tray: AppTray | null = null;
   let hotkey: HotkeyController | null = null;
@@ -375,6 +381,7 @@ async function main(): Promise<void> {
     },
     log,
     history,
+    dictionary,
     pillAppearance: () => appearance.pill(),
     // Spec pontuacao-por-voz: only with voiceCommands on and language pt, read at startup (D9).
     textCommands: voiceCommandsFor(config),
@@ -740,6 +747,20 @@ async function main(): Promise<void> {
   });
 
   handleWindow(Channel.HistoryStats, (args) => (isEmptyPayload(args) ? history.stats() : rejected(Channel.HistoryStats)));
+
+  // ---- Dictionary (spec dicionario-pessoal §10, FR-VOCAB-30): same sender check; shapes in dictionary/ipc.ts ----
+
+  handleWindow(Channel.DictionaryList, (args) => (isEmptyPayload(args) ? dictionary.list() : rejected(Channel.DictionaryList)));
+
+  handleWindow(Channel.DictionaryAdd, (args) => {
+    const input = asDictionaryAddInput(args);
+    return input ? dictionary.add(input.heard, input.written) : rejected(Channel.DictionaryAdd);
+  });
+
+  handleWindow(Channel.DictionaryDelete, (args) => {
+    const id = asDictionaryIdInput(args);
+    return id ? dictionary.remove(id) : rejected(Channel.DictionaryDelete);
+  });
 
   // "Reiniciar agora" (FR-UI-32): the same path as "Sair", then the app opens again.
   ipcMain.on(Channel.AppRelaunch, (event, ...args: unknown[]) => {

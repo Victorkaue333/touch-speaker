@@ -67,7 +67,7 @@
           <li>
             <button type="button" class="nav-item" data-section="dictionary">
               <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /></svg>
-              <span class="nav-label" data-text="navDictionary"></span><span class="nav-soon" data-text="navSoon"></span>
+              <span class="nav-label" data-text="navDictionary"></span>
             </button>
           </li>
         </ul>
@@ -350,11 +350,40 @@
         <template id="icon-option-check"><svg class="option-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg></template>
         <template id="icon-alert"><svg class="glyph-inline" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg></template>
 
-        <!-- Dicionário: "em breve", no action (FR-UI-17) -->
+        <!-- Dicionário (spec dicionario-pessoal §7; FR-VOCAB-02…12): the form on top, the counter and the table below. The
+             terms are drawn by textContent only; "Apagar" asks on its row, like an entry of Histórico (D10). -->
         <section class="section" data-panel="dictionary" aria-labelledby="dictionary-title" hidden>
           <h1 class="section-title" id="dictionary-title" data-text="navDictionary" tabindex="-1"></h1>
           <div class="section-body">
-            <p class="muted" data-text="dictionarySoon"></p>
+            <p class="muted" id="dictionary-help" data-text="dictionary.help"></p>
+            <form class="card dictionary-form" id="dictionary-form" novalidate aria-labelledby="dictionary-title">
+              <div class="dictionary-field">
+                <label for="dictionary-heard" data-text="dictionary.heard"></label>
+                <input id="dictionary-heard" type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="dictionary-heard-error" disabled />
+                <span class="field-error" id="dictionary-heard-error" hidden></span>
+              </div>
+              <div class="dictionary-field">
+                <label for="dictionary-written" data-text="dictionary.written"></label>
+                <input id="dictionary-written" type="text" maxlength="60" autocomplete="off" spellcheck="false" aria-describedby="dictionary-written-error" disabled />
+                <span class="field-error" id="dictionary-written-error" hidden></span>
+              </div>
+              <button type="submit" class="button button-primary" id="dictionary-add" data-text="dictionary.add" disabled></button>
+              <p class="hint dictionary-limit" id="dictionary-limit" data-text="dictionary.limit" hidden></p>
+            </form>
+            <p class="message" id="dictionary-status" role="status" aria-live="polite"></p>
+            <p class="muted" id="dictionary-count"></p>
+            <!-- Loading, empty or unavailable (FR-VOCAB-04, FR-VOCAB-11). -->
+            <p class="state-text" id="dictionary-state" hidden></p>
+            <table class="dictionary-table" id="dictionary-table" hidden>
+              <thead>
+                <tr>
+                  <th scope="col" data-text="dictionary.heard"></th>
+                  <th scope="col" data-text="dictionary.written"></th>
+                  <th scope="col"><span class="sr-only" data-text="dictionary.actions"></span></th>
+                </tr>
+              </thead>
+              <tbody id="dictionary-rows"></tbody>
+            </table>
           </div>
         </section>
 

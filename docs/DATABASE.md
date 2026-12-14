@@ -2,7 +2,7 @@
 
 > Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
 
-> **Status:** o app tem **um banco local**: o histórico de ditados num arquivo SQLite, `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db`, aberto pelo `node:sqlite` embutido no Electron ([ADR-09](DECISIONS.md#adr-09--sqlite-local-pelo-nodesqlite-embutido-para-o-histórico-de-ditados)), com a migration `database/local/0001_init.sql` (specs [`historico`](spec/features/historico.md) e [`historico-dados-v1`](spec/features/historico-dados-v1.md)). Além dele, guarda em disco o `config.json` do usuário, a chave da Groq **cifrada** em `groq-key.bin` (quando a pessoa a salva na janela principal), o log em arquivo e, em desenvolvimento, a chave em `frontend/.env` (**FATO**, conferido no código em 18/out/2026, com as specs [`janela-principal`](spec/features/janela-principal.md), `historico` e `historico-dados-v1` implementadas e ainda não commitadas; o roteiro manual VH1–VH13 e o ensaio com dado real estão pendentes — PEND-009). O dicionário pessoal (`dictionary_terms`) continua **PLANEJADO (Fase 2)**; o banco do servidor (Postgres, migrations em `database/server/`) é **PLANEJADO (Fase 4)**.
+> **Status:** o app tem **um banco local**: o histórico de ditados num arquivo SQLite, `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db`, aberto pelo `node:sqlite` embutido no Electron ([ADR-09](DECISIONS.md#adr-09--sqlite-local-pelo-nodesqlite-embutido-para-o-histórico-de-ditados)), com a migration `database/local/0001_init.sql` (specs [`historico`](spec/features/historico.md) e [`historico-dados-v1`](spec/features/historico-dados-v1.md)). Além dele, guarda em disco o `config.json` do usuário, a chave da Groq **cifrada** em `groq-key.bin` (quando a pessoa a salva na janela principal), o log em arquivo e, em desenvolvimento, a chave em `frontend/.env` (**FATO**, conferido no código em 18/out/2026, com as specs [`janela-principal`](spec/features/janela-principal.md), `historico` e `historico-dados-v1` implementadas e ainda não commitadas; o roteiro manual VH1–VH13 e o ensaio com dado real estão pendentes — PEND-009). Desde 14/dez/2026 o mesmo arquivo guarda o dicionário pessoal (`dictionary_terms`, migration `database/local/0002_dictionary.sql`, specs [`dicionario-pessoal`](spec/features/dicionario-pessoal.md) e [`dicionario-dados-v1`](spec/features/dicionario-dados-v1.md); **FATO** no código, roteiro V-DIC e ensaio pendentes — PEND-017); o banco do servidor (Postgres, migrations em `database/server/`) é **PLANEJADO (Fase 4)**.
 
 Os caminhos de código deste documento são relativos a `frontend/`. `%APPDATA%\Touch Speaker\` é a pasta de dados do app: o main fixa o `userData` do Electron nela (`src/main/index.ts:52`). O banco **não** fica nela: fica na pasta Local, `%LOCALAPPDATA%\Touch Speaker\`, que não acompanha perfil móvel do Windows ([`touch-speaker.db`](#touch-speakerdb)).
 
@@ -15,7 +15,7 @@ Princípio que atravessa todas as fases: **áudio não é persistido** e **texto
 | Configuração, chave e log | JSON (`config.json`), a chave da Groq num arquivo cifrado (`groq-key.bin`) e log em arquivo de texto | `src/main/config.ts`, `src/main/credentials.ts`, `src/main/logger.ts` |
 | Pasta de dados | `%APPDATA%\Touch Speaker\` (`userData` do Electron) | `src/main/index.ts:52` |
 | Histórico (M2, Fase 2) | **SQLite local por usuário**, embutido no app: `node:sqlite` do Node 24.22.0 do Electron 44.9.0, SQLite 3.53.4 (ADR-09). Arquivo `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db` (+ `-wal` e `-shm`), `journal_mode=WAL` e `secure_delete=ON` — **FATO** | `database/local/0001_init.sql`; `src/main/history/` (`store.ts`, `migrations.ts`, `paths.ts`, `service.ts`) |
-| Dicionário (Fase 2) | Tabela `dictionary_terms` no mesmo SQLite — **PLANEJADO** | ainda sem migration |
+| Dicionário (Fase 2, adiantado na M2) | Tabela `dictionary_terms` no mesmo SQLite — **FATO** (14/dez/2026) | `database/local/0002_dictionary.sql`; `src/main/dictionary/` (`store.ts` toca o driver; `service.ts`, `match.ts`, `prompt.ts`, `ipc.ts`) |
 | Fase 4 | Banco do servidor (Postgres) — **PLANEJADO** | `database/server/` (ainda não existe) |
 
 - **Sem servidor de banco, sem porta.** O SQLite é um arquivo aberto pelo próprio processo main; nada a instalar nem subir ([`ENVIRONMENT.md`](ENVIRONMENT.md)). Nenhuma dependência nova no `package.json`: o driver é o módulo `node:sqlite` do Node que vem no Electron.
@@ -32,8 +32,9 @@ Remove-Item "$env:APPDATA\Touch Speaker\config.json"
 # o próximo "npm run dev" (ou "npm start"), de dentro de frontend/, recria o arquivo com os defaults
 
 # Apagar o histórico inteiro à mão, com o app fechado: touch-speaker.db, touch-speaker.db-wal e touch-speaker.db-shm
+# (apaga também o dicionário pessoal, que mora no mesmo arquivo desde 14/dez/2026)
 Remove-Item "$env:LOCALAPPDATA\Touch Speaker\touch-speaker.db*"
-# o próximo início cria um banco vazio e aplica a 0001 de novo
+# o próximo início cria um banco vazio e aplica a 0001 e a 0002 de novo
 
 # abrir a pasta de dados (o menu da bandeja tem o mesmo atalho: "Abrir pasta de configuração")
 explorer "$env:APPDATA\Touch Speaker"
@@ -62,7 +63,7 @@ Não se aplica na Fase 1: não há contas, usuários nem papéis — o app é de
 | `touch-speaker.db` | `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db` (+ `-wal`, `-shm`) | O arquivo SQLite do histórico, aberto só pelo processo main | **FATO** (18/out/2026, [ADR-09](DECISIONS.md#adr-09--sqlite-local-pelo-nodesqlite-embutido-para-o-histórico-de-ditados)) |
 | `dictations` | SQLite local | Histórico dos ditados: texto, duração e resultado de cada ditado que terminou com texto | **FATO** (18/out/2026, `0001_init.sql`) |
 | `schema_migrations` | SQLite local | Registro das migrations aplicadas | **FATO** (18/out/2026, criada pelo aplicador) |
-| `dictionary_terms` | SQLite local | Dicionário pessoal | **PLANEJADO (Fase 2)** |
+| `dictionary_terms` | SQLite local | Dicionário pessoal: pares "quando ouvir" → "escrever" digitados pela pessoa | **FATO** (14/dez/2026, `0002_dictionary.sql`) |
 
 **O item de login não é dado do app.** "Iniciar com o Windows", em Configurações, lê e grava o item de login do sistema — a chave `Run` do usuário no Windows — por `app.getLoginItemSettings` e `app.setLoginItemSettings` (`src/main/login-item.ts`). É estado do sistema: o app não o guarda em arquivo nem no `config.json`, e o lê de novo toda vez que Configurações aparece (FR-UI-36, FR-UI-37). Só funciona com o app empacotado; em `npm run dev` o interruptor fica desabilitado, porque o item apontaria para o `electron.exe` sem o app (RISK-029). O estado inicial vem do instalador da spec [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md).
 
@@ -251,7 +252,7 @@ Local: `%APPDATA%\Touch Speaker\groq-key.bin` (`GROQ_KEY_FILE`, `src/main/creden
 **FATO (18/out/2026).** O arquivo SQLite do histórico ([ADR-09](DECISIONS.md#adr-09--sqlite-local-pelo-nodesqlite-embutido-para-o-histórico-de-ditados); spec [`historico`](spec/features/historico.md) §9).
 
 - **Onde:** no Windows, `%LOCALAPPDATA%\Touch Speaker\touch-speaker.db`, com o `touch-speaker.db-wal` e o `touch-speaker.db-shm` do modo WAL ao lado. O caminho vem da variável de ambiente `LOCALAPPDATA` do Windows + `Touch Speaker` (`historyLocation`, `src/main/history/paths.ts`), porque o `app.getPath` do Electron 44 não tem nome para a pasta Local — o `appData` é a Roaming (ADR-09). Variável ausente, vazia ou relativa → histórico indisponível (`history_unavailable`, `name: no_localappdata`); **nunca** cai na pasta Roaming (spec `historico` D14). No macOS, só com a spec [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md): `app.getPath('appData')` + `Touch Speaker`. Em outra plataforma: `unsupported_platform`.
-- **Quem abre:** só o processo main, por uma conexão única, aberta no `index.ts` depois do `loadConfig` e antes de montar a sessão (`openHistory`, `src/main/history/service.ts`). O driver é o `node:sqlite` do Node do Electron, carregado com `require('node:sqlite')` **dentro** de `openSqliteHistory` (`src/main/history/store.ts`), não na importação: um runtime sem ele deixa o histórico indisponível, e o app abre e dita como antes (FR-HIST-16). Só `store.ts` e `migrations.ts` tocam o driver. Fecha ao sair do app (`HistoryService.close`).
+- **Quem abre:** só o processo main, por uma conexão única, aberta no `index.ts` depois do `loadConfig` e antes de montar a sessão (`openHistory`, `src/main/history/service.ts`). O driver é o `node:sqlite` do Node do Electron, carregado com `require('node:sqlite')` **dentro** de `openSqliteHistory` (`src/main/history/store.ts`), não na importação: um runtime sem ele deixa o histórico indisponível, e o app abre e dita como antes (FR-HIST-16). Só `store.ts`, `migrations.ts` e `dictionary/store.ts` (desde 14/dez/2026) tocam o driver; o dicionário usa a mesma conexão do histórico e só existe com o banco na versão 2 ou mais. Fecha ao sair do app (`HistoryService.close`).
 - **PRAGMAs a cada abertura:** `journal_mode = WAL` (fica gravado no arquivo) e `secure_delete = ON` (vale por conexão, por isso é ligado a cada abertura): o SQLite zera os bytes que uma exclusão libera. Depois de apagar uma entrada ou de uma purga que apagou algo, `PRAGMA wal_checkpoint(TRUNCATE)` tira as páginas antigas do `-wal`; "Apagar tudo" faz `DELETE` + checkpoint + `VACUUM` + checkpoint, para o texto apagado não ficar legível no arquivo (FR-HIST-14, RISK-034).
 - **Gravação:** `INSERT … ON CONFLICT (id) DO NOTHING` e a purga da retenção **na mesma transação** (`BEGIN IMMEDIATE` … `COMMIT`; `HistoryStore.save`). Não é `INSERT OR IGNORE`, que também engole violação de `CHECK` em silêncio (achado do spike, ADR-09): só o `id` repetido é ignorado, e `CHECK` ou `NOT NULL` violado conta como gravação falha (FR-HIST-17).
 - **Busca:** varredura das entradas com a função SQL `ts_normalize`, registrada na conexão (`db.function`) com o mesmo `normalizeForSearch` aplicado ao termo (`src/main/history/search.ts`: caixa, acento e pontuação viram espaço) — `instr(ts_normalize(text), :term) > 0`. Sem FTS5 nem índice de texto (spec `historico` D5).
@@ -288,19 +289,26 @@ CREATE INDEX idx_dictations_created_at ON dictations (created_at DESC, id DESC);
 
 **O que mudou em relação ao plano anterior deste documento** (spec `historico` §9, cada item com a sua decisão): o arquivo saiu de `%APPDATA%` (Roaming) para `%LOCALAPPDATA%` (Local, decisão M6); `text_raw` + `text_final` viraram uma coluna só, `text` (D1); `status` ficou só com `inserted`, `copied` e `failed` — saíram `empty` e `cancelled` — e o texto passou a `NOT NULL`, porque só ditado com texto vira entrada (D2); saíram `mode`, `latency_ms`, `provider`, `model` e `error_code`, que são métrica e já estão no log (D2); o índice ganhou o `id` como desempate e o `idx_dictations_status` saiu, porque nenhuma consulta filtra por status (D5).
 
-### `dictionary_terms` (Fase 2 — planejado)
+### `dictionary_terms`
 
-**PLANEJADO (Fase 2).** Termos do dicionário pessoal (FR-VOCAB-01), enviados no `prompt` do Whisper e na limpeza.
+**FATO (14/dez/2026, `database/local/0002_dictionary.sql`).** Os pares do dicionário pessoal (spec [`dicionario-pessoal`](spec/features/dicionario-pessoal.md) §9, spec de migração [`dicionario-dados-v1`](spec/features/dicionario-dados-v1.md)): o que o Whisper costuma escrever ("quando ouvir") e como a pessoa quer que fique ("escrever"). Só o que a pessoa digitou — nunca áudio nem texto ditado.
 
 ```sql
+-- database/local/0002_dictionary.sql (sem os comentários)
 CREATE TABLE dictionary_terms (
-  id          TEXT PRIMARY KEY,
-  term        TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  source      TEXT NOT NULL CHECK (source IN ('manual', 'learned')),
-  created_at  TEXT NOT NULL,
-  use_count   INTEGER NOT NULL DEFAULT 0
+  id          TEXT PRIMARY KEY,                                    -- UUID v4
+  heard       TEXT NOT NULL CHECK (length(heard) > 0),
+  heard_key   TEXT NOT NULL UNIQUE CHECK (length(heard_key) > 0),  -- normalizeForSearch(heard)
+  written     TEXT NOT NULL CHECK (length(written) > 0),
+  created_at  TEXT NOT NULL                                        -- ISO-8601 UTC, com ms
 );
 ```
+
+- **Quem grava:** só o main, por "Adicionar" e "Apagar" da seção Dicionário (`DictionaryService`, `src/main/dictionary/service.ts`, sobre o `SqliteDictionaryStore`). Gravação com `BEGIN IMMEDIATE`: confere o `heard_key` repetido (`duplicate`), conta as linhas (`limit_reached` com 200) e só então faz o `INSERT`. Apagar é `DELETE` + `PRAGMA wal_checkpoint(TRUNCATE)`, com o `secure_delete=ON` da conexão (RISK-034).
+- **Limites no main, não no schema:** 60 caracteres (pontos de código) por campo e 200 termos; o "quando ouvir" só com letras, números, marcas, espaço e hífen; nenhum campo com caractere de controle (`checkTerm`). A migration não leva esses números para não precisar de outra migration se mudarem (spec `dicionario-pessoal` D9).
+- **Na memória:** o main lê a tabela uma vez, ao abrir, e mantém um instantâneo imutável (regras de troca e o `prompt` pronto) refeito a cada gravação ou exclusão; o ditado nunca lê o banco (FR-VOCAB-13).
+- **Fora da retenção:** a purga do histórico, "Nunca guardar" e "Apagar tudo" não tocam o dicionário (FR-VOCAB-29); ele só some por "Apagar", termo a termo, ou com o arquivo apagado à mão.
+- **Banco indisponível** (qualquer motivo do `history_unavailable`, ou o banco abriu mas a leitura dos termos falhou — log `dictionary_unavailable`, `name`): a seção mostra o aviso e o ditado segue sem dicionário (FR-VOCAB-11).
 
 ### `schema_migrations`
 
@@ -312,7 +320,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, appli
 
 ### Diagrama
 
-O SQLite local hoje — `dictations` e `schema_migrations` **FATO**, `dictionary_terms` **PLANEJADO (Fase 2)**:
+O SQLite local hoje — `dictations`, `schema_migrations` e, desde 14/dez/2026, `dictionary_terms`, todas **FATO**:
 
 ```text
 ┌──────────────────────────┐        ┌──────────────────────────┐
@@ -323,14 +331,13 @@ O SQLite local hoje — `dictations` e `schema_migrations` **FATO**, `dictionary
 │ text        TEXT         │        └──────────────────────────┘
 │ audio_ms    INTEGER      │
 │ status      TEXT         │        ┌──────────────────────────┐
-└──────────────────────────┘        │ dictionary_terms         │
-                                    │ PLANEJADO (Fase 2)       │
+└──────────────────────────┘        │ dictionary_terms (FATO)  │
                                     ├──────────────────────────┤
                                     │ id          TEXT PK      │
-                                    │ term        TEXT UNIQUE  │
-                                    │ source      TEXT         │
+                                    │ heard       TEXT         │
+                                    │ heard_key   TEXT UNIQUE  │
+                                    │ written     TEXT         │
                                     │ created_at  TEXT         │
-                                    │ use_count   INTEGER      │
                                     └──────────────────────────┘
 ```
 
@@ -355,15 +362,17 @@ Sem relação nem chave estrangeira entre as tabelas. Fora do banco, o `history.
 - Índice `idx_dictations_created_at (created_at DESC, id DESC)` para a lista, o cursor e a purga.
 - `schema_migrations.version` é chave primária: a mesma migration nunca fica registrada duas vezes.
 
-**Dicionário (PLANEJADO, Fase 2):**
+**Dicionário (FATO, `0002_dictionary.sql`, 14/dez/2026):**
 
-- `CHECK` fecha `dictionary_terms.source` (`manual`, `learned`); `dictionary_terms.term` é `UNIQUE COLLATE NOCASE`: o mesmo termo com outra caixa não entra duas vezes; `use_count` começa em `0`.
+- `heard_key` (o "quando ouvir" pelo `normalizeForSearch`: sem caixa, sem acento, pontuação como espaço) é `UNIQUE`: "Vercel" e "vercel" não entram duas vezes; o main confere antes e responde `duplicate`, e a restrição segura o que escapar.
+- `CHECK (length(...) > 0)` em `heard`, `heard_key` e `written`; `NOT NULL` nas cinco colunas.
+- O limite de 200 termos e o de 60 caracteres ficam no main, dentro da mesma transação do `INSERT` (spec `dicionario-pessoal` D9).
 
 ## Campos de auditoria e retenção
 
 | Onde | O que registra | Status |
 | --- | --- | --- |
-| Log | Tempos (`recorded_ms`, `latency_ms`, `transcribe_ms`, `total_ms`), tamanhos (`audio_ms`, `audio_bytes`, `chars`), a contagem de comandos de pontuação (`commands`, desde 13/dez/2026), resultado da inserção (`outcome`: `inserted` ou `copied`), códigos de erro, versão do app e do Electron e a origem da chave em uso (`groq_key`: `stored`, `env`, `none` ou `unreadable`) (`src/main/session.ts:144-148`, `:165`, `:218-227`; `src/main/index.ts:437-445`); da janela principal, só nomes de campo alterados, estados e códigos; do histórico, só contagens, tempos e nomes de erro ([`ENVIRONMENT.md`](ENVIRONMENT.md#log)) | **FATO** |
+| Log | Tempos (`recorded_ms`, `latency_ms`, `transcribe_ms`, `total_ms`), tamanhos (`audio_ms`, `audio_bytes`, `chars`), a contagem de comandos de pontuação (`commands`, desde 13/dez/2026), as contagens do dicionário (`dictionary` trocas e `prompt_terms` termos no `prompt`, desde 14/dez/2026 — nunca os termos), resultado da inserção (`outcome`: `inserted` ou `copied`), códigos de erro, versão do app e do Electron e a origem da chave em uso (`groq_key`: `stored`, `env`, `none` ou `unreadable`) (`src/main/session.ts:144-148`, `:165`, `:218-227`; `src/main/index.ts:437-445`); da janela principal, só nomes de campo alterados, estados e códigos; do histórico, só contagens, tempos e nomes de erro ([`ENVIRONMENT.md`](ENVIRONMENT.md#log)) | **FATO** |
 | `dictations` | `created_at` (quando a inserção terminou), `audio_ms` e `status` (resultado da inserção), ao lado do `text` | **FATO** (18/out/2026) |
 
 **Retenção do log, do `config.json` e da chave (FATO):** o log só tem a rotação por tamanho (três arquivos de até 5 MB); não há expiração por data. O `config.json` vive até o usuário apagá-lo. O `groq-key.bin` vive até "Remover chave" ou até a pasta de dados ser apagada; o que a desinstalação faz com ele — e com o banco — é da spec [`distribuicao-windows-macos`](spec/features/distribuicao-windows-macos.md).
@@ -385,12 +394,12 @@ Sem relação nem chave estrangeira entre as tabelas. Fora do banco, o `history.
 
 **SQLite local (FATO, desde 18/out/2026 — spec de migração [`historico-dados-v1`](spec/features/historico-dados-v1.md), FR-HIST-27…29):**
 
-- **Arquivos:** `database/local/NNNN_descricao.sql` (quatro dígitos, `_`, minúsculas, números e `_`), só para frente — sem "down". Hoje existe só a `0001_init.sql` (`dictations` e o índice). O build os copia para `frontend/dist/database/local/` (`scripts/copy-static.mjs`), de onde o main os lê (`readMigrations`, `src/main/history/migrations.ts`). Pasta sem nenhum `.sql` → `migrations_missing`; número repetido → `migration_duplicated`; nos dois casos, histórico indisponível.
+- **Arquivos:** `database/local/NNNN_descricao.sql` (quatro dígitos, `_`, minúsculas, números e `_`), só para frente — sem "down". Hoje existem a `0001_init.sql` (`dictations` e o índice) e, desde 14/dez/2026, a `0002_dictionary.sql` (`dictionary_terms`; spec [`dicionario-dados-v1`](spec/features/dicionario-dados-v1.md)). O build os copia para `frontend/dist/database/local/` (`scripts/copy-static.mjs`), de onde o main os lê (`readMigrations`, `src/main/history/migrations.ts`). Pasta sem nenhum `.sql` → `migrations_missing`; número repetido → `migration_duplicated`; nos dois casos, histórico indisponível.
 - **Ao abrir o app** (`applyMigrations`): cria `schema_migrations` se faltar, lê a maior versão registrada e aplica, em ordem, cada migration de número maior — cada uma numa transação própria: `BEGIN IMMEDIATE`, o SQL, o `INSERT` em `schema_migrations` (`version`, `applied_at`) e `COMMIT`. Uma que falha leva `ROLLBACK`: nada dela fica, a versão dela não é registrada e o histórico fica indisponível (FR-HIST-29). Migration registrada não roda de novo (FR-HIST-27).
 - **Banco de uma versão mais nova do app** (versão registrada maior que a última que este app conhece): `schema_too_new`, o arquivo fica intacto, o histórico fica indisponível e o ditado funciona (FR-HIST-28).
 - **Nada a rodar à mão:** não há comando de "migrate"; `npm run dev` / `npm start` (e o app instalado, depois) aplicam sozinhos.
 - **Mudança de schema** = arquivo novo, com o número seguinte; uma migration já aplicada nunca é editada. Escrever a spec da migração a partir de [`templates/TEMPLATE-spec-migracao.md`](templates/TEMPLATE-spec-migracao.md) e atualizar este documento no mesmo trabalho.
-- **Rollback do código:** voltar ao commit anterior basta para abrir e ditar, mas o texto ditado continua no disco: com o app fechado, apagar `touch-speaker.db`, `touch-speaker.db-wal` e `touch-speaker.db-shm` de `%LOCALAPPDATA%\Touch Speaker\` (historico-dados-v1 §12). O campo `history` pode ficar no `config.json`: o app de antes o ignora.
+- **Rollback do código:** voltar ao commit anterior basta para abrir e ditar, mas o texto ditado continua no disco: com o app fechado, apagar `touch-speaker.db`, `touch-speaker.db-wal` e `touch-speaker.db-shm` de `%LOCALAPPDATA%\Touch Speaker\` (historico-dados-v1 §12). O campo `history` pode ficar no `config.json`: o app de antes o ignora. Voltar para um app anterior à `0002` com o banco já migrado deixa o histórico indisponível (`schema_too_new`) até reabrir a versão nova; o ditado funciona (RISK-070, dicionario-dados-v1).
 
 **`config.json` (FATO):**
 
@@ -402,7 +411,7 @@ Sem relação nem chave estrangeira entre as tabelas. Fora do banco, o `history.
 
 ## Seed
 
-Não se aplica: não há dado de exemplo. O `config.json` nasce com os defaults na primeira execução, o log nasce vazio, o `groq-key.bin` só passa a existir depois de "Salvar chave" e o `touch-speaker.db` nasce na primeira abertura com a `dictations` vazia (historico-dados-v1 §8: não há histórico antigo a importar). Os testes do banco (TEST-015) criam os próprios dados em pasta temporária e nunca tocam a pasta real.
+Não se aplica: não há dado de exemplo. O `config.json` nasce com os defaults na primeira execução, o log nasce vazio, o `groq-key.bin` só passa a existir depois de "Salvar chave" e o `touch-speaker.db` nasce na primeira abertura com a `dictations` e a `dictionary_terms` vazias (historico-dados-v1 §8: não há histórico antigo a importar). Os testes do banco (TEST-015) criam os próprios dados em pasta temporária e nunca tocam a pasta real.
 
 ## Pendências conhecidas
 

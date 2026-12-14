@@ -47,6 +47,10 @@ export const Channel = {
   HistorySetRetention: 'history:set-retention',
   HistoryStats: 'history:stats',
   HistoryChanged: 'history:changed',
+  // ---- main ⇄ main window, personal dictionary (spec dicionario-pessoal §10) ----
+  DictionaryList: 'dictionary:list',
+  DictionaryAdd: 'dictionary:add',
+  DictionaryDelete: 'dictionary:delete',
   // ---- main ⇄ main window, theme (spec janela-principal FR-UI-39…42) ----
   ThemeSet: 'theme:set',
   // ---- main ⇄ main window, appearance (spec aparencia-personalizavel §10) ----
@@ -474,7 +478,7 @@ export interface MainWindowStrings {
     invalidField: string;
     settingsWriteFailed: string;
   };
-  dictionarySoon: string;
+  dictionary: DictionaryStrings;
   history: HistoryStrings;
   retention: RetentionStrings;
   home: HomeHistoryStrings;
@@ -632,6 +636,33 @@ export interface HistoryStrings {
   loading: string;
   loadFailed: string;
   retry: string;
+}
+
+/**
+ * Fixed texts of the Dicionário section (spec dicionario-pessoal §7). `{n}` in `count` is replaced by the number of
+ * terms, `{heard}` in `deleteLabel` by the "quando ouvir" of the row.
+ */
+export interface DictionaryStrings {
+  help: string;
+  heard: string;
+  written: string;
+  add: string;
+  actions: string;
+  countOne: string;
+  count: string;
+  empty: string;
+  loading: string;
+  unavailable: string;
+  limit: string;
+  invalidHeard: string;
+  invalidWritten: string;
+  duplicate: string;
+  failed: string;
+  added: string;
+  deleted: string;
+  remove: string;
+  cancel: string;
+  deleteLabel: string;
 }
 
 /** Fixed texts of the "Guardar histórico" control in Configurações (FR-UI-38, spec historico §7). */
@@ -795,6 +826,28 @@ export interface HistoryStatsView {
   wordsPerMinuteLabel: string;
   retentionLabel: string;
 }
+
+// ---- Personal dictionary (spec dicionario-pessoal §10) ----------------------------------------------
+
+/** One pair "quando ouvir" → "escrever", as typed (trimmed). */
+export interface DictionaryTerm {
+  id: string;
+  heard: string;
+  written: string;
+}
+
+/** dictionary:list — newest first; `unavailable` = no database (FR-VOCAB-11). */
+export interface DictionaryListResult {
+  status: 'ok' | 'unavailable';
+  terms: DictionaryTerm[];
+  max: number;
+}
+
+export type DictionaryAddResult =
+  | { ok: true; term: DictionaryTerm; count: number }
+  | { ok: false; code: 'invalid' | 'duplicate' | 'limit_reached' | 'unavailable' | 'write_failed'; field?: 'heard' | 'written' };
+
+export type DictionaryDeleteResult = { ok: true; count: number } | { ok: false; code: 'not_found' | 'unavailable' | 'write_failed' };
 
 export type HistoryChangeReason = 'saved' | 'deleted' | 'cleared' | 'purged';
 
