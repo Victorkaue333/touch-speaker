@@ -353,13 +353,26 @@ function renderChip(): void {
   // the warning glyph for the other two.
   const chip = byId('status-chip');
   chip.dataset.state = state;
-  chip.dataset.tone = state === 'warning' || state === 'error' ? state : 'ok';
+  chip.dataset.tone = state === 'listening' ? 'recording' : state === 'warning' || state === 'error' ? state : 'ok';
   const icon = state === 'pasted' ? ICONS.check : state === 'warning' || state === 'error' ? ICONS.alert : null;
   if (icon) delete chip.dataset.dot;
   else chip.dataset.dot = '';
   byId('status-chip-icon').replaceChildren(...(icon ? [iconFrom(icon)] : []));
   byId('status-chip-text').textContent = text;
+  byId<HTMLImageElement>('home-mascot').src = `../mascot/${MASCOT_OF_CHIP[state]}.svg`;
 }
+
+/**
+ * The mascot of "Pronto para ditar" for each state of the chip: only what the window receives. There is no
+ * "transcrevendo" here: the window does not get that state (it lives in the session).
+ */
+const MASCOT_OF_CHIP = {
+  ready: 'pronto',
+  listening: 'ouvindo',
+  pasted: 'colado',
+  warning: 'erro',
+  error: 'erro',
+};
 
 /**
  * history:changed "saved" comes right after a dictation ends: the newest entry's status (never its text) says whether
@@ -1359,9 +1372,10 @@ function renderDictionary(s: MainWindowStrings): void {
   byId('dictionary-limit').hidden = !usable || !full;
   byId('dictionary-count').textContent = usable ? termCount(d, dictionaryTerms.length) : '';
   const state = byId('dictionary-state');
-  const stateText = !dictionaryLoaded ? d.loading : !dictionaryAvailable ? d.unavailable : dictionaryTerms.length === 0 ? d.empty : null;
+  const stateText = !dictionaryLoaded ? d.loading : !dictionaryAvailable ? d.unavailable : null;
   state.hidden = stateText === null;
   state.textContent = stateText ?? '';
+  byId('dictionary-empty').hidden = !usable || dictionaryTerms.length > 0;
   byId('dictionary-table').hidden = !usable || dictionaryTerms.length === 0;
   byId('dictionary-rows').replaceChildren(...(usable ? dictionaryTerms.map((term) => dictionaryRow(s, term)) : []));
 }
@@ -1553,6 +1567,7 @@ function showHistoryState(text: string | null): void {
   state.hidden = text === null;
   state.textContent = text ?? '';
   byId('history-retry').hidden = true;
+  byId('history-empty').hidden = true; // renderHistory shows it again for a list that is truly empty
 }
 
 function renderHistory(s: MainWindowStrings, result: HistoryListResult): void {
@@ -1566,12 +1581,17 @@ function renderHistory(s: MainWindowStrings, result: HistoryListResult): void {
   let stateText: string | null = null;
   if (result.status === 'unavailable') stateText = s.history.unavailable;
   else if (result.status === 'disabled') stateText = s.history.disabled;
-  else if (historyEntries.length === 0) stateText = historyQuery ? s.history.noResults : s.history.empty;
+  else if (historyEntries.length === 0 && historyQuery) stateText = s.history.noResults;
 
   // Without entries and without a search there is nothing to search or clear (wireframe §7.1).
   toolbar.hidden = result.status !== 'ok' || (historyEntries.length === 0 && !historyQuery);
   if (toolbar.hidden) cancelClear();
   showHistoryState(stateText);
+  // Nothing saved and no search: the mascot, "Ainda não há transcrições." and how to start, with the hotkey's name.
+  const empty = result.status === 'ok' && historyEntries.length === 0 && !historyQuery;
+  byId('history-empty').hidden = !empty;
+  const key = currentStatus ? s.hotkeyNames[currentStatus.hotkey] : s.homeHotkey;
+  byId('history-empty-text').textContent = s.history.emptyText.split('{tecla}').join(key);
   openSettings.hidden = result.status !== 'disabled';
   historyMore.hidden = result.status !== 'ok' || result.nextCursor === null;
   byId('history-retention').textContent = result.status === 'ok' ? result.retentionLabel : '';

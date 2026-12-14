@@ -478,6 +478,8 @@ interface HistoryStrings {
   cancel: string;
   loadMore: string;
   empty: string;
+  emptyTitle: string;
+  emptyText: string;
   noResults: string;
   disabled: string;
   unavailable: string;
@@ -499,6 +501,7 @@ interface DictionaryStrings {
   countOne: string;
   count: string;
   empty: string;
+  emptyTitle: string;
   loading: string;
   unavailable: string;
   limit: string;

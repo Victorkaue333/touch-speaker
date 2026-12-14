@@ -635,8 +635,9 @@ describe('tokens.css: appearance presets (aparencia-personalizavel)', () => {
 
   it('main-window.css keeps literal px only from the allowed list (T3, RISK-novo-1)', () => {
     const css = stripComments(read(path.join('main-window', 'main-window.css')));
-    // Shapes (hairlines, icons, dots, switch, the mascot's 32 px grid), layout widths and breakpoints; everything else is a token.
-    const ALLOWED = new Set([1, 2, 3, 5, 8, 10, 12, 16, 18, 20, 32, 36, 96, 160, 220, 240, 256, 260, 280, 600, 860, 880]);
+    // Shapes (hairlines, icons, dots, switch, the mascot's 32 px grid and its 2× of the screens), layout widths and
+    // breakpoints; everything else is a token.
+    const ALLOWED = new Set([1, 2, 3, 5, 8, 10, 12, 16, 18, 20, 32, 36, 64, 96, 160, 220, 240, 256, 260, 280, 600, 860, 880]);
     const found = [...css.matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
     assert.ok(found.length > 0);
     for (const value of found) assert.ok(ALLOWED.has(value), `literal ${value}px in main-window.css`);

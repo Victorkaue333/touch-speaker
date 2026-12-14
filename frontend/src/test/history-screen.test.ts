@@ -226,11 +226,13 @@ describe('Histórico loading and load failure (UX review, Victor 10/dez/2026)', 
     const shown: Record<string, { hidden: boolean; textContent: string }> = {
       'history-state': { hidden: true, textContent: '' },
       'history-retry': { hidden: false, textContent: '' },
+      'history-empty': { hidden: false, textContent: '' },
     };
     const show = rendererFunction<(text: string | null) => void>('showHistoryState', { byId: (id: string) => shown[id] });
     show('Carregando o histórico…');
     assert.deepEqual(shown['history-state'], { hidden: false, textContent: 'Carregando o histórico…' });
     assert.equal(shown['history-retry']?.hidden, true);
+    assert.equal(shown['history-empty']?.hidden, true, 'the mascot never shows with "Carregando…"');
     show(null);
     assert.equal(shown['history-state']?.hidden, true);
   });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { mainWindowStrings, strings as appTexts } from '../main/strings';
@@ -231,10 +231,17 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
         missingKey: (st: { groqKey: string }) => st.groqKey === 'none' || st.groqKey === 'unreadable',
         ICONS: { check: {}, alert: {} },
         iconFrom: () => ({}),
+        MASCOT_OF_CHIP: scriptConst('MASCOT_OF_CHIP'),
       },
       `let pastedUntil = 0; let chipShown = ''; ${prelude}`,
     );
-    return { render, writes, chip: () => byId('status-chip').dataset.state, node: () => byId('status-chip').dataset };
+    return {
+      render,
+      writes,
+      chip: () => byId('status-chip').dataset.state,
+      node: () => byId('status-chip').dataset,
+      mascot: () => (byId('home-mascot') as unknown as { src?: string }).src,
+    };
   }
 
   it('the chip: hotkey down, listening, no key, pasted for a moment, else ready; a repeated state is not spoken again', () => {
@@ -245,21 +252,26 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     assert.equal(rig.chip(), 'ready');
     assert.deepEqual(rig.writes, ['status-chip-text=Pronto'], 'the live region changes once');
     assert.deepEqual(rig.node(), { state: 'ready', tone: 'ok', dot: '' });
+    assert.equal(rig.mascot(), '../mascot/pronto.svg');
     rig = chipRig({ ...ready, keyboardHook: false, recording: true });
     rig.render();
     assert.equal(rig.chip(), 'error');
     assert.equal(rig.node().tone, 'error');
     assert.ok(!('dot' in rig.node()), 'the warning glyph, no dot');
+    assert.equal(rig.mascot(), '../mascot/erro.svg');
     rig = chipRig({ ...ready, recording: true }, 'pastedUntil = Date.now() + 60000;');
     rig.render();
     assert.equal(rig.chip(), 'listening', 'a new dictation wins over the last "Colado"');
+    assert.deepEqual([rig.node().tone, rig.node().dot, rig.mascot()], ['recording', '', '../mascot/ouvindo.svg'], 'not the look of "Pronto"');
     rig = chipRig({ ...ready, groqKey: 'unreadable' });
     rig.render();
     assert.equal(rig.chip(), 'warning');
+    assert.equal(rig.mascot(), '../mascot/erro.svg');
     rig = chipRig(ready, 'pastedUntil = Date.now() + 60000;');
     rig.render();
     assert.equal(rig.chip(), 'pasted');
     assert.equal(rig.node().tone, 'ok');
+    assert.equal(rig.mascot(), '../mascot/colado.svg');
     assert.match(html, /<p class="badge status-chip" id="status-chip" role="status" aria-live="polite" data-state="ready"/);
     assert.equal([...html.matchAll(/class="badge status-chip"/g)].length, 1, 'one chip, one live region');
   });
@@ -296,6 +308,51 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     assert.match(sidebar, /<span class="badge" id="sidebar-status-badge" data-dot><\/span>/);
     const rail = /@container \(max-width: 160px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
     assert.match(rail, /\.sidebar-status\s*\{\s*display: none;/);
+  });
+});
+
+// Brief of 14/dez/2026 (phase 3): the mascot Teclinha on the screens — in "Pronto para ditar" with the state the window
+// knows, and in the truly empty Histórico and Dicionário. Never on each entry, never as the only sign of a state.
+describe('the mascot on the screens (brief of 14/dez/2026)', () => {
+  const MASCOT_DIR = path.join(__dirname, '..', '..', 'src', 'renderer', 'mascot');
+
+  it('"Pronto para ditar" shows the mascot at 2× (64 px), decorative, pixelated, in the place of the mic circle', () => {
+    const hero = html.slice(html.indexOf('id="home-state-card"'), html.indexOf('</article>', html.indexOf('id="home-state-card"')));
+    assert.match(hero, /<img class="mascot" id="home-mascot" src="\.\.\/mascot\/pronto\.svg" alt="" width="64" height="64" \/>/);
+    assert.doesNotMatch(html + css, /hero-icon/);
+    assert.match(css, /\.mascot\s*\{[^}]*width: 64px;[^}]*height: 64px;[^}]*image-rendering: pixelated;/);
+  });
+
+  it('its picture follows the chip: only states the window receives, each one a real file, no "transcrevendo"', () => {
+    const map = scriptConst('MASCOT_OF_CHIP') as Record<string, string>;
+    assert.deepEqual(Object.keys(map).sort(), ['error', 'listening', 'pasted', 'ready', 'warning']);
+    for (const name of Object.values(map)) assert.ok(existsSync(path.join(MASCOT_DIR, `${name}.svg`)), name);
+    assert.ok(!Object.values(map).includes('transcrevendo'));
+  });
+
+  it('the empty Histórico and Dicionário: mascot, title and one line, one shared block; the other states keep their sentence', () => {
+    for (const id of ['history-empty', 'dictionary-empty']) {
+      const at = html.indexOf(`id="${id}"`);
+      const block = html.slice(at, html.indexOf('</div>', at));
+      assert.match(html.slice(at - 40, at), /<div class="empty-state" $/, id);
+      assert.match(block, /<img class="mascot" src="\.\.\/mascot\/pronto\.svg" alt="" width="64" height="64" \/>/, id);
+      assert.match(block, /<p class="empty-title" data-text="\w+\.emptyTitle"><\/p>/, id);
+    }
+    const render = /function renderHistory\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
+    assert.match(render, /const empty = result\.status === 'ok' && historyEntries\.length === 0 && !historyQuery;/);
+    assert.match(render, /else if \(historyEntries\.length === 0 && historyQuery\) stateText = s\.history\.noResults;/);
+    assert.match(script, /byId\('dictionary-empty'\)\.hidden = !usable \|\| dictionaryTerms\.length > 0;/);
+    // "Ditados recentes" on Início keeps its sentence, without the mascot.
+    assert.match(script, /else if \(recent\.entries\.length === 0\) stateText = s\.history\.empty;/);
+    const s = mainWindowStrings('win32');
+    assert.equal(s.history.emptyTitle, 'Ainda não há transcrições.');
+    assert.equal(s.history.emptyText, 'Segure {tecla} e comece a falar.');
+    assert.equal(s.dictionary.emptyTitle, 'Seu jeito de falar, suas palavras.');
+    assert.equal(s.home.subtitle, 'Suas palavras, seu ritmo.');
+  });
+
+  it('scroll areas have discreet scrollbars, from the tokens', () => {
+    assert.match(css, /\.history-detail\s*\{\s*scrollbar-color: var\(--ts-border-strong\) transparent;\s*scrollbar-width: thin;/);
   });
 });
 

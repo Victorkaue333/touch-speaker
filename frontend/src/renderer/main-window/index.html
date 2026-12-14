@@ -116,11 +116,13 @@
                 <p class="message" id="onb-card-warning" data-tone="error" hidden></p>
               </article>
               <!-- "Pronto para ditar" (14/dez/2026, docs/DESIGN.md §6.5): the old Como ditar, Tecla and Estado cards in one.
-                   The title is the state (ready, listening, no key, hotkey down) with its glyph; the hotkey as a key cap;
-                   the "Como ditar" lines built in main (hold, tap, Esc). The mic is Lucide 1.52.0, unmodified. -->
+                   The mascot, the title as the state (ready, listening, no key, hotkey down) with its glyph; the hotkey
+                   as a key cap; the "Como ditar" lines built in main (hold, tap, Esc). -->
               <article class="card card-wide hero" id="home-state-card" aria-labelledby="home-state">
                 <div class="hero-head">
-                  <span class="hero-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></svg></span>
+                  <!-- The mascot of the state the window knows (brief of 14/dez/2026): pronto, ouvindo, colado (the 4 s of
+                       "Colado") or erro (no key, hotkey down); set with the chip (renderChip). Decorative: the title says it. -->
+                  <img class="mascot" id="home-mascot" src="../mascot/pronto.svg" alt="" width="64" height="64" />
                   <div class="hero-heading">
                     <h2 class="state hero-title">
                       <svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" /><rect x="7.25" y="5.5" width="1.5" height="4.5" rx=".75" /><circle cx="8" cy="12" r=".9" /></svg>
@@ -414,6 +416,12 @@
                 </div>
                 <!-- Loading, empty, no result, off, unavailable or failed to load (with "Tentar de novo"). -->
                 <p class="state-text" id="history-state" hidden></p>
+                <!-- Nothing saved yet (and no search): the mascot instead of the sentence (brief of 14/dez/2026). -->
+                <div class="empty-state" id="history-empty" hidden>
+                  <img class="mascot" src="../mascot/pronto.svg" alt="" width="64" height="64" />
+                  <p class="empty-title" data-text="history.emptyTitle"></p>
+                  <p class="muted" id="history-empty-text"></p>
+                </div>
                 <button type="button" class="button button-outline button-center" id="history-retry" data-text="history.retry" hidden></button>
                 <button type="button" class="button button-outline" id="history-open-settings" data-text="history.openSettings" hidden></button>
                 <div class="history-days" id="history-list"></div>
@@ -459,6 +467,12 @@
             <p class="muted" id="dictionary-count"></p>
             <!-- Loading, empty or unavailable (FR-VOCAB-04, FR-VOCAB-11). -->
             <p class="state-text" id="dictionary-state" hidden></p>
+            <!-- No term yet: the mascot, the title and the example (brief of 14/dez/2026). -->
+            <div class="empty-state" id="dictionary-empty" hidden>
+              <img class="mascot" src="../mascot/pronto.svg" alt="" width="64" height="64" />
+              <p class="empty-title" data-text="dictionary.emptyTitle"></p>
+              <p class="muted" data-text="dictionary.empty"></p>
+            </div>
             <table class="dictionary-table" id="dictionary-table" hidden>
               <thead>
                 <tr>

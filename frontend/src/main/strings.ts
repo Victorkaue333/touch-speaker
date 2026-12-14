@@ -228,6 +228,8 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       countOne: '1 termo',
       count: '{n} termos',
       empty: 'Nenhum termo ainda. Ex.: quando ouvir "vê esse code", escrever "VS Code".',
+      // Estado vazio com o mascote (brief do Victor de 14/dez/2026): o título acima de `empty`.
+      emptyTitle: 'Seu jeito de falar, suas palavras.',
       loading: 'Carregando o dicionário…',
       unavailable: 'Dicionário indisponível — o ditado continua funcionando',
       limit: 'Limite de 200 termos — apague um para adicionar outro',
@@ -252,6 +254,9 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       cancel: 'Cancelar',
       loadMore: 'Carregar mais',
       empty: 'Nenhum ditado guardado ainda',
+      // Histórico vazio, com o mascote (brief do Victor de 14/dez/2026); `empty` fica para "Ditados recentes".
+      emptyTitle: 'Ainda não há transcrições.',
+      emptyText: 'Segure {tecla} e comece a falar.',
       noResults: 'Nenhum ditado com esse termo',
       disabled: 'O histórico está desligado — nada é guardado. Ligue em Configurações',
       unavailable: 'Histórico indisponível — o ditado continua funcionando',
@@ -297,8 +302,9 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       greetingMorning: 'Bom dia',
       greetingAfternoon: 'Boa tarde',
       greetingEvening: 'Boa noite',
-      // Curta: o "como ditar" fica só no card "Pronto para ditar" (polimento de 14/dez/2026).
-      subtitle: 'Dite em qualquer app, sem trocar de janela.',
+      // Curta: o "como ditar" fica só no card "Pronto para ditar" (polimento de 14/dez/2026); o texto é o do brief
+      // do Victor de 14/dez/2026, a voz da marca — "qualquer app" já está nas linhas de "Como ditar".
+      subtitle: 'Suas palavras, seu ritmo.',
       heroReady: 'Pronto para ditar',
       setupTitle: 'Configuração',
       // Títulos e notas curtos, para os quatro cards terem a mesma altura (polimento de 14/dez/2026).

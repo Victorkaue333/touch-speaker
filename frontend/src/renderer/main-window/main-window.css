@@ -365,6 +365,16 @@ body {
   overflow-y: auto;
 }
 
+/* Discreet scrollbars (brief of 14/dez/2026): thin, the strong border colour on no track. */
+.sidebar,
+.section-body,
+.subpage,
+.history-master,
+.history-detail {
+  scrollbar-color: var(--ts-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
 .section-body > *,
 .subpage > * {
   flex-shrink: 0;
@@ -1119,21 +1129,13 @@ select[aria-invalid='true'] {
   gap: var(--ts-space-3) var(--ts-space-4);
 }
 
-.hero-icon {
-  display: inline-flex;
+/* The mascot Teclinha (docs/DESIGN.md §14) on a screen: its 32 px grid at 2× (64 px), an integer scale in every
+   density, so no pixel is resampled. Decoration (alt=""): the words beside it say the state. */
+.mascot {
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--ts-control-lg);
-  height: var(--ts-control-lg);
-  border-radius: 50%;
-  background: var(--ts-hover);
-  color: var(--ts-accent);
-}
-
-.hero-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
 }
 
 .hero-heading {
@@ -1149,6 +1151,29 @@ select[aria-invalid='true'] {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--ts-space-1);
+}
+
+/* An empty list (Histórico, Dicionário): the mascot, a title and one line, in the dashed frame of the state
+   sentences. Only the truly empty list has it — never a search without result, an error or a list. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ts-space-2);
+  padding: var(--ts-space-6) var(--ts-space-4);
+  border: 1px dashed var(--ts-border-strong);
+  border-radius: var(--ts-radius-md);
+  text-align: center;
+}
+
+.empty-state .mascot {
+  margin-bottom: var(--ts-space-2);
+}
+
+.empty-title {
+  margin: 0;
+  font-size: var(--ts-font-size-md);
+  font-weight: var(--ts-font-weight-semibold);
 }
 
 .hero .howto {
@@ -1243,9 +1268,10 @@ select[aria-invalid='true'] {
 }
 
 /* The one state badge of the window (brief of 14/dez/2026: the old .status-chip, .entry-status and the badges of the
-   cards in one): outline, the same height everywhere, its word always written — never colour alone. Four tones by
+   cards in one): outline, the same height everywhere, its word always written — never colour alone. Tones by
    data-tone — none (neutral), ok (the accent: there is no success colour, the notice green means a warning here),
-   warning, error; an optional dot (data-dot) or a 12 px glyph before the word. Each tone's text passes 4.5:1 on the
+   recording (the text colour with the recording dot: "Ouvindo"), warning, error; an optional dot (data-dot) or a
+   12 px glyph before the word. Each tone's text passes 4.5:1 on the
    page, the cards and the hover fill (tokens.test.ts). */
 .badge {
   display: inline-flex;
@@ -1284,6 +1310,14 @@ select[aria-invalid='true'] {
 .badge[data-tone='ok'] {
   border-color: var(--ts-accent-fill);
   color: var(--ts-accent);
+}
+
+.badge[data-tone='recording'] {
+  color: var(--ts-text);
+}
+
+.badge[data-tone='recording']::before {
+  background: var(--ts-recording);
 }
 
 .badge[data-tone='warning'] {
@@ -1868,6 +1902,7 @@ select[aria-invalid='true'] {
   }
 
   .status-chip {
+    top: calc(var(--ts-space-5) + var(--ts-space-1));
     right: var(--ts-space-5);
   }
 
