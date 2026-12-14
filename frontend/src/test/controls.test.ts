@@ -266,7 +266,7 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     assert.equal(rig.chip(), 'ready');
     assert.deepEqual(rig.writes, ['status-chip-text=Pronto'], 'the live region changes once');
     assert.deepEqual(rig.node(), { state: 'ready', tone: 'ok', dot: '' });
-    assert.equal(rig.mascot(), '../mascot/pronto.svg');
+    assert.equal(rig.mascot(), '../mascot/pronto-128.png');
     rig = chipRig({ ...ready, keyboardHook: false, recording: true });
     rig.render();
     assert.equal(rig.chip(), 'error');
@@ -276,7 +276,7 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     rig = chipRig({ ...ready, recording: true }, 'pastedUntil = Date.now() + 60000;');
     rig.render();
     assert.equal(rig.chip(), 'listening', 'a new dictation wins over the last "Colado"');
-    assert.deepEqual([rig.node().tone, rig.node().dot, rig.mascot()], ['recording', '', '../mascot/ouvindo.svg'], 'not the look of "Pronto"');
+    assert.deepEqual([rig.node().tone, rig.node().dot, rig.mascot()], ['recording', '', '../mascot/ouvindo-128.png'], 'not the look of "Pronto"');
     rig = chipRig({ ...ready, groqKey: 'unreadable' });
     rig.render();
     assert.equal(rig.chip(), 'warning');
@@ -285,7 +285,7 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     rig.render();
     assert.equal(rig.chip(), 'pasted');
     assert.equal(rig.node().tone, 'ok');
-    assert.equal(rig.mascot(), '../mascot/colado.svg');
+    assert.equal(rig.mascot(), '../mascot/colado-128.png');
     assert.match(html, /<p class="badge status-chip" id="status-chip" role="status" aria-live="polite" data-state="ready"/);
     assert.equal([...html.matchAll(/class="badge status-chip"/g)].length, 1, 'one chip, one live region');
   });
@@ -330,18 +330,20 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
 describe('the mascot on the screens (brief of 14/dez/2026)', () => {
   const MASCOT_DIR = path.join(__dirname, '..', '..', 'src', 'renderer', 'mascot');
 
-  it('"Pronto para ditar" shows the mascot at 2× (64 px), decorative, pixelated, in the place of the mic circle', () => {
+  it('"Pronto para ditar" shows the mascot at 64 px from a 2× picture, decorative, in the place of the mic circle', () => {
     const hero = html.slice(html.indexOf('id="home-state-card"'), html.indexOf('</article>', html.indexOf('id="home-state-card"')));
-    assert.match(hero, /<img class="mascot" id="home-mascot" src="\.\.\/mascot\/pronto\.svg" alt="" width="64" height="64" \/>/);
+    assert.match(hero, /<img class="mascot" id="home-mascot" src="\.\.\/mascot\/pronto-128\.png" alt="" width="64" height="64" \/>/);
     assert.doesNotMatch(html + css, /hero-icon/);
-    assert.match(css, /\.mascot\s*\{[^}]*width: 64px;[^}]*height: 64px;[^}]*image-rendering: pixelated;/);
+    assert.match(css, /\.mascot\s*\{[^}]*width: 64px;[^}]*height: 64px;/);
+    // Victor's pictures are not on a grid: nearest-neighbour would make them jagged.
+    assert.doesNotMatch(css, /image-rendering/);
   });
 
   it('its picture follows the chip: only states the window receives, each one a real file, no "transcrevendo"', () => {
     const map = scriptConst('MASCOT_OF_CHIP') as Record<string, string>;
     assert.deepEqual(Object.keys(map).sort(), ['error', 'listening', 'pasted', 'ready', 'warning']);
-    for (const name of Object.values(map)) assert.ok(existsSync(path.join(MASCOT_DIR, `${name}.svg`)), name);
-    assert.ok(!Object.values(map).includes('transcrevendo'));
+    for (const name of Object.values(map)) assert.ok(existsSync(path.join(MASCOT_DIR, name)), name);
+    assert.ok(!Object.values(map).some((name) => name.startsWith('transcrevendo')));
   });
 
   it('the empty Histórico and Dicionário: mascot, title and one line, one shared block; the other states keep their sentence', () => {
@@ -349,7 +351,7 @@ describe('the mascot on the screens (brief of 14/dez/2026)', () => {
       const at = html.indexOf(`id="${id}"`);
       const block = html.slice(at, html.indexOf('</div>', at));
       assert.match(html.slice(at - 40, at), /<div class="empty-state" $/, id);
-      assert.match(block, /<img class="mascot" src="\.\.\/mascot\/pronto\.svg" alt="" width="64" height="64" \/>/, id);
+      assert.match(block, /<img class="mascot" src="\.\.\/mascot\/pronto-128\.png" alt="" width="64" height="64" \/>/, id);
       assert.match(block, /<p class="empty-title" data-text="\w+\.emptyTitle"><\/p>/, id);
     }
     const render = /function renderHistory\([\s\S]*?\n\}\n/.exec(script)?.[0] ?? '';
@@ -592,7 +594,7 @@ describe('collapsible sidebar and the theme toggle in the brand row (docs/DESIGN
     assert.match(name, /flex: none;/);
     assert.doesNotMatch(name, /ellipsis|overflow/);
     assert.match(css, /\.brand-actions \.icon-button\s*\{\s*width: var\(--ts-control-sm\);\s*height: var\(--ts-control-sm\);/);
-    assert.match(html, /<img class="brand-logo" src="\.\.\/mascot\/pronto\.svg" alt="" width="32" height="32" \/>/);
+    assert.match(html, /<img class="brand-logo" src="\.\.\/mascot\/icone@2x\.png" alt="" width="32" height="32" \/>/);
   });
 
   it('the current item is a subtle accent fill with text and icon in the accent; the hover stays neutral', () => {

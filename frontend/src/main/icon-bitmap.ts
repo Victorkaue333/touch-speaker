@@ -1,7 +1,7 @@
-// Tray and window icon pixels, from the mascot grids of mascot.ts (docs/DESIGN.md §6.2, §14). No image assets from
+// Tray icon pixels, from the mascot grids of mascot.ts (docs/DESIGN.md §6.2, §14). No image assets from
 // anyone else. No `electron` import, so icon.test.ts can check the pixels.
 import { TRAY_COLORS, type TaskbarTheme } from '../shared/palette';
-import { appIconRgba, gridRgba, MASCOT_16, MASCOT_COLORS, monoGrid } from './mascot';
+import { gridRgba, MASCOT_16, MASCOT_COLORS, monoGrid } from './mascot';
 
 /**
  * The 16 px mascot at `size` px (16, 24 or 32: nearest neighbour, so the pixel art stays crisp) as BGRA with
@@ -45,12 +45,4 @@ export function renderTrayBitmap(size: number, recording: boolean, theme: Taskba
  */
 export function renderTemplateTrayBitmap(size: number, recording: boolean): Buffer {
   return trayBitmap(size, recording, { K: '#000000', R: '#000000' }, monoGrid(MASCOT_16));
-}
-
-/** The app icon (graphite square and mascot, as in build/icon.ico) at `size` px, as premultiplied BGRA. */
-export function renderAppIconBitmap(size: number): Buffer {
-  const rgba = appIconRgba(size);
-  const pixels = Buffer.alloc(size * size * 4);
-  for (let o = 0; o < pixels.length; o += 4) writeBgraPremultiplied(pixels, o, rgba, o);
-  return pixels;
 }

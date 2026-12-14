@@ -1,8 +1,8 @@
 // The mascot "Teclinha" — a white key with a teal headset, a speech balloon and amber rays — chosen by Victor on
-// 14/dez/2026 as the app's logo (docs/DESIGN.md §14). Drawn here, by hand, as pixel-art grids on a real grid; the
-// images Victor generated were only the reference, never copied. One source for every picture of the mascot:
-// the tray (icon-bitmap.ts), the window icon (icon.ts) and scripts/make-icons.mjs (build/icon.ico, icon.icns,
-// icon.png, docs/assets/*.svg and src/renderer/mascot/*.svg). No `electron` import, so tests can read the pixels.
+// 14/dez/2026 as the app's logo (docs/DESIGN.md §14). Drawn here, by hand, as pixel-art grids, for the sizes where
+// Victor's own pictures (docs/assets/mascote/, reduced to src/renderer/mascot/*.png and build/icon.*) turn into a
+// blur or have no pose: the tray (icon-bitmap.ts) and, through scripts/make-icons.mjs, docs/assets/*.svg and the
+// "sem-som" and "erro" states (src/renderer/mascot/*.svg). No `electron` import, so tests can read the pixels.
 import { hexToRgb } from '../shared/palette';
 
 /** Colour of each grid character; '.' is transparent. */
@@ -169,44 +169,5 @@ export function gridRgba(grid: readonly string[], scale: number, colors = MASCOT
   const size = (grid[0]?.length ?? 0) * scale;
   const canvas = { size, pixels: new Uint8Array(size * size * 4) };
   paint(canvas, grid, scale, 0, 0, colors);
-  return canvas.pixels;
-}
-
-/** Background of the app icon: the graphite of the outline (docs/DESIGN.md §14 — why not teal). */
-export const ICON_BACKGROUND = '#28292B';
-
-/**
- * The app icon at `size` px: a graphite rounded square (inset by `margin` px, macOS leaves room around it) with
- * the mascot at the largest integer scale that fits in 80% of the square — the 32 px grid whenever it fits once,
- * else the 16 px one. Below 20 px the square has no room: the 16 px mascot alone, transparent around.
- */
-export function appIconRgba(size: number, margin = 0): Uint8Array {
-  const inner = size - 2 * margin;
-  const room = inner * 0.8;
-  const big = Math.floor(room / 32);
-  const small = Math.floor(room / 16);
-  const canvas = { size, pixels: new Uint8Array(size * size * 4) };
-  if (small === 0) {
-    const scale = Math.max(1, Math.floor(size / 16));
-    const at = Math.floor((size - 16 * scale) / 2);
-    paint(canvas, MASCOT_16, scale, at, at);
-    return canvas.pixels;
-  }
-  const bg = hexToRgb(ICON_BACKGROUND);
-  const radius = 0.225 * inner;
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      // Signed distance to the rounded square, in pixels; one pixel of anti-aliasing on the corners.
-      const qx = Math.abs(px + 0.5 - size / 2) - (inner / 2 - radius);
-      const qy = Math.abs(py + 0.5 - size / 2) - (inner / 2 - radius);
-      const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
-      const alpha = Math.max(0, Math.min(1, 0.5 - d));
-      canvas.pixels.set([bg.r, bg.g, bg.b, Math.round(255 * alpha)], (py * size + px) * 4);
-    }
-  }
-  const [grid, scale] = big >= 1 ? [mascotGrid('pronto'), big] : [MASCOT_16, small];
-  const span = (grid[0]?.length ?? 0) * scale;
-  const at = Math.floor((size - span) / 2);
-  paint(canvas, grid, scale, at, at);
   return canvas.pixels;
 }

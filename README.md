@@ -1,7 +1,8 @@
 # Touch Speaker — ditado por voz para Windows e macOS: fale e o texto aparece onde está o cursor
 
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="Logo do Touch Speaker" width="360">
+  <img src="docs/assets/mascote/mascote-principal.png" alt="Teclinha, o mascote do Touch Speaker" width="200"><br>
+  <strong>Touch Speaker</strong>
 </p>
 
 ![Electron](https://img.shields.io/badge/Electron-44.9.0-47848F?style=flat&logo=electron&logoColor=white)

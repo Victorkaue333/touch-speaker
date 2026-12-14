@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
-import { renderAppIconBitmap, renderTrayBitmap } from '../main/icon-bitmap';
-import { appIconRgba, MASCOT_16, MASCOT_COLORS, MASCOT_STATES, mascotGrid, monoGrid } from '../main/mascot';
+import { renderTrayBitmap } from '../main/icon-bitmap';
+import { MASCOT_16, MASCOT_COLORS, MASCOT_STATES, mascotGrid, monoGrid } from '../main/mascot';
 import { contrastRatio, GRAPHIC_MIN_CONTRAST } from '../shared/contrast';
 import { TRAY_COLORS, type TaskbarTheme } from '../shared/palette';
 
@@ -61,12 +63,45 @@ describe('mascot grids (docs/DESIGN.md §14)', () => {
     assert.ok(mono.includes('K'));
   });
 
-  it('the app icon has the graphite square from 20 px up and the mascot alone at 16 px', () => {
-    const at = (rgba: Uint8Array, size: number, x: number, y: number) => [...rgba.subarray((y * size + x) * 4, (y * size + x) * 4 + 4)];
-    assert.deepEqual(at(appIconRgba(256), 256, 128, 4), [0x28, 0x29, 0x2b, 255]); // top edge of the square
-    assert.equal(at(appIconRgba(256), 256, 0, 0)[3], 0); // rounded corner
-    assert.equal(at(appIconRgba(16), 16, 0, 0)[3], 0); // no square
-    assert.equal(renderAppIconBitmap(48).length, 48 * 48 * 4);
+});
+
+// The app icon is Victor's mascot picture, reduced once into build/ and renderer/mascot/ (docs/DESIGN.md §14).
+describe('app icon files (docs/DESIGN.md §14)', () => {
+  const FRONTEND = path.join(__dirname, '..', '..');
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  const pngSize = (bytes: Buffer) => [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+
+  it('build/icon.ico: 16…256 px, 32-bit DIB below 256 and PNG at 256, as the installer had', () => {
+    const ico = readFileSync(path.join(FRONTEND, 'build', 'icon.ico'));
+    assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1]);
+    const sizes: number[] = [];
+    for (let i = 0; i < ico.readUInt16LE(4); i++) {
+      const e = 6 + 16 * i;
+      const size = ico[e] || 256;
+      const data = ico.subarray(ico.readUInt32LE(e + 12), ico.readUInt32LE(e + 12) + ico.readUInt32LE(e + 8));
+      if (size === 256) assert.deepEqual(pngSize(data), [256, 256]);
+      else assert.deepEqual([data.readUInt32LE(0), data.readInt32LE(4), data.readUInt16LE(14)], [40, size, 32], `${size} px`);
+      sizes.push(size);
+    }
+    assert.deepEqual(sizes, [16, 24, 32, 48, 64, 128, 256]);
+  });
+
+  it('build/icon.icns: one PNG per entry, at its own size', () => {
+    const icns = readFileSync(path.join(FRONTEND, 'build', 'icon.icns'));
+    assert.equal(icns.toString('latin1', 0, 4), 'icns');
+    const types: string[] = [];
+    for (let o = 8; o < icns.length; o += icns.readUInt32BE(o + 4)) {
+      types.push(icns.toString('latin1', o, o + 4));
+      assert.ok(icns.subarray(o + 8, o + 12).equals(PNG), types.at(-1));
+    }
+    assert.deepEqual(types, ['icp4', 'icp5', 'icp6', 'ic07', 'ic08', 'ic09', 'ic10', 'ic11', 'ic12', 'ic13', 'ic14']);
+  });
+
+  it('the window icon (icon.ts) has its 1×, 1.5× and 2× files next to each other', () => {
+    const dir = path.join(FRONTEND, 'src', 'renderer', 'mascot');
+    for (const [file, size] of [['icone.png', 32], ['icone@1.5x.png', 48], ['icone@2x.png', 64]] as const) {
+      assert.deepEqual(pngSize(readFileSync(path.join(dir, file))), [size, size], file);
+    }
   });
 });
 

@@ -322,16 +322,17 @@ describe('the mascot on the pill', () => {
 
   it('pill.html stacks the six state pictures, 32 px, alt="", out of the live region', () => {
     const html = src('pill.html');
-    const imgs = [...html.matchAll(/<img class="m-([\w-]+)" src="mascot\/([\w-]+)\.svg" alt="" width="32" height="32" \/>/g)];
+    const imgs = [...html.matchAll(/<img class="m-([\w-]+)" src="mascot\/([\w.@-]+)" alt="" width="32" height="32" \/>/g)];
     assert.deepEqual(imgs.map((m) => m[1]).sort(), ['colado', 'erro', 'ouvindo', 'pronto', 'sem-som', 'transcrevendo']);
     for (const [, cls, file] of imgs) {
-      assert.equal(cls, file);
-      assert.ok(existsSync(path.join(RENDERER, 'mascot', `${file}.svg`)), `${file}.svg`);
+      // Victor's pictures at 2× where he drew the pose; the grid SVG for the two he did not.
+      assert.equal(file, ['sem-som', 'erro'].includes(cls ?? '') ? `${cls}.svg` : `${cls}-64.png`);
+      assert.ok(existsSync(path.join(RENDERER, 'mascot', file ?? '')), file);
     }
     assert.ok(html.indexOf('class="mascot"') < html.indexOf('aria-live'), 'the mascot sits before, not inside, the row');
   });
 
-  it('pill.css shows one picture per real state, pixelated, and fades it in only without reduced motion', () => {
+  it('pill.css shows one picture per real state, smoothly scaled, and fades it in only without reduced motion', () => {
     const css = src('pill.css');
     const shown = css.match(/((?:\.pill[^{},]*\.m-[\w-]+,?\s*)+)\{\s*opacity: 1;\s*transition: opacity var\(--ts-duration-enter\) ease-out;/)?.[1] ?? '';
     for (const pair of [
@@ -345,7 +346,9 @@ describe('the mascot on the pill', () => {
     ]) {
       assert.ok(shown.includes(pair), pair);
     }
-    assert.match(css, /\.mascot img \{[^}]*image-rendering: pixelated;[^}]*opacity: 0;/);
+    // The PNGs are not on a grid: nearest-neighbour would make them jagged at 32 px. The SVGs are vectors.
+    assert.match(css, /\.mascot img \{[^}]*opacity: 0;/);
+    assert.doesNotMatch(css, /image-rendering/);
     const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
     assert.match(reduced, /\.mascot img \{\s*transition: none !important;/);
   });

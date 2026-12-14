@@ -340,7 +340,7 @@ A arquitetura foi estudada por engenharia reversa do Typeless 2.8.2 ([`referenci
 
 - `frontend/package.json` — `electron-builder` 26.15.3; scripts `clean`, `dist:win`, `dist:mac`, `verify:package`; `npm test` também roda `scripts/**/*.test.mjs`; `electron-winstaller` negado no `allowScripts`.
 - `frontend/electron-builder.yml` — a configuração acima.
-- `frontend/build/` — `icon.ico` e `icon.png` (desenhados por `scripts/make-icons.mjs` a partir da geometria do logo, provisórios até a spec `design-system`; desde 14/dez/2026 o mascote Teclinha, das grades de `src/main/mascot.ts`, com `icon.icns` para o macOS — `docs/DESIGN.md` §14), `installer.nsh` (página de opções, `customInstallMode`, `customInstall`, `customUnInstall`), `entitlements.mac.plist`.
+- `frontend/build/` — `icon.ico` e `icon.png` (desenhados por `scripts/make-icons.mjs` a partir da geometria do logo, provisórios até a spec `design-system`; desde 14/dez/2026 o mascote Teclinha, com `icon.icns` para o macOS; no mesmo dia, reduzidos das imagens do Victor em `docs/assets/mascote/`, e não mais das grades de `src/main/mascot.ts` — `docs/DESIGN.md` §14), `installer.nsh` (página de opções, `customInstallMode`, `customInstall`, `customUnInstall`), `entitlements.mac.plist`.
 - `frontend/scripts/verify-package.mjs` (leitor de `app.asar`, hook `afterPack` e linha de comando), `scripts/package-rules.mjs` (regras puras) e `scripts/package-rules.test.mjs` (TEST-novo-3), `scripts/clean.mjs`.
 - `.github/workflows/release.yml`; `.gitignore` (`release/`).
 - Primeiro build (18/out/2026, PC do Victor): `Touch-Speaker-Setup-0.1.0-win-x64.exe`, 107,2 MB, 87 arquivos no pacote; Fuses e a integridade do `app.asar` conferidos no executável sem abri-lo.

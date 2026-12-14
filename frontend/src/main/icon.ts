@@ -1,7 +1,9 @@
-// Tray and window icons (docs/DESIGN.md §6.2, §14): the mascot's pixels from icon-bitmap.ts.
+// Tray and window icons (docs/DESIGN.md §6.2, §14): the tray from the mascot's grid pixels (icon-bitmap.ts), the
+// window from Victor's picture (src/renderer/mascot/icone.png).
+import { join } from 'node:path';
 import { nativeImage, nativeTheme, type NativeImage } from 'electron';
 import type { TaskbarTheme } from '../shared/palette';
-import { renderAppIconBitmap, renderTemplateTrayBitmap, renderTrayBitmap } from './icon-bitmap';
+import { renderTemplateTrayBitmap, renderTrayBitmap } from './icon-bitmap';
 
 /**
  * Reads the Windows mode (taskbar and tray), which Windows keeps apart from the app mode that the windows
@@ -41,14 +43,9 @@ export function templateTrayIcon(recording: boolean): NativeImage {
 }
 
 /**
- * Icon of the main window (title bar and taskbar): the app icon of build/icon.ico — the mascot on the graphite
- * square — drawn from the same grids, at 32 px and the 1.5× and 2× scales. The taskbar theme no longer changes it.
+ * Icon of the main window (title bar and taskbar): the app icon of build/icon.ico — Victor's mascot picture — at
+ * 32 px; Electron also loads icone@1.5x.png and icone@2x.png beside it. The taskbar theme does not change it.
  */
 export function windowIcon(_theme: TaskbarTheme): NativeImage {
-  const image = nativeImage.createFromBitmap(renderAppIconBitmap(32), { width: 32, height: 32, scaleFactor: 1 });
-  for (const scale of [1.5, 2]) {
-    const size = 32 * scale;
-    image.addRepresentation({ scaleFactor: scale, width: size, height: size, buffer: renderAppIconBitmap(size) });
-  }
-  return image;
+  return nativeImage.createFromPath(join(__dirname, '..', 'renderer', 'mascot', 'icone.png'));
 }

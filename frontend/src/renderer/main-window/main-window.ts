@@ -363,7 +363,7 @@ function renderChip(): void {
   else chip.dataset.dot = '';
   byId('status-chip-icon').replaceChildren(...(icon ? [iconFrom(icon)] : []));
   byId('status-chip-text').textContent = text;
-  byId<HTMLImageElement>('home-mascot').src = `../mascot/${MASCOT_OF_CHIP[state]}.svg`;
+  byId<HTMLImageElement>('home-mascot').src = `../mascot/${MASCOT_OF_CHIP[state]}`;
 }
 
 /**
@@ -371,11 +371,11 @@ function renderChip(): void {
  * "transcrevendo" here: the window does not get that state (it lives in the session).
  */
 const MASCOT_OF_CHIP = {
-  ready: 'pronto',
-  listening: 'ouvindo',
-  pasted: 'colado',
-  warning: 'erro',
-  error: 'erro',
+  ready: 'pronto-128.png',
+  listening: 'ouvindo-128.png',
+  pasted: 'colado-128.png',
+  warning: 'erro.svg',
+  error: 'erro.svg',
 };
 
 /**

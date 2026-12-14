@@ -133,12 +133,11 @@ body {
   height: var(--ts-control-sm);
 }
 
-/* The mascot's 32 px pixel-art grid at 1:1 in every density, so no pixel is resampled (docs/DESIGN.md §14). */
+/* The app icon (Victor's mascot picture, docs/DESIGN.md §14) at 32 px, from its 64 px PNG: a smooth downscale. */
 .brand-logo {
   flex: none;
   width: 32px;
   height: 32px;
-  image-rendering: pixelated;
 }
 
 .brand-name {
@@ -1135,13 +1134,13 @@ select[aria-invalid='true'] {
   gap: var(--ts-space-3) var(--ts-space-4);
 }
 
-/* The mascot Teclinha (docs/DESIGN.md §14) on a screen: its 32 px grid at 2× (64 px), an integer scale in every
-   density, so no pixel is resampled. Decoration (alt=""): the words beside it say the state. */
+/* The mascot Teclinha (docs/DESIGN.md §14) on a screen at 64 px: Victor's pictures from a 128 px PNG (a smooth
+   downscale — they are not on a grid, so never pixelated), the grid SVG for erro. Decoration (alt=""): the words
+   beside it say the state. */
 .mascot {
   flex: none;
   width: 64px;
   height: 64px;
-  image-rendering: pixelated;
 }
 
 .hero-heading {

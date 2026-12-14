@@ -75,7 +75,7 @@ administrativo do modelo destes guias não se aplica a um app de bandeja.
 | Quando cada estado aparece | `src/main/session.ts` (`SessionController`, dono único do estado do ditado); o estado do Início é montado no main (`AppStatus`, `src/main/index.ts:207-220`) |
 | Preferências que mudam a interface | `config.json`: `pill.position`, `sounds` ([`DATABASE.md`](DATABASE.md#configjson)), editáveis também em Configurações; e `theme` (`"system"`, o padrão, `"light"` ou `"dark"`), escolhido no botão de tema da janela principal (§12) |
 | Ícones da janela principal | Lucide 1.52.0, inline em `src/renderer/main-window/index.html`, com a licença ISC em `src/renderer/main-window/LICENSE-lucide.txt` (§11) |
-| Marca | O mascote **Teclinha** em pixel art (§14): `docs/assets/logo.svg`, os ícones do app e da bandeja e, na janela principal, `src/renderer/mascot/pronto.svg` (§6.5) |
+| Marca | O mascote **Teclinha** (§14): as imagens do Victor (`docs/assets/mascote/`, reduzidas em `src/renderer/mascot/*.png` e `build/icon.*`) e as grades de pixel art (`src/main/mascot.ts`: bandeja, `logo.svg`, estados `sem-som` e `erro`) |
 
 Tocam a interface a ADR-07 (sala limpa), a ADR-12 (fonte Inter embutida) e os princípios C1 (privacidade por
 padrão), C2 (nunca roubar o foco) e C3 (nunca digitar lixo) da Constituição
@@ -351,7 +351,7 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 
 | Parte | O que é | Quando aparece |
 | --- | --- | --- |
-| Mascote (desde 14/dez/2026, fase 4 do redesign) | O **Teclinha** (§14) de 32 px, a grade de 32 × 32 em 1:1 (`image-rendering: pixelated`), na borda esquerda, centralizado na altura da pílula (`.mascot`, `position: absolute`; o `padding-left` da pílula é 56 px = 14 + 32 + 10). Seis `<img alt="">` empilhados de `src/renderer/mascot/`, um visível por estado, escolhido só pelo `data-state` e `data-tone` que a pílula já recebe — sem canal nem campo novo. O que entra aparece em `--ts-duration-enter` (150 ms); o que sai some na hora (o mascote do ditado anterior nunca pisca na entrada); com "reduzir movimento", troca seca. Decoração: o estado está em texto na `.row` | `listening` → `ouvindo` (atento, ondas); `transcribing` → `transcrevendo` (concentrado); "Colado ✓" → `colado` (feliz, ✓); "Nada ouvido" → `sem-som` (dúvida, "?"); `error` e o aviso sem `tone` (texto só copiado) → `erro` (preocupado, "!"); "Cancelado" → `pronto` (a tecla volta a estar livre) |
+| Mascote (desde 14/dez/2026, fase 4 do redesign) | O **Teclinha** (§14) de 32 px — as imagens do Victor de um PNG de 64 px (redução suave) em `pronto`, `ouvindo`, `transcrevendo` e `colado`, a grade SVG em `sem-som` e `erro` —, na borda esquerda, centralizado na altura da pílula (`.mascot`, `position: absolute`; o `padding-left` da pílula é 56 px = 14 + 32 + 10). Seis `<img alt="">` empilhados de `src/renderer/mascot/`, um visível por estado, escolhido só pelo `data-state` e `data-tone` que a pílula já recebe — sem canal nem campo novo. O que entra aparece em `--ts-duration-enter` (150 ms); o que sai some na hora (o mascote do ditado anterior nunca pisca na entrada); com "reduzir movimento", troca seca. Decoração: o estado está em texto na `.row` | `listening` → `ouvindo` (atento, ondas); `transcribing` → `transcrevendo` (concentrado); "Colado ✓" → `colado` (feliz, ✓); "Nada ouvido" → `sem-som` (dúvida, "?"); `error` e o aviso sem `tone` (texto só copiado) → `erro` (preocupado, "!"); "Cancelado" → `pronto` (a tecla volta a estar livre) |
 | Selo de estado (desde 14/dez/2026) | Linha de cima (`.top`, `aria-hidden`): ponto de 6 px na cor do estado (`--ts-recording` ouvindo, com pulso lento parado com "reduzir movimento"; `--ts-working` transcrevendo; `--ts-error` erro; `--ts-notice` aviso e "Pronto"; `--ts-text-muted` silêncio) + rótulo curto (`badge`), 12 px / 500, em `--ts-text-muted` (em `--ts-error` no erro e `--ts-notice` nos avisos) — só tokens de texto já conferidos em ≥ 4,5:1 nos quatro fundos | Todo estado visível, menos "Cancelado" |
 | "Esc cancela" (desde 14/dez/2026) | Na ponta direita da linha de cima (`#esc`, `escHint`), 12 px / 400, `--ts-text-muted` | Só em `listening` (o `Esc` não cancela a transcrição) |
 | Barras | 7 barras de 3 px (4 px até 14/dez/2026), 3 px entre elas, em `--ts-recording` (a cor do áudio), cantos arredondados, nunca abaixo de 7 px, escala vertical pelo nível do microfone | `listening` |
@@ -409,8 +409,8 @@ em 2,45:1 sobre o Laranja (3,07 Vermelho, 3,08 Azul) — aceito por ser decoraç
 - Gerado em 16 px e nas escalas 1,5× e 2×, isto é, 16/24/32 px, por vizinho mais próximo (o 24 repete uma linha e
   uma coluna sim, outra não); o Windows escolhe pela escala da tela (`src/main/icon.ts`).
 - O ícone da janela principal na barra de título e na barra de tarefas (`windowIcon`, `src/main/icon.ts`) é o
-  ícone do app — o mascote no quadrado grafite, o mesmo do `build/icon.ico` (§14) —, em 32 px e nas escalas 1,5× e
-  2×; não depende mais do tema da barra.
+  ícone do app — a imagem do Victor, a mesma do `build/icon.ico` (§14) —, `src/renderer/mascot/icone.png` (32 px),
+  com `icone@1.5x.png` e `icone@2x.png` ao lado, que o Electron carrega sozinho; não depende do tema da barra.
 - Variante "gravando": o mascote com os **raios** no canto superior direito, onde antes ficava o ponto (forma, não
   só cor). Troca enquanto a sessão grava e volta ao normal ao parar, cancelar ou falhar (`src/main/tray.ts`,
   `src/main/session.ts`).
@@ -515,9 +515,9 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     cortado** (brief do Victor de 14/dez/2026 — aparecia "Touch Spea…"): ele não encolhe, os dois botões da linha
     têm 32 px (`--ts-control-sm`) e, quando os quatro não cabem (escala de texto grande), os botões descem para uma
     linha própria, à direita (`flex-wrap`); não há mais reticências. Desde 14/dez/2026 (pedido do
-    Victor) o mascote é um `<img>` de `../mascot/pronto.svg` com `alt=""` (decorativo; o nome ao lado é o
-    rótulo), em **32 px fixos** — a grade 1:1 em qualquer densidade, com `image-rendering: pixelated` — e nas
-    cores dele nos dois temas; a CSP já permitia `img-src 'self'`. Até essa data era o quadrado `#13A89E` com
+    Victor) o mascote é um `<img>` com `alt=""` (decorativo; o nome ao lado é o rótulo), em **32 px fixos**, nas
+    cores dele nos dois temas — desde a troca para as imagens do Victor (14/dez/2026), o ícone do app,
+    `../mascot/icone@2x.png` (64 px reduzidos a 32); a CSP já permitia `img-src 'self'`. Até essa data era o quadrado `#13A89E` com
     microfone, em SVG inline de 28 px.
   - **Botão de tema** (18/out/2026, FR-UI-39…41): no topo da barra lateral, na linha do logo (até 12/dez/2026 ficava
     no rodapé, ao lado de Configurações; continua um só), um botão
@@ -652,7 +652,7 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     "Segure {tecla}, fale e solte…", a primeira linha de "Como ditar" no card logo abaixo; o como ditar fica só no
     card). "Início" continua o nome do item na barra lateral.
   - **Card "Pronto para ditar"** (`#home-state-card`), no lugar dos antigos "Como ditar", "Estado" e "Chave da
-    Groq": o **mascote Teclinha** em 64 px (a grade de 32 px a 2×, `image-rendering: pixelated`, `alt=""`; até
+    Groq": o **mascote Teclinha** em 64 px (a imagem do Victor de um PNG de 128 px, ou a grade SVG no `erro`, `alt=""`; até
     14/dez/2026 era o `mic` da Lucide num círculo `--ts-hover`), com a figura do estado que a janela recebe —
     `pronto`, `ouvindo`, `colado` nos 4 s de "Colado" e `erro` sem chave ou com a tecla com problema
     (`MASCOT_OF_CHIP`, trocada junto com o selo do cabeçalho; não há `transcrevendo`, a janela não recebe esse
@@ -1003,9 +1003,10 @@ Touch Speaker", "Abrir pasta de configuração", "Sair". A janela principal não
 | --- | --- | --- |
 | SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html` (card `#home-state-card`; e o `<template id="icon-alert">`, clonado no selo de estado e nos avisos das entradas) | Janela principal, card "Pronto para ditar" e selo de estado em aviso ou erro (no estado pronto, o `check` da Lucide, abaixo) |
 | SVG inline próprio | Dois glifos de 16 px escritos em `src/renderer/pill.html` (triângulo de alerta; prancheta) | Pílula, estados `error` e `notice`, ao lado do mascote |
-| SVG próprio | O mascote Teclinha, `src/renderer/mascot/*.svg` (seis estados, gerados por `scripts/make-icons.mjs`) | Topo da barra lateral da janela principal (`pronto.svg`, §6.5, §14); os seis na pílula, um por estado (§6.1, desde 14/dez/2026) |
+| PNG do Victor | O mascote Teclinha, `src/renderer/mascot/*.png` (`pronto`, `ouvindo`, `transcrevendo`, `colado` em 64 e 128 px; `icone` em 32/48/64), reduzidos das imagens dele (§14) | Barra lateral (`icone@2x.png`), card "Pronto para ditar", estados vazios, pílula e ícone da janela |
+| SVG próprio | O mascote em grade, `src/renderer/mascot/{sem-som,erro}.svg` (gerados por `scripts/make-icons.mjs`) | Pílula e card "Pronto para ditar" nos dois estados que as imagens do Victor não têm (§6.1, §6.5) |
 | **Lucide 1.52.0** (licença ISC), SVG inline | Vinte e um ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, desde 12/dez/2026 os do botão da barra lateral, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
-| Desenho em código | O mascote, das grades de `src/main/mascot.ts` (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) e da janela principal (32 px) |
+| Desenho em código | O mascote, das grades de `src/main/mascot.ts` (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) |
 
 **Lucide.** É a biblioteca de ícones que o shadcn/ui usa, com licença ISC. Entrou em 18/out/2026, a pedido do
 Victor, junto com o estilo shadcn da janela principal (§6.5). Os ícones estão **vendorizados**: copiados do
@@ -1127,37 +1128,46 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 
 | Arquivo | O que é | Usado em |
 | --- | --- | --- |
-| `docs/assets/logo.svg` (720 × 200) e `logo-vertical.svg` (360 × 320) | O mascote **Teclinha** (32 × 32 px, cada pixel em 5 ou 6 unidades) e "Touch" em `#13A89E`, "Speaker" em `#8B8B95`, slogan "fale · solte · está escrito" em Inter (com reserva: o GitHub não carrega a Inter) — ao lado e embaixo | Topo do `README.md` (o horizontal) |
+| `docs/assets/mascote/estado-{pronto,ouvindo,transcrevendo,colado}.png`, `mascote-principal.png` (1254 × 1254) | **As imagens do Victor**, geradas por ele numa IA de imagem em 14/dez/2026, sem alteração: a fonte das versões do app | `mascote-principal.png` no topo do `README.md` (com o nome em texto); as outras, reduzidas, abaixo |
+| `frontend/src/renderer/mascot/{pronto,ouvindo,colado}-{64,128}.png`, `transcrevendo-64.png` | Os quatro estados reduzidos, numa escala e num alinhamento só (alguns KB cada) | Pílula (64 px mostrados em 32) e janela principal (128 px mostrados em 64) |
+| `frontend/src/renderer/mascot/icone.png`, `icone@1.5x.png`, `icone@2x.png` (32/48/64 px) | O ícone do app | Ícone da janela (`windowIcon`) e topo da barra lateral |
+| `frontend/build/icon.ico` (16…256 px: DIB de 32 bits abaixo de 256, PNG em 256), `icon.icns` (16…1024 px, PNG por entrada), `icon.png` (1024 px) | Ícone do app: o corpo do `estado-pronto.png` (sem as ondas), fundo transparente; no macOS com a margem de 100/1024 | Instalador e executável do Windows; app do macOS (`electron-builder.yml`) |
+| `frontend/src/renderer/mascot/{sem-som,erro}.svg` | Os dois estados sem imagem do Victor, na grade de 32 × 32 | Pílula e card "Pronto para ditar" |
+| `docs/assets/logo.svg` (720 × 200) e `logo-vertical.svg` (360 × 320) | O mascote em grade (32 × 32) e "Touch Speaker" em SVG | Não usados no README desde a troca; ficam como versão vetorial (o `tokens.test.ts` lê o `logo.svg`) |
 | `docs/assets/bandeja-16.svg`, `-branco.svg`, `-preto.svg` | O mascote de 16 px da bandeja, colorido e no traço monocromático branco e preto | Referência da bandeja (§6.2) |
-| `frontend/src/renderer/mascot/{pronto,ouvindo,transcrevendo,colado,sem-som,erro}.svg` | Os seis estados do mascote, 32 × 32 | `pronto.svg` na barra lateral (§6.5); os seis na pílula, um por estado (§6.1) |
-| `frontend/build/icon.ico` (16…256 px), `icon.icns` (16…1024 px), `icon.png` (1024 px) | Ícone do app: o mascote num quadrado arredondado grafite `#28292B` | Instalador e executável do Windows; app do macOS (`electron-builder.yml`) |
 | `frontend/src/renderer/fonts/InterVariable.woff2` + `OFL.txt` | Inter 4.1, variável, sem modificação, sob SIL OFL 1.1 | Todo texto das janelas (§4) |
 | `frontend/src/renderer/main-window/LICENSE-lucide.txt` | Licença ISC da Lucide 1.52.0, sem modificação | Ícones da barra lateral da janela principal (§11) |
 
-- **O mascote Teclinha** (Victor, 14/dez/2026): uma tecla branca com sombra teal, rosto feliz (olhos fechados em
-  arco, bochechas coral, boca aberta com língua), fone teal sobre a cabeça, balão de fala com "…" e raios âmbar,
-  com contorno grafite. Escolhido pelo Victor entre imagens que ele gerou numa IA de imagem; aqui ele foi
-  **redesenhado à mão numa grade real** (32 × 32 e 16 × 16), sem recortar nem redimensionar as imagens geradas, que
-  eram borradas e sem grade. Substitui o quadrado `#13A89E` com microfone, genérico, de 18/out/2026 (D10 da spec
-  `design-system`, revista).
-- **Uma fonte só:** as grades ficam em `src/main/mascot.ts` (`mascotGrid(estado)`, `MASCOT_16`, `monoGrid`,
-  `appIconRgba`); a bandeja e o ícone da janela as pintam em código, e `scripts/make-icons.mjs` escreve a partir
-  delas todos os arquivos da tabela acima (`npm run build` antes; os arquivos vão no git). Paleta do mascote:
-  grafite `#28292B`, branco, sombra `#D5DDDD`, teal `#13A89E` / `#0D7A72` / `#45CCC0`, coral `#FF8A9A`, âmbar
-  `#F5A623` e, só no "!" do erro, `#E5484D`. Fica no `mascot.ts`, fora dos tokens: é arte, não cor de interface.
-- **Pixel art só em múltiplos inteiros:** os SVGs usam `shape-rendering="crispEdges"`; quem os mostrar usa 32, 64…
-  px (16, 32… no de 16 px) e `image-rendering: pixelated` se rasterizar. Os ícones do app escalam por vizinho mais
-  próximo: o 32 × 32 inteiro sempre que cabe uma vez em 80% do quadrado, senão o de 16 × 16; em 16 px, o de
-  16 × 16 sozinho, sem quadrado.
-- **Quadrado grafite, não teal:** sobre o teal, o fone e o corpo teal do mascote se confundem com o fundo e só o
-  contorno os separa; sobre o grafite, o teal (4,94:1) e o branco se destacam. O contorno some no grafite, mas o
-  recorte do mascote vem dos preenchimentos. O grafite é também o da pílula e do tema escuro.
-- **Estados** (`src/renderer/mascot/`): pronto (sorrindo, balão "…", raios), ouvindo (olhos abertos, ondas teal no
-  lugar do balão), transcrevendo (concentrado, olhos em traço, balão "…"), colado (feliz, balão com ✓ teal, raios),
-  sem som (dúvida, sobrancelha erguida, balão com "?" âmbar), erro (preocupado, balão com "!" vermelho). Na janela
-  principal (desde 14/dez/2026, §6.5): o `pronto` no topo da barra lateral (32 px) e nos estados vazios do Histórico
-  e do Dicionário (64 px), e `pronto`, `ouvindo`, `colado` e `erro` no card "Pronto para ditar" (64 px), sempre em
-  escala inteira, `image-rendering: pixelated` e `alt=""`; na pílula, por estado (§6.1).
+- **O mascote Teclinha** (Victor, 14/dez/2026): uma tecla branca com sombra teal, rosto feliz, bochechas coral,
+  fone teal e contorno escuro; raios âmbar, ondas de som, balão "…" ou ✓ conforme a pose. **Origem:** imagens que o
+  **Victor gerou** numa IA de imagem (ChatGPT) e escolheu; são dele e entram no app desde 14/dez/2026 (antes, o
+  mascote fora redesenhado à mão numa grade de 32 × 32, que fica para a bandeja e os estados sem imagem).
+- **Qual imagem vai onde:** `pronto` = a pose sem raios, de olhos abertos e com ondas (a mais limpa, e a que lê
+  melhor pequena); `ouvindo` = olhos abertos, raios e ondas; `transcrevendo` = olhos fechados sorrindo e balão
+  "…"; `colado` = o mesmo com o balão ✓ verde; o ícone do app = o corpo do `pronto`, sem as ondas, para encher o
+  quadrado em 16 px. `sem-som` e `erro` continuam a grade (`src/main/mascot.ts`): não há pose do Victor para eles,
+  nem versão monocromática — a bandeja segue na grade de 16 px, porque a imagem grande vira um borrão em 16 px.
+- **Como foram reduzidas** (uma vez, com Python + Pillow, fora do projeto; os arquivos vão no git): os pixels quase
+  transparentes (alfa < 16) foram zerados — eram as "franjas" amarelas e vermelhas em volta dos raios, invisíveis
+  sobre fundo, mas que mancham ao reduzir —; os quatro estados ficaram na mesma escala (altura do corpo) e no mesmo
+  alinhamento (canto inferior esquerdo do corpo), num quadrado comum, para o mascote não pular ao trocar de estado;
+  a redução é Lanczos com alfa pré-multiplicado. Para refazer, repita o processo a partir de `docs/assets/mascote/`.
+- **Nunca `image-rendering: pixelated`** nas imagens do Victor: elas não estão numa grade, e o vizinho mais próximo
+  as serrilha em 32 px. Os PNG vêm em 2× do tamanho mostrado e o navegador reduz. Os SVGs da grade usam
+  `shape-rendering="crispEdges"` e são vetores, então também dispensam a regra.
+- **A grade** (`src/main/mascot.ts`: `mascotGrid(estado)`, `MASCOT_16`, `monoGrid`) pinta a bandeja em código e,
+  por `scripts/make-icons.mjs`, os SVGs da tabela acima (`npm run build` antes); o script não escreve mais o ícone
+  do app nem os quatro estados das imagens do Victor. Paleta da grade: grafite `#28292B`, branco, sombra `#D5DDDD`,
+  teal `#13A89E` / `#0D7A72` / `#45CCC0`, coral `#FF8A9A`, âmbar `#F5A623` e, só no "!" do erro, `#E5484D` — arte,
+  fora dos tokens.
+- **Ícone sem o quadrado grafite** (até 14/dez/2026 o mascote em grade ia num quadrado grafite): a imagem do Victor
+  tem contorno escuro e face branca, e lê nas barras clara e escura sem fundo; o quadrado só a encolheria em 16 px.
+- **Uso na janela principal** (§6.5): `icone@2x.png` no topo da barra lateral (32 px), `pronto` nos estados vazios
+  do Histórico e do Dicionário e `pronto`, `ouvindo`, `colado` e `erro` no card "Pronto para ditar" (64 px), sempre
+  com `alt=""`; na pílula, por estado (§6.1). Conferência na tela pendente.
+- **Logo horizontal do ChatGPT** (mascote + "Touch Speaker" em teal e preto): veio com uma névoa branca e cinza
+  borrada em volta, sem transparência limpa, e por isso não foi usado; para usá-lo, precisa ser refeito com fundo
+  transparente.
 - O verde-azulado `#13A89E` continua a cor do app (D12): o primitivo `--ts-palette-teal`, o preenchimento do botão
   principal, o foco e a gravação no escuro (o acento de **texto** do escuro é o `#20B2A7`, um pouco mais claro, D15) e,
   escurecido (`#08766F`, `#0F8A81`), no claro. O `tokens.test.ts` confere que o `logo.svg` traz o primitivo.
@@ -1165,8 +1175,8 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
   `package.json`, `<title>` da pílula (`src/renderer/pill.html:9`) e da janela principal
   (`src/renderer/main-window/index.html:9`; título da `BrowserWindow`, `src/main/main-window.ts:84`), o topo da
   barra lateral e a pasta de dados `%APPDATA%\Touch Speaker` (`src/main/index.ts:52`).
-- A pílula não aparece na barra de tarefas; a janela principal aparece, com o ícone do app desenhado em código
-  (`windowIcon`, §6.2), e a bandeja com o mascote de 16 px (§6.2).
+- A pílula não aparece na barra de tarefas; a janela principal aparece, com o ícone do app (`windowIcon`, a imagem
+  do Victor, §6.2), e a bandeja com o mascote de 16 px em grade (§6.2).
 
 ## 16. Herança: código órfão e morto
 

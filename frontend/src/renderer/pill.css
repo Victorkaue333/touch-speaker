@@ -62,7 +62,8 @@ body[data-anchor='top'] {
 }
 
 /* ---- The mascot Teclinha (revision of 14/dez/2026, docs/DESIGN.md §14) ----
-   32 px, the SVG grid at 1:1, so no pixel is resampled; centred on the left edge whatever the pill's height. Six
+   32 px — Victor's pictures from a 64 px PNG (smooth downscale, never pixelated: they are not on a grid), the grid
+   SVGs of sem-som and erro drawn as vectors —; centred on the left edge whatever the pill's height. Six
    pictures stacked, one shown per state; the one coming in fades in, the one leaving cuts out at once, so the last
    dictation's picture never shows while the pill fades in. Cancelado shows "pronto": the key is free again. A plain
    notice (paste refused) shares the error's worried face. Decoration (alt=""): the row says the state in words. */
@@ -82,7 +83,6 @@ body[data-anchor='top'] {
   display: block;
   width: 32px;
   height: 32px;
-  image-rendering: pixelated;
   opacity: 0;
 }
 
