@@ -1,4 +1,4 @@
-# 🎙️ Touch Speaker — ditado por voz para Windows e macOS: fale e o texto aparece onde está o cursor
+# Touch Speaker — ditado por voz para Windows e macOS: fale e o texto aparece onde está o cursor
 
 <p align="center">
   <img src="docs/assets/logo.svg" alt="Logo do Touch Speaker" width="360">
