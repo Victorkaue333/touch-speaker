@@ -225,8 +225,9 @@ idle ──start──► recording ──stop──► transcribing ──texto
 > sem `tone` (texto só copiado) → preocupado, "Cancelado" → o "pronto" (a tecla volta a estar livre). O mascote é
 > decoração (`alt=""`); o anúncio continua o da linha de estado. Troca em 150 ms (só o que entra), seca com
 > "reduzir movimento". As barras afinam de 4 para 3 px, com a cor do áudio escolhida pela pessoa (teal por padrão);
-> os glifos de erro e de aviso e a linha pontilhada de "Nada ouvido" saem, porque o mascote diz o mesmo. Janela,
-> posição, foco, hook, captura e inserção não mudam. Visual em [DESIGN.md §6.1](../../DESIGN.md#61-pílula); testes
+> os glifos de erro e de aviso (FR-DS-08, FR-DS-09) e a linha pontilhada de "Nada ouvido" ficam, ao lado do mascote.
+> Janela, posição, foco, hook, captura e inserção não mudam. O texto perde 42 px de largura: no macOS, a mensagem
+> `mic_denied` passa de duas linhas e perde o fim nas reticências (a decidir com o Victor). Visual em [DESIGN.md §6.1](../../DESIGN.md#61-pílula); testes
 > em `frontend/src/test/session-pill.test.ts` e `tokens.test.ts`; roteiro V20 abaixo.
 
 > **Revisão de 13/dez/2026 (aval do Victor 13/dez/2026):** em `handsfree`, `recording` também sai sozinho
@@ -340,8 +341,8 @@ IPC e erros em [API.md, "Contratos" e "Códigos de erro"](../../API.md#contratos
 - [ ] V16 (13/dez/2026) Toque, fala, pausa de 1–2 s, mais fala → não encerra no meio; segurar para falar com pausa de 5 s → não encerra
 - [ ] V17 (13/dez/2026) Terminar um ditado mãos livres dizendo "beleza?" → "beleza?" aparece no texto
 - [ ] V18 (14/dez/2026) Ditar no Bloco de Notas → "Colado ✓" com o começo do texto por ~1,2 s; apertar a tecla logo em seguida → começa a ouvir na hora; o cursor continua no Bloco de Notas
-- [ ] V19 (14/dez/2026) Selo e "Esc cancela" nos quatro fundos da pílula; "Nada ouvido" com selo cinza (a linha pontilhada saiu na fase 4, V20); Prompt de Comando como administrador → continua "Texto copiado — cole com Ctrl+V"
-- [ ] V20 (14/dez/2026, fase 4) Mascote na pílula, nos quatro fundos e com 100 % e 150 % de escala do Windows: atento ao ouvir, concentrado ao transcrever, feliz no "Colado ✓", em dúvida no "Nada ouvido", preocupado num erro (sem chave) e no "Texto copiado", "pronto" no "Cancelado"; nítido (sem borrão), sem piscar o mascote do ditado anterior quando a pílula aparece; com "reduzir movimento" ligado, troca seca; barras mais finas na cor do áudio escolhida; mensagem de erro longa cabe em duas linhas; a pílula nunca rouba o foco
+- [ ] V19 (14/dez/2026) Selo e "Esc cancela" nos quatro fundos da pílula; "Nada ouvido" com selo cinza e linha pontilhada; Prompt de Comando como administrador → continua "Texto copiado — cole com Ctrl+V"
+- [ ] V20 (14/dez/2026, fase 4) Mascote na pílula, nos quatro fundos e com 100 % e 150 % de escala do Windows: atento ao ouvir, concentrado ao transcrever, feliz no "Colado ✓", em dúvida no "Nada ouvido", preocupado num erro (sem chave) e no "Texto copiado", "pronto" no "Cancelado"; nítido (sem borrão), sem piscar o mascote do ditado anterior quando a pílula aparece; com "reduzir movimento" ligado, troca seca; barras mais finas na cor do áudio escolhida; glifos de erro e de aviso e a linha pontilhada ao lado do mascote; a pílula nunca rouba o foco
 - [ ] Latência: 30 ditados, p50/p95 calculados do log
 
 ## 13. Tarefas

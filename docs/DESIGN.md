@@ -356,7 +356,10 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 | "Esc cancela" (desde 14/dez/2026) | Na ponta direita da linha de cima (`#esc`, `escHint`), 12 px / 400, `--ts-text-muted` | Só em `listening` (o `Esc` não cancela a transcrição) |
 | Barras | 7 barras de 3 px (4 px até 14/dez/2026), 3 px entre elas, em `--ts-recording` (a cor do áudio), cantos arredondados, nunca abaixo de 7 px, escala vertical pelo nível do microfone | `listening` |
 | Três pontos | Círculos de 6 px em `--ts-working`, pulsando (parados em opacidades 1 / 0,65 / 0,3 com "reduzir movimento") | `transcribing` |
+| Glifo de erro | Triângulo de alerta preenchido, 16 px, em `--ts-error` (SVG inline), entre o mascote e o texto (FR-DS-08) | `error` |
+| Glifo de aviso | Prancheta em contorno, 16 px, traço `--ts-notice` (SVG inline), entre o mascote e o texto (FR-DS-09) | `notice` sem `tone` (o texto só copiado); "Cancelado", "Nada ouvido" e "Colado ✓" não têm |
 | Rótulo | Texto principal (`message`), 13 px / 500, em `--ts-text` (em `--ts-error` no erro); quebra em até 2 linhas, reticências só como último recurso. | Todo estado visível |
+| Linha pontilhada (desde 14/dez/2026) | 40 px, traço de 2 px pontilhado em `--ts-text-muted`, no lugar das barras | `notice` "Nada ouvido" (`tone: 'silence'`) |
 | Dica | Texto secundário (`hint`), 12 px / 400, em `--ts-text-muted`, numa linha, some quando vazio | Mãos livres; últimos 30 s |
 | Cronômetro | `m:ss`, 12 px / 400, em `--ts-text-muted` (em `--ts-notice` nos últimos 30 s) | Só em `listening` |
 | Legenda (desde 13/dez/2026) | Embaixo da linha de cima (`.caption`, `#caption`): o texto da prévia, `--ts-font-size-sm` / 400 em `--ts-text`, até **duas linhas** (`max-height: 2lh`), alinhado por baixo — o que passa some por cima, nunca as palavras novas; o main já corta em ~110 caracteres com "…" no começo. Depois de 30 s fica parada em `--ts-text-muted` (`data-caption-frozen`). Desde 14/dez/2026 as palavras que a última prévia trouxe ficam em 600 (`.fresh`, a partir de `captionFreshAt`), o resto como antes — só peso, sem cor nova e sem animação. Sem animação de altura nem de texto (nada a parar com "reduzir movimento"); com legenda, o cronômetro vai para a borda direita | Só com `liveCaption`, em `listening` e `transcribing`, depois da primeira prévia (D8, D9) |
@@ -368,9 +371,12 @@ Hierarquia: o rótulo é o texto principal; selo, "Esc cancela", dica e cronôme
 Altura (desde 14/dez/2026, não conferida na tela): com o selo, a pílula de uma linha passa de 40 para ~52 px, e
 ~90 px com duas linhas de legenda ou com a citação de "Colado ✓" — cabe na janela de 120 px (160 com a legenda).
 O mascote não muda a altura (fica fora do fluxo, 32 px dentro do mínimo de 40) e tira 42 px da largura do texto
-(a pílula segue no máximo de 400 px, na janela de 460): uma mensagem de erro longa quebra em duas linhas um pouco
-antes. Até 14/dez/2026 (fase 4) havia glifos de erro (triângulo) e de aviso (prancheta) e uma linha pontilhada em
-"Nada ouvido" — o mascote os substitui.
+(a pílula segue no máximo de 400 px, na janela de 460): o rótulo de erro fica com até 304 px por linha (346 antes).
+Todas as mensagens cabem em duas linhas, menos uma do macOS: `mic_denied` ("Sem permissão para usar o microfone —
+veja Ajustes do Sistema → Privacidade e Segurança → Microfone", ~661 px em Inter 13 px / 500) perde o fim para as
+reticências — divergência registrada no §19, a decidir com o Victor (mensagem mais curta ou três linhas no erro).
+Os glifos de erro e de aviso e a linha pontilhada continuam ao lado do mascote: FR-DS-08 e FR-DS-09 pedem os glifos,
+e a cor nunca é o único sinal.
 
 Contraste do mascote (decoração, `alt=""`): a face branca fica ≥ 7:1 nos quatro fundos (`tokens.test.ts`), e é ela
 que desenha a forma. O contorno grafite `#28292B` some sobre a pílula grafite, e as ondas teal do `ouvindo` ficam
@@ -833,10 +839,10 @@ Os estados da pílula estão abaixo; os da janela principal, no §6.5.
 | `listening` com legenda (desde 13/dez/2026, só com `liveCaption`) | Igual + a legenda embaixo, até duas linhas; depois de 30 s, parada e esmaecida | "Ouvindo…" + o texto da prévia | Como os outros `listening`; a legenda segue em `transcribing` (D8) e some com a pílula; não aparece em `notice` nem `error`. Prévia que falha não muda nada na tela (D11) |
 | `transcribing` | Selo "Transcrevendo" + 3 pontos `--ts-working` + mascote `transcrevendo` | "Transcrevendo…" | Texto inserido → `notice` "Colado ✓" (desde 14/dez/2026; antes `hidden`); sem fala → `hidden`; falha → `error`; texto só copiado (app elevado ou colagem recusada) → `notice` |
 | `notice` (colado, desde 14/dez/2026) | Selo "Pronto" em `--ts-notice`, mascote `colado`, citação do texto colado embaixo | "Colado ✓" + “começo do texto…” | Some após 1,2 s; a tecla nesse meio-tempo começa outro ditado na hora (a sessão já está `idle`) |
-| `notice` | Selo "Aviso" em `--ts-notice` + mascote `erro` (até 14/dez/2026, glifo de prancheta) | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
+| `notice` | Selo "Aviso" + mascote `erro` + glifo de clipboard em `--ts-notice` | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
 | `notice` (cancelado) | Sem selo; mascote `pronto` | "Cancelado" | Some após 600 ms |
-| `notice` (nada ouvido, desde 13/dez/2026) | Selo cinza "Silêncio" e mascote `sem-som` (a linha pontilhada de 14/dez/2026 saiu na fase 4) | "Nada ouvido" | Some após 600 ms; nada foi enviado à Groq |
-| `error` | Selo "Erro" e texto em `--ts-error`, mascote `erro` (até 14/dez/2026, glifo de alerta) | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s + 40 ms por caractere (máx. 10 s; `messageVisibleMs`) |
+| `notice` (nada ouvido, desde 13/dez/2026) | Selo cinza "Silêncio", mascote `sem-som` e linha pontilhada no lugar das barras (desde 14/dez/2026) | "Nada ouvido" | Some após 600 ms; nada foi enviado à Groq |
+| `error` | Selo "Erro", mascote `erro`, glifo de alerta e texto em `--ts-error` | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s + 40 ms por caractere (máx. 10 s; `messageVisibleMs`) |
 | `hidden` | — | — | — |
 
 Valores de cada estado — **os mesmos nos dois temas** desde 10/dez/2026 (D14: superfície grafite `#28292B`, com
@@ -846,8 +852,8 @@ as cores do tema escuro dentro dela; bloco `.pill` de `tokens.css`):
 | --- | --- |
 | `listening` | ponto do selo e barras no verde-azulado `#13A89E`; "Ouvindo…" em `#F5F5F5`; selo, "Esc cancela", cronômetro e dica em `#A1A1AA` (desde 14/dez/2026, D15); últimos 30 s: cronômetro em `#A0C480` |
 | `transcribing` | ponto do selo e três pontos em Candle `#EFE9D7`; selo em `#A1A1AA` |
-| `notice` | ponto e selo em `#A0C480`, texto em `#F5F5F5`; "Colado ✓" igual, com a citação em `#A1A1AA`; "Nada ouvido": ponto e selo em `#A1A1AA` |
-| `error` | ponto, selo e texto em `#F2A494` |
+| `notice` | ponto, selo e glifo em `#A0C480`, texto em `#F5F5F5`; "Colado ✓" igual, com a citação em `#A1A1AA`; "Nada ouvido": ponto, selo e linha pontilhada em `#A1A1AA` |
+| `error` | ponto, selo, glifo e texto em `#F2A494` |
 
 Até 10/dez/2026 a pílula seguia o tema: no escuro, Black Hole com texto Alabaster, muted `#ABA9A5`, aviso Moss
 Green e erro `#E08A7A`; no claro, branca com gravação `#0F8A81`, muted e transcrevendo `#65656D`, aviso `#567140`
@@ -939,7 +945,8 @@ Touch Speaker", "Abrir pasta de configuração", "Sair". A janela principal não
 | Fonte | Como carrega | Onde aparece |
 | --- | --- | --- |
 | SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html` (card `#home-state-card`; e o `<template id="icon-alert">`, clonado no selo de estado e nos avisos das entradas) | Janela principal, card "Pronto para ditar" e selo de estado em aviso ou erro (no estado pronto, o `check` da Lucide, abaixo) |
-| SVG próprio | O mascote Teclinha, `src/renderer/mascot/*.svg` (seis estados, gerados por `scripts/make-icons.mjs`) | Topo da barra lateral da janela principal (`pronto.svg`, §6.5, §14); os seis na pílula, um por estado (§6.1, desde 14/dez/2026; antes dois glifos SVG inline de 16 px, triângulo e prancheta) |
+| SVG inline próprio | Dois glifos de 16 px escritos em `src/renderer/pill.html` (triângulo de alerta; prancheta) | Pílula, estados `error` e `notice`, ao lado do mascote |
+| SVG próprio | O mascote Teclinha, `src/renderer/mascot/*.svg` (seis estados, gerados por `scripts/make-icons.mjs`) | Topo da barra lateral da janela principal (`pronto.svg`, §6.5, §14); os seis na pílula, um por estado (§6.1, desde 14/dez/2026) |
 | **Lucide 1.52.0** (licença ISC), SVG inline | Vinte e um ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, desde 12/dez/2026 os do botão da barra lateral, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
 | Desenho em código | O mascote, das grades de `src/main/mascot.ts` (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) e da janela principal (32 px) |
 
@@ -1153,6 +1160,11 @@ conferidos pelo `npm test`. Tela nova de verdade começa por spec ([`docs/templa
 
 ## 19. Divergências conhecidas
 
+- **Mensagem `mic_denied` do macOS na pílula com o mascote** (aberta em 14/dez/2026): com o mascote de 32 px, o
+  rótulo de erro tem até 304 px por linha, e "Sem permissão para usar o microfone — veja Ajustes do Sistema →
+  Privacidade e Segurança → Microfone" (~661 px) passa de duas linhas — perde o fim, justamente o caminho, nas
+  reticências. As outras mensagens cabem (a segunda maior tem ~423 px). Saídas a decidir com o Victor: encurtar a
+  mensagem em `strings.ts` ou deixar o erro ir a três linhas (a pílula ficaria com ~80 px, dentro da janela de 120).
 - **Logo × paleta do app** (fechada em 18/out/2026, D12): o acento, o foco e a gravação da pílula passaram ao
   verde-azulado do logo. Sobra uma diferença de propósito: no tema claro o acento é o verde-azulado escurecido
   (`#08766F` desde 14/dez/2026, D15; antes `#0D7A72`), não o `#13A89E` do mascote, porque este fica abaixo de 4,5:1 sobre branco. Os raios de gravação da

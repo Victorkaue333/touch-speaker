@@ -235,14 +235,15 @@ body[data-anchor='top'] {
   color: var(--ts-notice);
 }
 
-/* ---- Icon area: the bars while listening, three dots while transcribing; the other states have only the mascot ---- */
-/* "Cancelado" is a notice without badge, centred in the pill. */
+/* ---- Icon area: one visual per state, next to the mascot ---- */
+/* The glyphs stay with the mascot: FR-DS-08 and FR-DS-09 ask for them, and colour is never the only sign. */
+/* "Cancelado" is a notice without badge nor glyph, centred in the pill; "Colado ✓" has no icon either. */
 .pill[data-tone='cancelled'] .row {
   justify-content: center;
 }
 
-.pill[data-state='error'] .icon,
-.pill[data-state='notice'] .icon {
+.pill[data-tone='cancelled'] .icon,
+.pill[data-tone='done'] .icon {
   display: none;
 }
 
@@ -254,8 +255,10 @@ body[data-anchor='top'] {
   height: 20px;
 }
 
+.silence,
 .bars,
-.working {
+.working,
+.glyph {
   display: none;
 }
 
@@ -280,13 +283,19 @@ body[data-anchor='top'] {
   background: var(--ts-notice);
 }
 
-/* "Nada ouvido": grey badge; the mascot in doubt says the rest. */
+/* "Nada ouvido": grey badge, and a dotted line where the bars would be. */
 .pill[data-tone='silence'] .badge {
   color: var(--ts-text-muted);
 }
 
 .pill[data-tone='silence'] .dot {
   background: var(--ts-text-muted);
+}
+
+.pill[data-tone='silence'] .silence {
+  display: block;
+  width: 40px;
+  border-top: 2px dotted var(--ts-text-muted);
 }
 
 .pill[data-state='listening'] .dot {
@@ -340,12 +349,32 @@ body[data-anchor='top'] {
   }
 }
 
+.glyph {
+  width: 16px;
+  height: 16px;
+}
+
+.glyph-error {
+  fill: var(--ts-error);
+}
+
+.glyph-notice {
+  fill: none;
+  stroke: var(--ts-notice);
+  stroke-width: 1.4;
+}
+
 .pill[data-state='listening'] .bars {
   display: flex;
 }
 
 .pill[data-state='transcribing'] .working {
   display: flex;
+}
+
+.pill[data-state='error'] .glyph-error,
+.pill[data-state='notice'][data-tone=''] .glyph-notice {
+  display: block;
 }
 
 .pill[data-state='error'] .label {
