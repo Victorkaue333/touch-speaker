@@ -161,11 +161,11 @@ jobs:
           Passo a passo: https://github.com/${GITHUB_REPOSITORY}#download · Conferir os arquivos: \`SHA256SUMS.txt\`.
           EOF
           # One call with every file: a Release never exists without SHA256SUMS.txt. On a push to main, the tag is
-          # created here on the pushed commit (a tag made by GITHUB_TOKEN starts no other run).
-          if [ "$GITHUB_REF_TYPE" = tag ]; then target=(--verify-tag); else target=(--target "$GITHUB_SHA"); fi
+          # created here on the pushed commit (a tag made by GITHUB_TOKEN starts no other run) and the Release is
+          # "Latest" — it is always the highest version (D18). A tag push keeps GitHub's default, as before.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then target=(--verify-tag); else target=(--target "$GITHUB_SHA" --latest); fi
           gh release create "$TAG" artifacts/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Touch Speaker $TAG" \
             --notes-file notes.md \
-            --latest \
             "${target[@]}"
