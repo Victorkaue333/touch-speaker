@@ -1,7 +1,7 @@
 # Build and release of Touch Speaker (spec distribuicao-windows-macos T6, D3, D6; ADR-10).
 #
 # - Push of a tag v* (e.g. v0.1.0): builds the Windows installer (.exe) on windows-latest and the macOS app
-#   (.dmg + .zip, Apple Silicon only, ad-hoc signature — D2, D4) on macos-14, after typecheck and tests, and
+#   (.dmg + .zip, Apple Silicon only, ad-hoc signature — D2, D4) on macos-15, after typecheck and tests, and
 #   publishes both in a GitHub Release with SHA256SUMS.txt.
 # - Run by hand (workflow_dispatch): the same builds, kept as workflow artifacts, without publishing — a dry
 #   run, e.g. to get a macOS build to test before tagging.
@@ -36,7 +36,7 @@ jobs:
             # so a renamed artifact must fail here (if-no-files-found: error), not break the download link.
             artifacts: frontend/release/Touch-Speaker-Setup-win-x64.exe
           - label: macOS arm64
-            os: macos-14
+            os: macos-15
             script: dist:mac
             artifacts: |
               frontend/release/Touch-Speaker-mac-arm64.dmg
