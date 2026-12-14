@@ -347,18 +347,16 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
   (`pill:state.anchor` → `body[data-anchor]`, `pill.css`), então a pílula de uma linha fica onde fica hoje e a legenda a
   faz crescer para o centro da tela. Com a opção desligada, nada muda (janela de 120 px, pílula centralizada).
 
-**Anatomia** (`src/renderer/pill.html:15-28`), da esquerda para a direita:
+**Anatomia** (`src/renderer/pill.html:15-45`), da esquerda para a direita:
 
 | Parte | O que é | Quando aparece |
 | --- | --- | --- |
+| Mascote (desde 14/dez/2026, fase 4 do redesign) | O **Teclinha** (§14) de 32 px, a grade de 32 × 32 em 1:1 (`image-rendering: pixelated`), na borda esquerda, centralizado na altura da pílula (`.mascot`, `position: absolute`; o `padding-left` da pílula é 56 px = 14 + 32 + 10). Seis `<img alt="">` empilhados de `src/renderer/mascot/`, um visível por estado, escolhido só pelo `data-state` e `data-tone` que a pílula já recebe — sem canal nem campo novo. O que entra aparece em `--ts-duration-enter` (150 ms); o que sai some na hora (o mascote do ditado anterior nunca pisca na entrada); com "reduzir movimento", troca seca. Decoração: o estado está em texto na `.row` | `listening` → `ouvindo` (atento, ondas); `transcribing` → `transcrevendo` (concentrado); "Colado ✓" → `colado` (feliz, ✓); "Nada ouvido" → `sem-som` (dúvida, "?"); `error` e o aviso sem `tone` (texto só copiado) → `erro` (preocupado, "!"); "Cancelado" → `pronto` (a tecla volta a estar livre) |
 | Selo de estado (desde 14/dez/2026) | Linha de cima (`.top`, `aria-hidden`): ponto de 6 px na cor do estado (`--ts-recording` ouvindo, com pulso lento parado com "reduzir movimento"; `--ts-working` transcrevendo; `--ts-error` erro; `--ts-notice` aviso e "Pronto"; `--ts-text-muted` silêncio) + rótulo curto (`badge`), 12 px / 500, em `--ts-text-muted` (em `--ts-error` no erro e `--ts-notice` nos avisos) — só tokens de texto já conferidos em ≥ 4,5:1 nos quatro fundos | Todo estado visível, menos "Cancelado" |
 | "Esc cancela" (desde 14/dez/2026) | Na ponta direita da linha de cima (`#esc`, `escHint`), 12 px / 400, `--ts-text-muted` | Só em `listening` (o `Esc` não cancela a transcrição) |
-| Barras | 7 barras de 4 px em `--ts-recording` (a cor do áudio), cantos arredondados, nunca abaixo de 7 px, escala vertical pelo nível do microfone | `listening` |
+| Barras | 7 barras de 3 px (4 px até 14/dez/2026), 3 px entre elas, em `--ts-recording` (a cor do áudio), cantos arredondados, nunca abaixo de 7 px, escala vertical pelo nível do microfone | `listening` |
 | Três pontos | Círculos de 6 px em `--ts-working`, pulsando (parados em opacidades 1 / 0,65 / 0,3 com "reduzir movimento") | `transcribing` |
-| Glifo de erro | Triângulo de alerta preenchido, 16 px, em `--ts-error` (SVG inline) | `error` |
-| Glifo de aviso | Prancheta em contorno, 16 px, traço `--ts-notice` (SVG inline) | `notice` sem `tone` (o texto só copiado); "Cancelado", "Nada ouvido" e "Colado ✓" não têm |
 | Rótulo | Texto principal (`message`), 13 px / 500, em `--ts-text` (em `--ts-error` no erro); quebra em até 2 linhas, reticências só como último recurso. | Todo estado visível |
-| Linha pontilhada (desde 14/dez/2026) | 40 px, traço de 2 px pontilhado em `--ts-text-muted`, no lugar das barras | `notice` "Nada ouvido" (`tone: 'silence'`) |
 | Dica | Texto secundário (`hint`), 12 px / 400, em `--ts-text-muted`, numa linha, some quando vazio | Mãos livres; últimos 30 s |
 | Cronômetro | `m:ss`, 12 px / 400, em `--ts-text-muted` (em `--ts-notice` nos últimos 30 s) | Só em `listening` |
 | Legenda (desde 13/dez/2026) | Embaixo da linha de cima (`.caption`, `#caption`): o texto da prévia, `--ts-font-size-sm` / 400 em `--ts-text`, até **duas linhas** (`max-height: 2lh`), alinhado por baixo — o que passa some por cima, nunca as palavras novas; o main já corta em ~110 caracteres com "…" no começo. Depois de 30 s fica parada em `--ts-text-muted` (`data-caption-frozen`). Desde 14/dez/2026 as palavras que a última prévia trouxe ficam em 600 (`.fresh`, a partir de `captionFreshAt`), o resto como antes — só peso, sem cor nova e sem animação. Sem animação de altura nem de texto (nada a parar com "reduzir movimento"); com legenda, o cronômetro vai para a borda direita | Só com `liveCaption`, em `listening` e `transcribing`, depois da primeira prévia (D8, D9) |
@@ -369,6 +367,14 @@ Hierarquia: o rótulo é o texto principal; selo, "Esc cancela", dica e cronôme
 
 Altura (desde 14/dez/2026, não conferida na tela): com o selo, a pílula de uma linha passa de 40 para ~52 px, e
 ~90 px com duas linhas de legenda ou com a citação de "Colado ✓" — cabe na janela de 120 px (160 com a legenda).
+O mascote não muda a altura (fica fora do fluxo, 32 px dentro do mínimo de 40) e tira 42 px da largura do texto
+(a pílula segue no máximo de 400 px, na janela de 460): uma mensagem de erro longa quebra em duas linhas um pouco
+antes. Até 14/dez/2026 (fase 4) havia glifos de erro (triângulo) e de aviso (prancheta) e uma linha pontilhada em
+"Nada ouvido" — o mascote os substitui.
+
+Contraste do mascote (decoração, `alt=""`): a face branca fica ≥ 7:1 nos quatro fundos (`tokens.test.ts`), e é ela
+que desenha a forma. O contorno grafite `#28292B` some sobre a pílula grafite, e as ondas teal do `ouvindo` ficam
+em 2,45:1 sobre o Laranja (3,07 Vermelho, 3,08 Azul) — aceito por ser decoração; o estado está no texto.
 
 - O conjunto de ícones fica num `span` com `aria-hidden="true"`. Desde 13/dez/2026 o `role="status"` e o
   `aria-live="polite"` ficam na linha de cima (`.row`: ícones, rótulo, dica e cronômetro), não mais no `.pill`: a
@@ -821,16 +827,16 @@ Os estados da pílula estão abaixo; os da janela principal, no §6.5.
 
 | Estado | Visual | Texto | Saída |
 | --- | --- | --- | --- |
-| `listening` (segurando) | Selo "Ouvindo" + "Esc cancela" em cima; barras do microfone + cronômetro | "Ouvindo…" | Ao soltar → `transcribing` |
+| `listening` (segurando) | Selo "Ouvindo" + "Esc cancela" em cima; mascote `ouvindo`, barras do microfone + cronômetro | "Ouvindo…" | Ao soltar → `transcribing` |
 | `listening` (mãos livres) | Igual + linha muted | "Ouvindo…" / "toque de novo para terminar" | No próximo toque → `transcribing`; desde 13/dez/2026 também sozinho, 2,5 s depois de a pessoa parar de falar → `transcribing`, ou sem fala nos primeiros 8 s → `notice` "Nada ouvido" (spec `ditado-por-voz` §4.7) |
 | `listening` (últimos 30 s) | Cronômetro em `--ts-notice` | "Ouvindo…" / "Termina em 0:30" (texto fixo, sem contagem regressiva) | Aos 5:00 (ou no `maxRecordingMs` do `config.json`) → `transcribing` |
 | `listening` com legenda (desde 13/dez/2026, só com `liveCaption`) | Igual + a legenda embaixo, até duas linhas; depois de 30 s, parada e esmaecida | "Ouvindo…" + o texto da prévia | Como os outros `listening`; a legenda segue em `transcribing` (D8) e some com a pílula; não aparece em `notice` nem `error`. Prévia que falha não muda nada na tela (D11) |
-| `transcribing` | Selo "Transcrevendo" + 3 pontos `--ts-working` | "Transcrevendo…" | Texto inserido → `notice` "Colado ✓" (desde 14/dez/2026; antes `hidden`); sem fala → `hidden`; falha → `error`; texto só copiado (app elevado ou colagem recusada) → `notice` |
-| `notice` (colado, desde 14/dez/2026) | Selo "Pronto" em `--ts-notice`, sem ícone, citação do texto colado embaixo | "Colado ✓" + “começo do texto…” | Some após 1,2 s; a tecla nesse meio-tempo começa outro ditado na hora (a sessão já está `idle`) |
-| `notice` | Selo "Aviso" + glifo de clipboard em `--ts-notice` | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
-| `notice` (cancelado) | Sem selo nem ícone | "Cancelado" | Some após 600 ms |
-| `notice` (nada ouvido, desde 13/dez/2026) | Selo cinza "Silêncio" e linha pontilhada no lugar das barras (desde 14/dez/2026) | "Nada ouvido" | Some após 600 ms; nada foi enviado à Groq |
-| `error` | Selo "Erro", glifo de alerta e texto em `--ts-error` | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s + 40 ms por caractere (máx. 10 s; `messageVisibleMs`) |
+| `transcribing` | Selo "Transcrevendo" + 3 pontos `--ts-working` + mascote `transcrevendo` | "Transcrevendo…" | Texto inserido → `notice` "Colado ✓" (desde 14/dez/2026; antes `hidden`); sem fala → `hidden`; falha → `error`; texto só copiado (app elevado ou colagem recusada) → `notice` |
+| `notice` (colado, desde 14/dez/2026) | Selo "Pronto" em `--ts-notice`, mascote `colado`, citação do texto colado embaixo | "Colado ✓" + “começo do texto…” | Some após 1,2 s; a tecla nesse meio-tempo começa outro ditado na hora (a sessão já está `idle`) |
+| `notice` | Selo "Aviso" em `--ts-notice` + mascote `erro` (até 14/dez/2026, glifo de prancheta) | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
+| `notice` (cancelado) | Sem selo; mascote `pronto` | "Cancelado" | Some após 600 ms |
+| `notice` (nada ouvido, desde 13/dez/2026) | Selo cinza "Silêncio" e mascote `sem-som` (a linha pontilhada de 14/dez/2026 saiu na fase 4) | "Nada ouvido" | Some após 600 ms; nada foi enviado à Groq |
+| `error` | Selo "Erro" e texto em `--ts-error`, mascote `erro` (até 14/dez/2026, glifo de alerta) | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s + 40 ms por caractere (máx. 10 s; `messageVisibleMs`) |
 | `hidden` | — | — | — |
 
 Valores de cada estado — **os mesmos nos dois temas** desde 10/dez/2026 (D14: superfície grafite `#28292B`, com
@@ -840,8 +846,8 @@ as cores do tema escuro dentro dela; bloco `.pill` de `tokens.css`):
 | --- | --- |
 | `listening` | ponto do selo e barras no verde-azulado `#13A89E`; "Ouvindo…" em `#F5F5F5`; selo, "Esc cancela", cronômetro e dica em `#A1A1AA` (desde 14/dez/2026, D15); últimos 30 s: cronômetro em `#A0C480` |
 | `transcribing` | ponto do selo e três pontos em Candle `#EFE9D7`; selo em `#A1A1AA` |
-| `notice` | ponto, selo e glifo em `#A0C480`, texto em `#F5F5F5`; "Colado ✓" igual, com a citação em `#A1A1AA`; "Nada ouvido": ponto, selo e linha pontilhada em `#A1A1AA` |
-| `error` | ponto, selo, glifo e texto em `#F2A494` |
+| `notice` | ponto e selo em `#A0C480`, texto em `#F5F5F5`; "Colado ✓" igual, com a citação em `#A1A1AA`; "Nada ouvido": ponto e selo em `#A1A1AA` |
+| `error` | ponto, selo e texto em `#F2A494` |
 
 Até 10/dez/2026 a pílula seguia o tema: no escuro, Black Hole com texto Alabaster, muted `#ABA9A5`, aviso Moss
 Green e erro `#E08A7A`; no claro, branca com gravação `#0F8A81`, muted e transcrevendo `#65656D`, aviso `#567140`
@@ -932,9 +938,8 @@ Touch Speaker", "Abrir pasta de configuração", "Sair". A janela principal não
 
 | Fonte | Como carrega | Onde aparece |
 | --- | --- | --- |
-| SVG inline próprio | Dois glifos de 16 px escritos em `src/renderer/pill.html:22-23` (triângulo de alerta; prancheta) | Pílula, estados `error` e `notice` |
 | SVG inline próprio | O triângulo de alerta de 16 px, escrito em `src/renderer/main-window/index.html` (card `#home-state-card`; e o `<template id="icon-alert">`, clonado no selo de estado e nos avisos das entradas) | Janela principal, card "Pronto para ditar" e selo de estado em aviso ou erro (no estado pronto, o `check` da Lucide, abaixo) |
-| SVG próprio | O mascote Teclinha, `src/renderer/mascot/*.svg` (seis estados, gerados por `scripts/make-icons.mjs`) | Topo da barra lateral da janela principal (`pronto.svg`, §6.5, §14); os outros estados, prontos para a pílula e as telas |
+| SVG próprio | O mascote Teclinha, `src/renderer/mascot/*.svg` (seis estados, gerados por `scripts/make-icons.mjs`) | Topo da barra lateral da janela principal (`pronto.svg`, §6.5, §14); os seis na pílula, um por estado (§6.1, desde 14/dez/2026; antes dois glifos SVG inline de 16 px, triângulo e prancheta) |
 | **Lucide 1.52.0** (licença ISC), SVG inline | Vinte e um ícones de 16 px em `src/renderer/main-window/index.html` — quatro na barra lateral e, desde 18/out/2026, os do botão de tema, desde 12/dez/2026 os do botão da barra lateral, do Histórico, do Início e das listas (tabela abaixo); os que o script clona ficam em `<template>` no mesmo arquivo | Barra lateral, Histórico, Início e Configurações da janela principal |
 | Desenho em código | O mascote, das grades de `src/main/mascot.ts` (`src/main/icon-bitmap.ts`) | Ícone da bandeja (16 px) e da janela principal (32 px) |
 
@@ -1048,7 +1053,7 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 | Confirmação não visual | Sons de início, fim e erro (desligáveis) | §6.4 |
 | Contraste da janela principal | O `main-window.css` só usa tokens (o `tokens.test.ts` falha com cor literal ou token próprio). Na barra lateral, o item atual usa `--ts-hover` e o hover metade dele sobre `--ts-surface` (desde 10/dez/2026; o texto sobre a mistura fica entre os dois pares travados); sobre os cards, `--ts-hover`, cujos pares com texto, texto secundário e acento estão travados. O hover dos botões cheios mistura 15% de `--ts-text` no fundo (`color-mix`), o que só aumenta o contraste do texto — calculado (≥ 6,17:1), não travado por teste. A medição na tela, nos dois temas, é do roteiro da spec `janela-principal` (VJ17, VJ21) | `main-window.css`; `src/test/tokens.test.ts` |
 | Movimento | `prefers-reduced-motion` respeitado: sem escala, sem pulso do ponto e sem animação de largura na pílula, com os três pontos de "Transcrevendo…" parados em opacidades decrescentes; na janela, nenhuma transição (regra única com `!important`, desde 10/dez/2026) e sem o deslocamento de 1 px do botão pressionado | `pill.css:178-189`; `main-window.css:514-525` |
-| Anúncio | A linha de cima da pílula (`.row`) é `role="status"` com `aria-live="polite"`; a legenda ao vivo fica fora dela (FR-DICT-55); ícones com `aria-hidden="true"`. O anúncio por leitor de tela numa janela que nunca recebe foco não foi verificado. Na janela principal, as mensagens de salvar ficam em `role="status"` com `aria-live="polite"`, a barra lateral é um `nav` rotulado pelo nome do app, cada card é rotulado pelo seu título e todo campo tem `label` associado. O glifo e os ícones da barra lateral são `aria-hidden` e o mascote tem `alt=""` (o rótulo do item é o texto). O Narrador na janela se confere no VJ17 | `src/renderer/pill.html:15-16`; `src/renderer/main-window/index.html:17-64`, `:73-96`, `:143`, `:194`, `:207` |
+| Anúncio | A linha de cima da pílula (`.row`) é `role="status"` com `aria-live="polite"`; a legenda ao vivo fica fora dela (FR-DICT-55); ícones e o mascote com `aria-hidden="true"` (o mascote também com `alt=""`). O anúncio por leitor de tela numa janela que nunca recebe foco não foi verificado. Na janela principal, as mensagens de salvar ficam em `role="status"` com `aria-live="polite"`, a barra lateral é um `nav` rotulado pelo nome do app, cada card é rotulado pelo seu título e todo campo tem `label` associado. O glifo e os ícones da barra lateral são `aria-hidden` e o mascote tem `alt=""` (o rótulo do item é o texto). O Narrador na janela se confere no VJ17 | `src/renderer/pill.html:18`, `:33`; `src/renderer/main-window/index.html:17-64`, `:73-96`, `:143`, `:194`, `:207` |
 | Idioma | `lang="pt-BR"` | `src/renderer/pill.html:2`; `src/renderer/main-window/index.html:2` |
 | Foco e teclado | A pílula nunca recebe foco nem clique, por princípio (C2); o comando é a tecla de ditado, e o menu da bandeja é o menu nativo do Windows. Na janela principal, tudo se opera pelo teclado (Tab, Shift+Tab, Enter, Espaço), com **foco visível** pelo `--ts-focus-ring` em `:focus-visible`; campo inválido recebe o foco; ao trocar de seção, o foco vai para o título dela (`<h1 tabindex="-1">`, desde 10/dez/2026); nas confirmações de remover a chave, "Apagar tudo" e, desde 10/dez/2026, "Apagar" de uma entrada, o foco vai para "Cancelar", e `Esc` desfaz a confirmação — é a única coisa que o `Esc` faz na janela (nunca nada destrutivo), porque ele também cancela um ditado em andamento (RISK-013) | `src/main/pill-window.ts:36`, `:51`; `main-window.css:429-432`; `src/renderer/main-window/main-window.ts:215-251`, `:270` |
 | Escala de tela | 100% a 200%; a janela principal no tamanho mínimo, conferida no VJ18 | §8 |
@@ -1060,7 +1065,7 @@ pílula, e cor nunca como único sinal. Estado conferido no código em 18/out/20
 | --- | --- | --- |
 | `docs/assets/logo.svg` (720 × 200) e `logo-vertical.svg` (360 × 320) | O mascote **Teclinha** (32 × 32 px, cada pixel em 5 ou 6 unidades) e "Touch" em `#13A89E`, "Speaker" em `#8B8B95`, slogan "fale · solte · está escrito" em Inter (com reserva: o GitHub não carrega a Inter) — ao lado e embaixo | Topo do `README.md` (o horizontal) |
 | `docs/assets/bandeja-16.svg`, `-branco.svg`, `-preto.svg` | O mascote de 16 px da bandeja, colorido e no traço monocromático branco e preto | Referência da bandeja (§6.2) |
-| `frontend/src/renderer/mascot/{pronto,ouvindo,transcrevendo,colado,sem-som,erro}.svg` | Os seis estados do mascote, 32 × 32 | `pronto.svg` na barra lateral (§6.5); os outros, prontos para a pílula e as telas |
+| `frontend/src/renderer/mascot/{pronto,ouvindo,transcrevendo,colado,sem-som,erro}.svg` | Os seis estados do mascote, 32 × 32 | `pronto.svg` na barra lateral (§6.5); os seis na pílula, um por estado (§6.1) |
 | `frontend/build/icon.ico` (16…256 px), `icon.icns` (16…1024 px), `icon.png` (1024 px) | Ícone do app: o mascote num quadrado arredondado grafite `#28292B` | Instalador e executável do Windows; app do macOS (`electron-builder.yml`) |
 | `frontend/src/renderer/fonts/InterVariable.woff2` + `OFL.txt` | Inter 4.1, variável, sem modificação, sob SIL OFL 1.1 | Todo texto das janelas (§4) |
 | `frontend/src/renderer/main-window/LICENSE-lucide.txt` | Licença ISC da Lucide 1.52.0, sem modificação | Ícones da barra lateral da janela principal (§11) |

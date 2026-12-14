@@ -41,7 +41,9 @@ body[data-anchor='top'] {
   min-height: 40px;
   min-width: 120px;
   max-width: 400px;
-  padding: 6px 14px;
+  /* The left padding holds the mascot: 14 px edge, 32 px picture, 10 px gap (the row's own gap). */
+  position: relative;
+  padding: 6px 14px 6px 56px;
   overflow: hidden;
   box-sizing: border-box;
   border-radius: var(--ts-radius-pill);
@@ -57,6 +59,42 @@ body[data-anchor='top'] {
   transition:
     opacity var(--ts-duration-enter) ease-out,
     transform var(--ts-duration-enter) ease-out;
+}
+
+/* ---- The mascot Teclinha (revision of 14/dez/2026, docs/DESIGN.md §14) ----
+   32 px, the SVG grid at 1:1, so no pixel is resampled; centred on the left edge whatever the pill's height. Six
+   pictures stacked, one shown per state; the one coming in fades in, the one leaving cuts out at once, so the last
+   dictation's picture never shows while the pill fades in. Cancelado shows "pronto": the key is free again. A plain
+   notice (paste refused) shares the error's worried face. Decoration (alt=""): the row says the state in words. */
+.mascot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 14px;
+  width: 32px;
+  height: 32px;
+  margin: auto 0;
+}
+
+.mascot img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  opacity: 0;
+}
+
+.pill[data-state='listening'] .m-ouvindo,
+.pill[data-state='transcribing'] .m-transcrevendo,
+.pill[data-tone='done'] .m-colado,
+.pill[data-tone='silence'] .m-sem-som,
+.pill[data-tone='cancelled'] .m-pronto,
+.pill[data-state='error'] .m-erro,
+.pill[data-state='notice'][data-tone=''] .m-erro {
+  opacity: 1;
+  transition: opacity var(--ts-duration-enter) ease-out;
 }
 
 /* ---- Top line (revision of 14/dez/2026): the state badge — a dot in the state colour and a short label — and, while
@@ -197,14 +235,14 @@ body[data-anchor='top'] {
   color: var(--ts-notice);
 }
 
-/* ---- Icon area: one visual per state ---- */
-/* "Cancelado" is a notice without badge nor glyph, centred in the pill; "Colado ✓" has no icon either. */
+/* ---- Icon area: the bars while listening, three dots while transcribing; the other states have only the mascot ---- */
+/* "Cancelado" is a notice without badge, centred in the pill. */
 .pill[data-tone='cancelled'] .row {
   justify-content: center;
 }
 
-.pill[data-tone='cancelled'] .icon,
-.pill[data-tone='done'] .icon {
+.pill[data-state='error'] .icon,
+.pill[data-state='notice'] .icon {
   display: none;
 }
 
@@ -216,10 +254,8 @@ body[data-anchor='top'] {
   height: 20px;
 }
 
-.silence,
 .bars,
-.working,
-.glyph {
+.working {
   display: none;
 }
 
@@ -244,7 +280,7 @@ body[data-anchor='top'] {
   background: var(--ts-notice);
 }
 
-/* "Nada ouvido": grey badge, and a dotted line where the bars would be. */
+/* "Nada ouvido": grey badge; the mascot in doubt says the rest. */
 .pill[data-tone='silence'] .badge {
   color: var(--ts-text-muted);
 }
@@ -253,26 +289,20 @@ body[data-anchor='top'] {
   background: var(--ts-text-muted);
 }
 
-.pill[data-tone='silence'] .silence {
-  display: block;
-  width: 40px;
-  border-top: 2px dotted var(--ts-text-muted);
-}
-
 .pill[data-state='listening'] .dot {
   animation: pulse calc(2 * var(--ts-duration-pulse)) infinite ease-in-out;
 }
 
 .bars {
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   height: 20px;
 }
 
 /* Full height, scaled by pill.ts (transform only, no layout). At rest 0.35 (7 of 20 px), as BAR_REST of pill.ts:
-   at 0.2 (4 × 3 px) the seven bars looked like dots. */
+   at 0.2 (4 × 3 px) the seven bars looked like dots. 3 px wide since 14/dez/2026: finer, next to the mascot. */
 .bars span {
-  width: 4px;
+  width: 3px;
   height: 20px;
   border-radius: 2px;
   background: var(--ts-recording);
@@ -310,32 +340,12 @@ body[data-anchor='top'] {
   }
 }
 
-.glyph {
-  width: 16px;
-  height: 16px;
-}
-
-.glyph-error {
-  fill: var(--ts-error);
-}
-
-.glyph-notice {
-  fill: none;
-  stroke: var(--ts-notice);
-  stroke-width: 1.4;
-}
-
 .pill[data-state='listening'] .bars {
   display: flex;
 }
 
 .pill[data-state='transcribing'] .working {
   display: flex;
-}
-
-.pill[data-state='error'] .glyph-error,
-.pill[data-state='notice'][data-tone=''] .glyph-notice {
-  display: block;
 }
 
 .pill[data-state='error'] .label {
@@ -362,6 +372,10 @@ body[data-anchor='top'] {
 
   .pill[data-state='listening'] .dot {
     animation: none;
+  }
+
+  .mascot img {
+    transition: none !important;
   }
 
   /* Still three dots, but stepped, so "working" reads without motion. */

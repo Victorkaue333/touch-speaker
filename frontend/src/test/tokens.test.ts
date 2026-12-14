@@ -568,6 +568,15 @@ describe('tokens.css: appearance presets (aparencia-personalizavel)', () => {
     });
   }
 
+  it('the mascot on the pill reads on every background: its white face ≥ 3:1 (revision of 14/dez/2026)', () => {
+    // The graphite outline vanishes on the grafite pill and the teal waves drop below 3:1 on laranja: decoration
+    // (alt=""), the face is what shows the shape. Text and state stay in the row.
+    for (const background of PILL_BACKGROUNDS) {
+      const ratio = contrastRatio(MASCOT_COLORS.W ?? '', hexOf('--ts-pill-surface', 'dark', pillOver(background)));
+      assert.ok(ratio >= GRAPHIC_MIN_CONTRAST, `${background}: ${ratio.toFixed(2)}:1`);
+    }
+  });
+
   it('grafite and teal repeat the pill of before (FR-UI-50)', () => {
     const over = pillOver('grafite', 'teal');
     for (const token of PILL_TOKENS) assert.equal(hexOf(token, 'dark', over), pill.get(token)?.toLowerCase(), token);

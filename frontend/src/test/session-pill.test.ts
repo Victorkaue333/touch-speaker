@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { DEFAULT_CONFIG } from '../main/config';
@@ -312,5 +312,41 @@ describe('the pill states of the revision of 14/dez/2026', () => {
     for (const [, , body] of rules) {
       for (const color of body?.match(/(?<!-)color:\s*([^;]+);/g) ?? []) assert.match(color, /var\(--ts-(text|text-muted|error|notice)\)/);
     }
+  });
+});
+
+// Revision of 14/dez/2026 (Victor's brief, phase 4): the mascot Teclinha on the pill, per state, as decoration.
+describe('the mascot on the pill', () => {
+  const RENDERER = path.join(__dirname, '..', '..', 'src', 'renderer');
+  const src = (name: string) => readFileSync(path.join(RENDERER, name), 'utf8');
+
+  it('pill.html stacks the six state pictures, 32 px, alt="", out of the live region', () => {
+    const html = src('pill.html');
+    const imgs = [...html.matchAll(/<img class="m-([\w-]+)" src="mascot\/([\w-]+)\.svg" alt="" width="32" height="32" \/>/g)];
+    assert.deepEqual(imgs.map((m) => m[1]).sort(), ['colado', 'erro', 'ouvindo', 'pronto', 'sem-som', 'transcrevendo']);
+    for (const [, cls, file] of imgs) {
+      assert.equal(cls, file);
+      assert.ok(existsSync(path.join(RENDERER, 'mascot', `${file}.svg`)), `${file}.svg`);
+    }
+    assert.ok(html.indexOf('class="mascot"') < html.indexOf('aria-live'), 'the mascot sits before, not inside, the row');
+  });
+
+  it('pill.css shows one picture per real state, pixelated, and fades it in only without reduced motion', () => {
+    const css = src('pill.css');
+    const shown = css.match(/((?:\.pill[^{},]*\.m-[\w-]+,?\s*)+)\{\s*opacity: 1;\s*transition: opacity var\(--ts-duration-enter\) ease-out;/)?.[1] ?? '';
+    for (const pair of [
+      `[data-state='listening'] .m-ouvindo`,
+      `[data-state='transcribing'] .m-transcrevendo`,
+      `[data-tone='done'] .m-colado`,
+      `[data-tone='silence'] .m-sem-som`,
+      `[data-tone='cancelled'] .m-pronto`,
+      `[data-state='error'] .m-erro`,
+      `[data-state='notice'][data-tone=''] .m-erro`,
+    ]) {
+      assert.ok(shown.includes(pair), pair);
+    }
+    assert.match(css, /\.mascot img \{[^}]*image-rendering: pixelated;[^}]*opacity: 0;/);
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    assert.match(reduced, /\.mascot img \{\s*transition: none !important;/);
   });
 });
