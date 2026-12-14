@@ -333,18 +333,24 @@ estilo em `pill.css` ou `main-window.css` sobre os tokens de `tokens.css`, ou ob
 
 | Parte | O que é | Quando aparece |
 | --- | --- | --- |
-| Ponto | Círculo de 8 px em `--ts-recording`, pulso lento de opacidade (parado com "reduzir movimento") | `listening` |
+| Selo de estado (desde 14/dez/2026) | Linha de cima (`.top`, `aria-hidden`): ponto de 6 px na cor do estado (`--ts-recording` ouvindo, com pulso lento parado com "reduzir movimento"; `--ts-working` transcrevendo; `--ts-error` erro; `--ts-notice` aviso e "Pronto"; `--ts-text-muted` silêncio) + rótulo curto (`badge`), 12 px / 500, em `--ts-text-muted` (em `--ts-error` no erro e `--ts-notice` nos avisos) — só tokens de texto já conferidos em ≥ 4,5:1 nos quatro fundos | Todo estado visível, menos "Cancelado" |
+| "Esc cancela" (desde 14/dez/2026) | Na ponta direita da linha de cima (`#esc`, `escHint`), 12 px / 400, `--ts-text-muted` | Só em `listening` (o `Esc` não cancela a transcrição) |
 | Barras | 7 barras de 4 px em `--ts-recording` (a cor do áudio), cantos arredondados, nunca abaixo de 7 px, escala vertical pelo nível do microfone | `listening` |
 | Três pontos | Círculos de 6 px em `--ts-working`, pulsando (parados em opacidades 1 / 0,65 / 0,3 com "reduzir movimento") | `transcribing` |
 | Glifo de erro | Triângulo de alerta preenchido, 16 px, em `--ts-error` (SVG inline) | `error` |
-| Glifo de aviso | Prancheta em contorno, 16 px, traço `--ts-notice` (SVG inline) | `notice`, menos "Cancelado" (sem ícone) |
-| Rótulo | Texto principal (`message`), 13 px / 500, em `--ts-text` (em `--ts-error` no erro); quebra em até 2 linhas, reticências só como último recurso | Todo estado visível |
+| Glifo de aviso | Prancheta em contorno, 16 px, traço `--ts-notice` (SVG inline) | `notice` sem `tone` (o texto só copiado); "Cancelado", "Nada ouvido" e "Colado ✓" não têm |
+| Rótulo | Texto principal (`message`), 13 px / 500, em `--ts-text` (em `--ts-error` no erro); quebra em até 2 linhas, reticências só como último recurso. | Todo estado visível |
+| Linha pontilhada (desde 14/dez/2026) | 40 px, traço de 2 px pontilhado em `--ts-text-muted`, no lugar das barras | `notice` "Nada ouvido" (`tone: 'silence'`) |
 | Dica | Texto secundário (`hint`), 12 px / 400, em `--ts-text-muted`, numa linha, some quando vazio | Mãos livres; últimos 30 s |
 | Cronômetro | `m:ss`, 12 px / 400, em `--ts-text-muted` (em `--ts-notice` nos últimos 30 s) | Só em `listening` |
-| Legenda (desde 13/dez/2026) | Embaixo da linha de cima (`.caption`, `#caption`): o texto da prévia, `--ts-font-size-sm` / 400 em `--ts-text`, até **duas linhas** (`max-height: 2lh`), alinhado por baixo — o que passa some por cima, nunca as palavras novas; o main já corta em ~110 caracteres com "…" no começo. Depois de 30 s fica parada em `--ts-text-muted` (`data-caption-frozen`). Sem animação de altura nem de texto (nada a parar com "reduzir movimento"); com legenda, o rótulo cresce e o cronômetro vai para a borda direita | Só com `liveCaption`, em `listening` e `transcribing`, depois da primeira prévia (D8, D9) |
+| Legenda (desde 13/dez/2026) | Embaixo da linha de cima (`.caption`, `#caption`): o texto da prévia, `--ts-font-size-sm` / 400 em `--ts-text`, até **duas linhas** (`max-height: 2lh`), alinhado por baixo — o que passa some por cima, nunca as palavras novas; o main já corta em ~110 caracteres com "…" no começo. Depois de 30 s fica parada em `--ts-text-muted` (`data-caption-frozen`). Desde 14/dez/2026 as palavras que a última prévia trouxe ficam em 600 (`.fresh`, a partir de `captionFreshAt`), o resto como antes — só peso, sem cor nova e sem animação. Sem animação de altura nem de texto (nada a parar com "reduzir movimento"); com legenda, o cronômetro vai para a borda direita | Só com `liveCaption`, em `listening` e `transcribing`, depois da primeira prévia (D8, D9) |
+| Citação (desde 14/dez/2026) | No lugar da legenda: o começo do texto colado entre aspas (`quote`, até 60 caracteres, "…" quando corta), `--ts-text-muted` | `notice` "Colado ✓" (`tone: 'done'`) |
 
-Hierarquia: o rótulo é o texto principal; dica e cronômetro são secundários (menores, mais leves e em
-`--ts-text-muted`).
+Hierarquia: o rótulo é o texto principal; selo, "Esc cancela", dica e cronômetro são secundários (menores e em
+`--ts-text-muted`, o selo com a cor do estado no ponto).
+
+Altura (desde 14/dez/2026, não conferida na tela): com o selo, a pílula de uma linha passa de 40 para ~52 px, e
+~90 px com duas linhas de legenda ou com a citação de "Colado ✓" — cabe na janela de 120 px (160 com a legenda).
 
 - O conjunto de ícones fica num `span` com `aria-hidden="true"`. Desde 13/dez/2026 o `role="status"` e o
   `aria-live="polite"` ficam na linha de cima (`.row`: ícones, rótulo, dica e cronômetro), não mais no `.pill`: a
@@ -726,15 +732,16 @@ Os estados da pílula estão abaixo; os da janela principal, no §6.5.
 
 | Estado | Visual | Texto | Saída |
 | --- | --- | --- | --- |
-| `listening` (segurando) | Ponto `--ts-recording` + barras do microfone + cronômetro | "Ouvindo…" | Ao soltar → `transcribing` |
+| `listening` (segurando) | Selo "Ouvindo" + "Esc cancela" em cima; barras do microfone + cronômetro | "Ouvindo…" | Ao soltar → `transcribing` |
 | `listening` (mãos livres) | Igual + linha muted | "Ouvindo…" / "toque de novo para terminar" | No próximo toque → `transcribing`; desde 13/dez/2026 também sozinho, 2,5 s depois de a pessoa parar de falar → `transcribing`, ou sem fala nos primeiros 8 s → `notice` "Nada ouvido" (spec `ditado-por-voz` §4.7) |
 | `listening` (últimos 30 s) | Cronômetro em `--ts-notice` | "Ouvindo…" / "Termina em 0:30" (texto fixo, sem contagem regressiva) | Aos 5:00 (ou no `maxRecordingMs` do `config.json`) → `transcribing` |
 | `listening` com legenda (desde 13/dez/2026, só com `liveCaption`) | Igual + a legenda embaixo, até duas linhas; depois de 30 s, parada e esmaecida | "Ouvindo…" + o texto da prévia | Como os outros `listening`; a legenda segue em `transcribing` (D8) e some com a pílula; não aparece em `notice` nem `error`. Prévia que falha não muda nada na tela (D11) |
-| `transcribing` | 3 pontos `--ts-working` | "Transcrevendo…" | Texto inserido → `hidden`; sem fala → `hidden`; falha → `error`; texto só copiado (app elevado ou colagem recusada) → `notice` |
-| `notice` | Glifo de clipboard em `--ts-notice` | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
-| `notice` (cancelado) | Sem ícone | "Cancelado" | Some após 600 ms |
-| `notice` (nada ouvido, desde 13/dez/2026) | Sem ícone | "Nada ouvido" | Some após 600 ms; nada foi enviado à Groq |
-| `error` | Glifo de alerta e texto em `--ts-error` | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s + 40 ms por caractere (máx. 10 s; `messageVisibleMs`) |
+| `transcribing` | Selo "Transcrevendo" + 3 pontos `--ts-working` | "Transcrevendo…" | Texto inserido → `notice` "Colado ✓" (desde 14/dez/2026; antes `hidden`); sem fala → `hidden`; falha → `error`; texto só copiado (app elevado ou colagem recusada) → `notice` |
+| `notice` (colado, desde 14/dez/2026) | Selo "Pronto" em `--ts-notice`, sem ícone, citação do texto colado embaixo | "Colado ✓" + “começo do texto…” | Some após 1,2 s; a tecla nesse meio-tempo começa outro ditado na hora (a sessão já está `idle`) |
+| `notice` | Selo "Aviso" + glifo de clipboard em `--ts-notice` | "Texto copiado — cole com Ctrl+V" | Some após 4 s + 40 ms por caractere (máx. 10 s) |
+| `notice` (cancelado) | Sem selo nem ícone | "Cancelado" | Some após 600 ms |
+| `notice` (nada ouvido, desde 13/dez/2026) | Selo cinza "Silêncio" e linha pontilhada no lugar das barras (desde 14/dez/2026) | "Nada ouvido" | Some após 600 ms; nada foi enviado à Groq |
+| `error` | Selo "Erro", glifo de alerta e texto em `--ts-error` | Mensagem de [`API.md`](API.md#códigos-de-erro) (tabela abaixo) | Some após 4 s + 40 ms por caractere (máx. 10 s; `messageVisibleMs`) |
 | `hidden` | — | — | — |
 
 Valores de cada estado — **os mesmos nos dois temas** desde 10/dez/2026 (D14: superfície grafite `#28292B`, com
@@ -742,10 +749,10 @@ as cores do tema escuro dentro dela; bloco `.pill` de `tokens.css`):
 
 | Estado | Claro e escuro |
 | --- | --- |
-| `listening` | ponto e barras no verde-azulado `#13A89E`; "Ouvindo…" em `#FFFFFF`; cronômetro e dica em `#B2B5BB`; últimos 30 s: cronômetro em `#A0C480` |
-| `transcribing` | três pontos em Candle `#EFE9D7` |
-| `notice` | glifo em `#A0C480`, texto em `#FFFFFF` |
-| `error` | glifo e texto em `#F2A494` |
+| `listening` | ponto do selo e barras no verde-azulado `#13A89E`; "Ouvindo…" em `#FFFFFF`; selo, "Esc cancela", cronômetro e dica em `#B2B5BB`; últimos 30 s: cronômetro em `#A0C480` |
+| `transcribing` | ponto do selo e três pontos em Candle `#EFE9D7`; selo em `#B2B5BB` |
+| `notice` | ponto, selo e glifo em `#A0C480`, texto em `#FFFFFF`; "Colado ✓" igual, com a citação em `#B2B5BB`; "Nada ouvido": ponto, selo e linha pontilhada em `#B2B5BB` |
+| `error` | ponto, selo, glifo e texto em `#F2A494` |
 
 Até 10/dez/2026 a pílula seguia o tema: no escuro, Black Hole com texto Alabaster, muted `#ABA9A5`, aviso Moss
 Green e erro `#E08A7A`; no claro, branca com gravação `#0F8A81`, muted e transcrevendo `#65656D`, aviso `#567140`

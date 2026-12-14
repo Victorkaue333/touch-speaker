@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { DEFAULT_CONFIG } from '../main/config';
-import { messageVisibleMs, SessionController } from '../main/session';
+import { messageVisibleMs, pastedExcerpt, SessionController } from '../main/session';
 import { errorMessagesFor, strings } from '../main/strings';
 import type { PillAppearance } from '../shared/appearance';
 import type { PillState } from '../shared/ipc';
@@ -203,8 +203,107 @@ describe('the live caption on the pill (TEST-037)', () => {
 
   it('pill.ts replaces the caption whole, from pill:state, and stops forwarding pieces on stop and cancel', () => {
     const pill = src('pill.ts');
-    assert.match(pill, /captionEl\.textContent = caption;/);
+    assert.match(pill, /captionEl\.textContent = caption\.slice\(0, freshAt\);/);
     assert.equal((pill.match(/rec\.liveCaption = false;/g) ?? []).length, 3, 'finishRecording, cancel and a failed read');
   });
 });
 
+
+// Revision of 14/dez/2026 (Victor): badge, "Esc cancela", "Colado ✓" with a quote, "Nada ouvido" as silence.
+describe('the pill states of the revision of 14/dez/2026', () => {
+  const TEXT = 'zebracapivara disse   uma frase\nbem longa que passa dos sessenta caracteres com folga';
+
+  function pasteRig(outcome: 'inserted' | 'copied' = 'inserted') {
+    const pillStates: PillState[] = [];
+    const log = new RecordingLog();
+    const session = new SessionController({
+      config: structuredClone(DEFAULT_CONFIG),
+      transcriber: { hasCredentials: () => true, transcribe: async () => ({ kind: 'text', text: TEXT, audioSeconds: 3 }) },
+      refiner: { refine: async (t: string) => t },
+      inserter: { insert: async () => outcome },
+      pill: { setState: (s) => pillStates.push(s), send: () => undefined },
+      log,
+    });
+    const dictate = async () => {
+      session.start();
+      session.stop();
+      const sessionId = (session as unknown as { sessionId: string }).sessionId;
+      await session.onRecorderResult({ sessionId, audio: new ArrayBuffer(8), mimeType: 'audio/webm', durationMs: 3000 });
+    };
+    return { session, pillStates, log, dictate };
+  }
+
+  it('pastedExcerpt: one line, at most 60 characters, "…" when cut', () => {
+    assert.equal(pastedExcerpt('  bom\n dia  '), 'bom dia');
+    const cut = pastedExcerpt(TEXT);
+    assert.equal(Array.from(cut).length, 60);
+    assert.ok(cut.endsWith('…') && !cut.includes('\n') && !cut.includes('  '));
+    assert.equal(pastedExcerpt('é'.repeat(60)), 'é'.repeat(60));
+  });
+
+  it('a paste shows "Colado ✓" with the quote for 1.2 s, then hides; the text never reaches the log', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const r = pasteRig();
+    await r.dictate();
+    const done = r.pillStates.at(-1);
+    assert.deepEqual([done?.state, done?.tone, done?.message, done?.badge], ['notice', 'done', strings.pasted, strings.badgeDone]);
+    assert.equal(done?.quote, strings.pastedQuote(pastedExcerpt(TEXT)));
+    assert.equal(r.session.phase(), 'idle', 'idle before the notice: a press starts at once');
+    t.mock.timers.tick(1199);
+    assert.equal(r.pillStates.at(-1)?.state, 'notice');
+    t.mock.timers.tick(1);
+    assert.equal(r.pillStates.at(-1)?.state, 'hidden');
+    assert.ok(!r.log.dump().includes('zebracapivara'), 'dictated text reached the log');
+  });
+
+  it('a press during "Colado ✓" starts listening at once and the old timer never hides it', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const r = pasteRig();
+    await r.dictate();
+    t.mock.timers.tick(300);
+    r.session.start();
+    t.mock.timers.tick(10_000);
+    assert.deepEqual(r.pillStates.slice(-2).map((s) => [s.state, s.tone]), [['notice', 'done'], ['listening', undefined]]);
+    r.session.shutdown();
+  });
+
+  it('copied (admin window, paste refused) keeps the paste_blocked notice, without "Colado"', async () => {
+    const r = pasteRig('copied');
+    await r.dictate();
+    const last = r.pillStates.at(-1);
+    assert.deepEqual([last?.state, last?.tone, last?.quote], ['notice', undefined, undefined]);
+    assert.equal(last?.message, errorMessagesFor(process.platform).paste_blocked);
+    assert.equal(last?.badge, strings.badgeNotice);
+  });
+
+  it('badges per state; "Esc cancela" only while listening; "Cancelado" has a tone and no badge', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { session, pillStates } = rig();
+    session.start();
+    session.stop();
+    session.start(); // busy: ignored
+    const [listening, transcribing] = pillStates;
+    assert.deepEqual([listening?.badge, listening?.escHint], [strings.badgeListening, strings.escHint]);
+    assert.deepEqual([transcribing?.badge, transcribing?.escHint], [strings.badgeTranscribing, undefined]);
+    session.shutdown();
+
+    const other = rig();
+    other.session.start();
+    other.session.cancel('escape');
+    const cancelled = other.pillStates.at(-1);
+    assert.deepEqual([cancelled?.tone, cancelled?.badge], ['cancelled', undefined]);
+
+    const noKey = rig(() => false);
+    noKey.session.start();
+    assert.deepEqual([noKey.pillStates.at(-1)?.state, noKey.pillStates.at(-1)?.badge], ['error', strings.badgeError]);
+  });
+
+  it('pill.css paints the badge labels only with the text tokens checked at ≥ 4.5:1', () => {
+    const css = readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', 'pill.css'), 'utf8');
+    const rules = [...css.matchAll(/([^{}]*\.(?:badge|esc)\b[^{}]*)\{([^}]*)\}/g)];
+    assert.ok(rules.length >= 4);
+    for (const [, , body] of rules) {
+      for (const color of body?.match(/(?<!-)color:\s*([^;]+);/g) ?? []) assert.match(color, /var\(--ts-(text|text-muted|error|notice)\)/);
+    }
+  });
+});

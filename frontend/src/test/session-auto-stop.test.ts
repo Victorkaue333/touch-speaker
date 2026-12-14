@@ -61,6 +61,7 @@ describe('hands-free auto-stop (spec ditado-por-voz §4.7)', () => {
     await session.onRecorderResult({ sessionId, audio: new ArrayBuffer(0), mimeType: 'audio/webm', durationMs: 8000, autoStop: 'nothing_heard' });
     assert.equal(calls.length, 0);
     assert.deepEqual([pillStates.at(-1)?.state, pillStates.at(-1)?.message], ['notice', strings.nothingHeard]);
+    assert.deepEqual([pillStates.at(-1)?.tone, pillStates.at(-1)?.badge], ['silence', strings.badgeSilence]);
     assert.equal(session.phase(), 'idle');
     assert.ok(!sent.includes(Channel.RecorderStop));
     t.mock.timers.tick(600);

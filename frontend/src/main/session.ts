@@ -74,13 +74,44 @@ type State = 'idle' | 'recording' | 'transcribing' | 'inserting';
 const RESULT_TIMEOUT_MS = 5000;
 /** "Cancelado" after Esc or the cancel shortcut: long enough to read, short enough not to get in the way. */
 const CANCEL_VISIBLE_MS = 600;
+/** "Colado ✓" after a paste (revision of 14/dez/2026): a glance, then the pill goes. A new press starts at once. */
+const PASTED_VISIBLE_MS = 1200;
+const QUOTE_CHARS = 60;
 const WARN_BEFORE_END_MS = 30_000;
 
 const shortId = (id: string) => id.slice(0, 8);
 
+/**
+ * The quote of the pasted text on "Colado ✓": one line, at most `max` characters (code points), "…" when cut.
+ * Only for the pill — the text never goes to the log.
+ */
+export function pastedExcerpt(text: string, max = QUOTE_CHARS): string {
+  const chars = Array.from(text.replace(/\s+/g, ' ').trim());
+  if (chars.length <= max) return chars.join('');
+  return `${chars.slice(0, max - 1).join('').trimEnd()}…`;
+}
+
 /** How long an error or notice stays on the pill: 4 s plus 40 ms per character, at most 10 s. */
 export function messageVisibleMs(message: string): number {
   return Math.min(10_000, 4000 + 40 * message.length);
+}
+
+/** The small badge above the main text (revision of 14/dez/2026); "Cancelado" and hidden have none. */
+function badgeOf(partial: Pick<PillState, 'state' | 'tone'>): string | undefined {
+  switch (partial.state) {
+    case 'listening':
+      return strings.badgeListening;
+    case 'transcribing':
+      return strings.badgeTranscribing;
+    case 'error':
+      return strings.badgeError;
+    case 'notice':
+      if (partial.tone === 'cancelled') return undefined;
+      if (partial.tone === 'silence') return strings.badgeSilence;
+      return partial.tone === 'done' ? strings.badgeDone : strings.badgeNotice;
+    default:
+      return undefined;
+  }
 }
 
 export class SessionController implements HotkeyHost {
@@ -92,6 +123,7 @@ export class SessionController implements HotkeyHost {
   /** The live caption shown now (FR-DICT-41); kept into "Transcrevendo…" (D8), dropped on any message. */
   private caption = '';
   private captionFrozen = false;
+  private captionFreshAt = 0;
   private startedAt = 0;
   private releasedAt = 0;
   private sessionTimers: NodeJS.Timeout[] = [];
@@ -142,6 +174,7 @@ export class SessionController implements HotkeyHost {
       if (this.state !== 'recording') return;
       this.caption = view.caption;
       this.captionFrozen = view.frozen;
+      this.captionFreshAt = view.freshAt;
       this.showListening();
     });
     this.showListening();
@@ -193,7 +226,7 @@ export class SessionController implements HotkeyHost {
   cancel(reason: 'escape' | 'shortcut'): void {
     if (this.state !== 'recording') return;
     this.abortRecording(reason);
-    this.showMessage('notice', strings.cancelled, CANCEL_VISIBLE_MS);
+    this.showMessage('notice', strings.cancelled, CANCEL_VISIBLE_MS, { tone: 'cancelled' });
   }
 
   // ---- Recorder events (from the pill renderer, already validated by main) -----------------------
@@ -285,7 +318,11 @@ export class SessionController implements HotkeyHost {
       recorded = true;
       this.record(sessionId, text, audioMs, outcome);
       if (outcome === 'copied') this.showMessage('notice', errorMessage('paste_blocked'));
-      else this.hidePill();
+      else
+        this.showMessage('notice', strings.pasted, PASTED_VISIBLE_MS, {
+          tone: 'done',
+          quote: strings.pastedQuote(pastedExcerpt(text)),
+        });
     } catch (err) {
       this.deps.log.error('session_exception', { session, name: err instanceof Error ? err.name : 'unknown' });
       this.fail('provider_error');
@@ -326,7 +363,7 @@ export class SessionController implements HotkeyHost {
     this.clearResultTimer();
     this.deps.liveCaption?.end();
     this.state = 'idle';
-    this.showMessage('notice', strings.nothingHeard, CANCEL_VISIBLE_MS);
+    this.showMessage('notice', strings.nothingHeard, CANCEL_VISIBLE_MS, { tone: 'silence' });
   }
 
   /** Hands the dictation to the history, after the log line that closes it (FR-HIST-04). Never throws. */
@@ -384,11 +421,16 @@ export class SessionController implements HotkeyHost {
       : this.mode === 'handsfree'
         ? strings.handsFreeHint
         : undefined;
-    this.setPill({ state: 'listening', message: strings.listening, hint, warn: this.nearLimit });
+    this.setPill({ state: 'listening', message: strings.listening, hint, warn: this.nearLimit, escHint: strings.escHint });
   }
 
-  private showMessage(kind: 'error' | 'notice', message: string, visibleMs = messageVisibleMs(message)): void {
-    this.setPill({ state: kind, message });
+  private showMessage(
+    kind: 'error' | 'notice',
+    message: string,
+    visibleMs = messageVisibleMs(message),
+    extra: Pick<PillState, 'tone' | 'quote'> = {},
+  ): void {
+    this.setPill({ state: kind, message, ...extra });
     this.clearMessageTimer();
     this.messageTimer = setTimeout(() => {
       this.messageTimer = null;
@@ -400,9 +442,11 @@ export class SessionController implements HotkeyHost {
     this.setPill({ state: 'hidden' });
   }
 
-  private setPill(partial: Omit<PillState, 'mode' | 'sounds' | 'pillAppearance'>): void {
+  private setPill(partial: Omit<PillState, 'mode' | 'sounds' | 'pillAppearance' | 'badge'>): void {
     const pillAppearance = this.deps.pillAppearance?.() ?? pillAppearanceOf(DEFAULT_APPEARANCE);
     const state: PillState = { ...partial, mode: this.mode, sounds: this.deps.config.sounds, pillAppearance };
+    const badge = badgeOf(partial);
+    if (badge) state.badge = badge;
     if (this.deps.liveCaption) {
       // The window is taller with the option on: the pill sticks to the edge of the screen (FR-DICT-54).
       state.anchor = this.deps.config.pill.position === 'top-center' ? 'top' : 'bottom';
@@ -410,6 +454,7 @@ export class SessionController implements HotkeyHost {
       if (this.caption && (partial.state === 'listening' || partial.state === 'transcribing')) {
         state.caption = this.caption;
         if (this.captionFrozen) state.captionFrozen = true;
+        else if (this.captionFreshAt < this.caption.length) state.captionFreshAt = this.captionFreshAt;
       }
     }
     this.deps.pill.setState(state);

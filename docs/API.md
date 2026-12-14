@@ -283,8 +283,15 @@ interface PillState {
   caption?: string;          // desde 13/dez/2026 (legenda-ao-vivo): a legenda, já cortada no main; só em listening e transcribing
   captionFrozen?: boolean;   // as prévias pararam nos 30 s: a legenda fica, esmaecida
   anchor?: 'bottom' | 'top'; // só com a legenda ao vivo ligada: a pílula encosta na borda de fora da janela de 160 px
+  captionFreshAt?: number;   // desde 14/dez/2026: onde começam, em caption, as palavras da última prévia
+  badge?: string;            // desde 14/dez/2026: o selo de estado, pronto do strings.ts; ausente em "Cancelado" e hidden
+  tone?: 'cancelled' | 'silence' | 'done'; // desde 14/dez/2026: qual notice — "Cancelado", "Nada ouvido", "Colado ✓"
+  quote?: string;            // desde 14/dez/2026: só com tone 'done' — o começo do texto colado, ≤ 60 caracteres
+  escHint?: string;          // desde 14/dez/2026: "Esc cancela", só em listening
 }
 ```
+
+**Selo, "Colado ✓" e "Nada ouvido" (desde 14/dez/2026, pedido do Victor; spec [`ditado-por-voz`](spec/features/ditado-por-voz.md) §6, revisão de 14/dez/2026):** sem canal novo nem estado novo — `PillStateName` não muda. `badge` vai em todo estado visível menos "Cancelado"; `escHint` só em `listening`. Depois de uma colagem (`outcome: 'inserted'`) o main manda `notice` com `tone: 'done'`, `message: 'Colado ✓'` e `quote` por 1,2 s, com a sessão já em `idle`; `copied` continua com o aviso `paste_blocked`, sem `tone`. O `quote` é texto ditado: só vai à pílula, nunca ao log (o `dictation_done` continua só com `chars`). `captionFreshAt` só vai com legenda não congelada e quando há palavra nova (`freshStart`, `src/main/live-caption.ts`).
 
 **Legenda ao vivo (desde 13/dez/2026, spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md) §10):** sem a opção, nenhum dos três campos vai e a pílula fica como antes. Com ela, `anchor` vai em todo estado (segue `pillPosition`) e `caption`/`captionFrozen` vão em `listening` e `transcribing` quando já há legenda; a legenda fica durante "Transcrevendo…" (D8) e some com a pílula. A pílula põe o texto em `#caption` e não tem strings próprias.
 

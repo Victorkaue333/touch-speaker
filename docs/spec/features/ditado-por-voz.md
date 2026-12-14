@@ -205,6 +205,19 @@ idle ──start──► recording ──stop──► transcribing ──texto
   └────────────────┴── idle                                        └─ bloqueado ─► notice ─4 s─► idle
 ```
 
+> **Revisão de 14/dez/2026 (pedido do Victor, com capturas de outro app só como referência visual):** depois de
+> uma colagem bem-sucedida (`outcome: 'inserted'`), `inserting → idle` passa a mostrar `notice` "Colado ✓" por
+> 1,2 s, com o começo do texto colado entre aspas (até 60 caracteres, "…" quando corta; `pastedExcerpt`,
+> `frontend/src/main/session.ts`), pelo mesmo `showMessage` do "Cancelado". A sessão já está em `idle` antes do
+> aviso, então a tecla nesse meio-tempo começa outro ditado na hora (nem bloqueia nem fica guardada) e o timer do
+> aviso não esconde a pílula nova. O texto só vai à pílula, nunca ao log. `copied` (janela de administrador,
+> colagem recusada) continua com "Texto copiado — cole com Ctrl+V", sem mudança; erros também. Na pílula entram um
+> selo de estado em cima ("Ouvindo", "Transcrevendo", "Erro", "Aviso", "Silêncio", "Pronto"), "Esc cancela" só
+> enquanto ouve (o `Esc` não cancela a transcrição, §4.1) e, em "Nada ouvido", selo cinza com linha pontilhada no
+> lugar das barras. Contrato: campos opcionais `badge`, `tone`, `quote`, `escHint` em `pill:state`
+> ([API.md](../../API.md#pillstate)); `PillStateName` não muda. Visual em [DESIGN.md §6.1 e §7.2](../../DESIGN.md#61-pílula).
+> Testes em `frontend/src/test/session-pill.test.ts`; roteiro V18–V19 abaixo.
+
 > **Revisão de 13/dez/2026 (aval do Victor 13/dez/2026):** em `handsfree`, `recording` também sai sozinho
 > (§4.7): 2,5 s sem fala depois de fala → `transcribing`, como o toque; nenhuma fala em 8 s → `notice` "Nada
 > ouvido" (600 ms) → `idle`, sem passar por `transcribing` nem chamar a Groq.
@@ -315,6 +328,8 @@ IPC e erros em [API.md, "Contratos" e "Códigos de erro"](../../API.md#contratos
 - [ ] V15 (13/dez/2026) Toque e silêncio → aos 8 s "Nada ouvido", nada inserido, nenhuma chamada à Groq no log (`session_auto_stop` com `reason: nothing_heard`, sem `dictation_done`)
 - [ ] V16 (13/dez/2026) Toque, fala, pausa de 1–2 s, mais fala → não encerra no meio; segurar para falar com pausa de 5 s → não encerra
 - [ ] V17 (13/dez/2026) Terminar um ditado mãos livres dizendo "beleza?" → "beleza?" aparece no texto
+- [ ] V18 (14/dez/2026) Ditar no Bloco de Notas → "Colado ✓" com o começo do texto por ~1,2 s; apertar a tecla logo em seguida → começa a ouvir na hora; o cursor continua no Bloco de Notas
+- [ ] V19 (14/dez/2026) Selo e "Esc cancela" nos quatro fundos da pílula; "Nada ouvido" com selo cinza e linha pontilhada; Prompt de Comando como administrador → continua "Texto copiado — cole com Ctrl+V"
 - [ ] Latência: 30 ditados, p50/p95 calculados do log
 
 ## 13. Tarefas

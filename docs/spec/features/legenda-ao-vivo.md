@@ -258,6 +258,14 @@ IDs definitivos `FR-DICT-34…57` (D12, os próximos livres depois da `pontuacao
 | FR-DICT-56 | QUANDO a sessão passa de `listening` a `transcribing` O SISTEMA DEVE manter a última legenda visível até a pílula sumir; QUANDO vai a `error`, `notice` (inclusive "Cancelado") ou `hidden` O SISTEMA DEVE tirar a legenda | D8 | P2 |
 | FR-DICT-57 | QUANDO Configurações › Ditado é mostrada O SISTEMA DEVE exibir o interruptor "Legenda ao vivo" com uma linha de ajuda sobre o envio extra de áudio à Groq, salvando sozinho como os outros campos (FR-UI-64), e a mudança vale como a dos outros campos de Ditado: depois de reiniciar, com a faixa "Reiniciar agora" (FR-DICT-13, FR-UI-31; D15) | FR-UI-63, FR-UI-64 | P1 |
 
+> **Revisão de 14/dez/2026 (pedido do Victor):** a pílula destaca as palavras que a última prévia trouxe — as que
+> vêm depois do trecho que ela divide com a anterior, sem contar maiúsculas e pontuação (`freshStart`,
+> `frontend/src/main/live-caption.ts`; campo `captionFreshAt` de `pill:state`). O destaque é só de peso (600 em
+> `.caption .fresh`), sem cor nova e sem animação, então FR-DICT-55 segue valendo como está (cores só `--ts-text` e
+> `--ts-text-muted`, nada a parar com movimento reduzido). Legenda congelada (FR-DICT-39) não destaca nada.
+> FR-DICT-56: depois de uma colagem a pílula vai a `notice` "Colado ✓" (spec `ditado-por-voz`, revisão de
+> 14/dez/2026), sem a legenda — a citação do texto colado ocupa o lugar dela.
+
 **Casos de borda:**
 
 - **Toque curto sem fala / ditado < 3 s:** nenhuma prévia (FR-DICT-37); igual a hoje.

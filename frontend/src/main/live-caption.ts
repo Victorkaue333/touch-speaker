@@ -56,6 +56,8 @@ export interface LiveCaptionView {
   caption: string;
   /** The previews stopped at 30 s: the caption stays, dimmed (FR-DICT-39). */
   frozen: boolean;
+  /** Where the words this preview added start in `caption` (= its length when none; revision of 14/dez/2026). */
+  freshAt: number;
 }
 
 /** What main does with a recorder:chunk: `rejected` is logged as ipc_rejected; `ignored` is dropped quietly. */
@@ -76,6 +78,25 @@ export function captionTail(text: string, max: number = LIVE_CAPTION.captionChar
     if (space >= 0 && space < tail.length - 1) tail = tail.slice(space + 1);
   }
   return `…${tail.trimStart()}`;
+}
+
+/**
+ * Where the words that `next` added to `previous` start in `caption`, the tail of `next` (revision of 14/dez/2026):
+ * the words after the run both previews share, compared without case or punctuation, since Whisper may redo them.
+ * Returns `caption.length` when nothing is new, 0 when every word of the caption is.
+ */
+// shortcut: a common prefix only, so Whisper rewriting an early word marks everything after it as new; upgrade to a
+// word alignment (LCS) if that shows up often on V-LV.
+export function freshStart(previous: string, next: string, caption: string): number {
+  const key = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const before = previous.split(/\s+/).filter(Boolean).map(key);
+  const after = next.split(/\s+/).filter(Boolean).map(key);
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same += 1;
+  const fresh = after.length - same;
+  if (fresh <= 0) return caption.length;
+  const starts = [...caption.matchAll(/\S+/g)].map((m) => m.index);
+  return fresh >= starts.length ? 0 : (starts[starts.length - fresh] ?? 0);
 }
 
 /**
@@ -106,6 +127,8 @@ interface Dictation {
   lastRequestAudioMs: number;
   inFlight: AbortController | null;
   lastShownSeq: number;
+  /** The whole text of the last preview shown, to tell its words from the next one's (memory only, never logged). */
+  text: string;
   caption: string;
   frozen: boolean;
   failures: number;
@@ -151,6 +174,7 @@ export class LiveCaptionController {
       lastRequestAudioMs: Number.NEGATIVE_INFINITY,
       inFlight: null,
       lastShownSeq: -1,
+      text: '',
       caption: '',
       frozen: false,
       failures: 0,
@@ -205,7 +229,7 @@ export class LiveCaptionController {
     if (audioMs >= LIVE_CAPTION.maxAudioMs) {
       this.stopPreviews(d, 'limit_30s');
       d.frozen = true;
-      if (d.caption) d.onCaption({ caption: d.caption, frozen: true });
+      if (d.caption) d.onCaption({ caption: d.caption, frozen: true, freshAt: d.caption.length });
       return;
     }
     if (audioMs < LIVE_CAPTION.intervalMs || audioMs - d.lastRequestAudioMs < LIVE_CAPTION.intervalMs) return;
@@ -278,7 +302,9 @@ export class LiveCaptionController {
     if (seq <= d.lastShownSeq) return 'stale';
     d.lastShownSeq = seq;
     d.caption = captionTail(result.text);
-    d.onCaption({ caption: d.caption, frozen: d.frozen });
+    const freshAt = freshStart(d.text, result.text, d.caption);
+    d.text = result.text;
+    d.onCaption({ caption: d.caption, frozen: d.frozen, freshAt });
     return 'shown';
   }
 

@@ -3,7 +3,7 @@
 // captionTail and the recorder:chunk shape check. No timers: the cadence follows the audio pieces.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { asRecorderChunk, captionTail, LIVE_CAPTION, LiveCaptionController, type LiveCaptionView } from '../main/live-caption';
+import { asRecorderChunk, captionTail, freshStart, LIVE_CAPTION, LiveCaptionController, type LiveCaptionView } from '../main/live-caption';
 import type { TranscribeOptions, TranscriptionResult } from '../main/transcribe/transcriber';
 import { RecordingLog } from './history-fakes';
 
@@ -53,6 +53,33 @@ function rig() {
   const offs = () => log.lines.filter((l) => l.event === 'live_caption_off').map((l) => l.fields);
   return { live, clock, calls, log, views, begin, speak, settle, partials, offs };
 }
+
+// Revision of 14/dez/2026: the words the last preview added are highlighted on the pill.
+describe('freshStart', () => {
+  it('first preview: every word is new', () => {
+    assert.equal(freshStart('', 'bom dia', 'bom dia'), 0);
+  });
+
+  it('only the words after the shared run are new, ignoring case and punctuation', () => {
+    assert.equal(freshStart('Bom dia, a gente', 'bom dia a gente sobe hoje', 'bom dia a gente sobe hoje'), 16);
+  });
+
+  it('nothing new → the caption length', () => {
+    assert.equal(freshStart('bom dia.', 'Bom dia', 'Bom dia'), 7);
+  });
+
+  it('works on the cut tail: the last new words of the caption', () => {
+    const before = 'palavra '.repeat(30).trim();
+    const after = `${before} nova frase`;
+    const caption = captionTail(after);
+    assert.equal(caption.slice(freshStart(before, after, caption)), 'nova frase');
+  });
+
+  it('more new words than the caption holds → all of it', () => {
+    const after = 'outra '.repeat(40).trim();
+    assert.equal(freshStart('', after, captionTail(after)), 0);
+  });
+});
 
 describe('captionTail (FR-DICT-54)', () => {
   it('keeps a short text as it is, with the spaces collapsed', () => {
@@ -162,8 +189,8 @@ describe('LiveCaptionController — what reaches the pill (FR-DICT-41, 42, 39)',
     r.calls[1]?.resolve({ kind: 'text', text: 'a gente desce', audioSeconds: 6 });
     await r.settle();
     assert.deepEqual(r.views, [
-      { caption: 'a gente sobe', frozen: false },
-      { caption: 'a gente desce', frozen: false },
+      { caption: 'a gente sobe', frozen: false, freshAt: 0 },
+      { caption: 'a gente desce', frozen: false, freshAt: 8 },
     ]);
     assert.deepEqual(r.partials().map((p) => p.outcome), ['shown', 'shown']);
   });
@@ -177,7 +204,7 @@ describe('LiveCaptionController — what reaches the pill (FR-DICT-41, 42, 39)',
     r.speak(3);
     r.calls[1]?.resolve({ kind: 'no_speech' });
     await r.settle();
-    assert.deepEqual(r.views, [{ caption: 'primeira', frozen: false }]);
+    assert.deepEqual(r.views, [{ caption: 'primeira', frozen: false, freshAt: 0 }]);
     assert.equal(r.partials()[1]?.outcome, 'empty');
   });
 
@@ -192,7 +219,7 @@ describe('LiveCaptionController — what reaches the pill (FR-DICT-41, 42, 39)',
     assert.equal(r.calls.length, 9, '3, 6, …, 27 s');
     r.speak(30);
     assert.equal(r.calls.length, 9, 'at most 9 previews per dictation (NFR-08 consumption)');
-    assert.deepEqual(r.views.at(-1), { caption: 'parte 8', frozen: true });
+    assert.deepEqual(r.views.at(-1), { caption: 'parte 8', frozen: true, freshAt: 7 });
     assert.deepEqual(r.offs(), [{ session: 'session-', reason: 'limit_30s' }]);
   });
 

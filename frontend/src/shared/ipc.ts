@@ -78,6 +78,19 @@ export interface PillState {
   /** The previews stopped at 30 s (FR-DICT-39): the caption stays, dimmed. */
   captionFrozen?: boolean;
   /**
+   * Where the words of the last preview start in `caption` (revision of 14/dez/2026): from there on the pill shows
+   * them in a heavier weight. Absent → nothing highlighted.
+   */
+  captionFreshAt?: number;
+  /** Small state badge above the main text (revision of 14/dez/2026), ready from strings.ts. Absent → no badge. */
+  badge?: string;
+  /** Which `notice` it is (revision of 14/dez/2026): "Cancelado", "Nada ouvido" or the "Colado" after a paste. */
+  tone?: 'cancelled' | 'silence' | 'done';
+  /** With `tone: 'done'`: a short quote of the pasted text (≤ 60 characters). Shown on the pill only, never logged. */
+  quote?: string;
+  /** "Esc cancela", while listening (revision of 14/dez/2026). */
+  escHint?: string;
+  /**
    * With the live caption on, the pill window is taller and the pill sticks to its bottom (`bottom-center`) or top
    * (`top-center`) edge, growing towards the centre of the screen (FR-DICT-54). Absent → centred, as before.
    */

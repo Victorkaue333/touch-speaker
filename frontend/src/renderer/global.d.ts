@@ -19,6 +19,12 @@ interface PillState {
   captionFrozen?: boolean;
   /** With the live caption on, the edge of the (taller) window the pill sticks to. */
   anchor?: 'bottom' | 'top';
+  // Revision of 14/dez/2026: words of the last preview, badge, kind of notice, quote of the paste, Esc hint.
+  captionFreshAt?: number;
+  badge?: string;
+  tone?: 'cancelled' | 'silence' | 'done';
+  quote?: string;
+  escHint?: string;
 }
 
 interface RecorderStartPayload {

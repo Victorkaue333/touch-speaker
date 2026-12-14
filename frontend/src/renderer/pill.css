@@ -59,6 +59,49 @@ body[data-anchor='top'] {
     transform var(--ts-duration-enter) ease-out;
 }
 
+/* ---- Top line (revision of 14/dez/2026): the state badge — a dot in the state colour and a short label — and, while
+   listening, "Esc cancela" at the right. Labels only in the text tokens tokens.test.ts checks at ≥ 4.5:1 on every
+   pill background (text, muted, error, notice); the dot is a graphic. ---- */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--ts-font-size-xs);
+  line-height: 1.3;
+}
+
+.pill[data-badge='false'] .top {
+  display: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--ts-text-muted);
+  font-weight: var(--ts-font-weight-medium);
+}
+
+.esc {
+  white-space: nowrap;
+  color: var(--ts-text-muted);
+  font-weight: var(--ts-font-weight-regular);
+}
+
+.esc:empty {
+  display: none;
+}
+
+.pill[data-state='error'] .badge {
+  color: var(--ts-error);
+}
+
+.pill[data-state='notice'] .badge {
+  color: var(--ts-notice);
+}
+
 /* The state row: icon, label, hint, timer. */
 .row {
   display: flex;
@@ -90,6 +133,17 @@ body[data-anchor='top'] {
 /* With a caption the timer goes to the right edge, over the wider pill. */
 .pill[data-caption='true'] .label {
   flex-grow: 1;
+}
+
+/* The words of the last preview, heavier; the rest stays as it was (revision of 14/dez/2026). Weight only, no
+   motion, so there is nothing to stop under "reduce motion". */
+.caption .fresh {
+  font-weight: var(--ts-font-weight-semibold);
+}
+
+/* "Colado ✓": the quote of the pasted text sits where the caption sits, in muted text. */
+.pill[data-tone='done'] .caption {
+  color: var(--ts-text-muted);
 }
 
 /* The previews stopped at 30 s: the last caption stays, dimmed (FR-DICT-39). */
@@ -143,12 +197,13 @@ body[data-anchor='top'] {
 }
 
 /* ---- Icon area: one visual per state ---- */
-/* "Cancelado" is a notice without the clipboard glyph (pill.ts sets data-cancel), centred in the pill. */
-.pill[data-cancel='true'] .row {
+/* "Cancelado" is a notice without badge nor glyph, centred in the pill; "Colado ✓" has no icon either. */
+.pill[data-tone='cancelled'] .row {
   justify-content: center;
 }
 
-.pill[data-cancel='true'] .icon {
+.pill[data-tone='cancelled'] .icon,
+.pill[data-tone='done'] .icon {
   display: none;
 }
 
@@ -160,18 +215,47 @@ body[data-anchor='top'] {
   height: 20px;
 }
 
-.dot,
+.silence,
 .bars,
 .working,
 .glyph {
   display: none;
 }
 
+/* The badge dot, in the colour of the state. */
 .dot {
-  width: 8px;
-  height: 8px;
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--ts-recording);
+}
+
+.pill[data-state='transcribing'] .dot {
+  background: var(--ts-working);
+}
+
+.pill[data-state='error'] .dot {
+  background: var(--ts-error);
+}
+
+.pill[data-state='notice'] .dot {
+  background: var(--ts-notice);
+}
+
+/* "Nada ouvido": grey badge, and a dotted line where the bars would be. */
+.pill[data-tone='silence'] .badge {
+  color: var(--ts-text-muted);
+}
+
+.pill[data-tone='silence'] .dot {
+  background: var(--ts-text-muted);
+}
+
+.pill[data-tone='silence'] .silence {
+  display: block;
+  width: 40px;
+  border-top: 2px dotted var(--ts-text-muted);
 }
 
 .pill[data-state='listening'] .dot {
@@ -240,7 +324,6 @@ body[data-anchor='top'] {
   stroke-width: 1.4;
 }
 
-.pill[data-state='listening'] .dot,
 .pill[data-state='listening'] .bars {
   display: flex;
 }
@@ -250,7 +333,7 @@ body[data-anchor='top'] {
 }
 
 .pill[data-state='error'] .glyph-error,
-.pill[data-state='notice'] .glyph-notice {
+.pill[data-state='notice'][data-tone=''] .glyph-notice {
   display: block;
 }
 

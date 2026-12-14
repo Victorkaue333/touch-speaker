@@ -15,9 +15,14 @@
     <div id="pill" class="pill" data-state="hidden">
       <!-- The live region is the row only: the live caption below changes every 3 s and is never read aloud
            (spec legenda-ao-vivo FR-DICT-55). -->
+      <!-- Badge and Esc hint (revision of 14/dez/2026): repeat what the row announces, so screen readers skip them. -->
+      <div class="top" aria-hidden="true">
+        <span class="badge"><span class="dot"></span><span id="badge"></span></span>
+        <span class="esc" id="esc"></span>
+      </div>
       <div class="row" role="status" aria-live="polite">
         <span class="icon" aria-hidden="true">
-          <span class="dot"></span>
+          <span class="silence"></span>
           <span class="bars">
             <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
           </span>

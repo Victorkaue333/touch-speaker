@@ -159,7 +159,8 @@ describe('SessionController with the live caption (TEST-033)', () => {
     await r.release();
     const transcribing = r.pillStates.find((s) => s.state === 'transcribing');
     assert.equal(transcribing?.caption, PREVIEW);
-    assert.equal(r.pillStates.at(-1)?.state, 'hidden');
+    assert.equal(transcribing?.captionFreshAt, 0, 'first preview: every word is new (revision of 14/dez/2026)');
+    assert.equal(r.pillStates.at(-1)?.tone, 'done', 'pasted: "Colado ✓"');
     assert.equal(r.pillStates.at(-1)?.caption, undefined);
   });
 

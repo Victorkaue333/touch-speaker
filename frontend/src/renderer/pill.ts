@@ -49,6 +49,8 @@ const labelEl = document.getElementById('label') as HTMLSpanElement;
 const hintEl = document.getElementById('hint') as HTMLSpanElement;
 const timerEl = document.getElementById('timer') as HTMLSpanElement;
 const captionEl = document.getElementById('caption') as HTMLSpanElement;
+const badgeEl = document.getElementById('badge') as HTMLSpanElement;
+const escEl = document.getElementById('esc') as HTMLSpanElement;
 const barEls = Array.from(pillEl.querySelectorAll<HTMLSpanElement>('.bars span'));
 
 const BAR_SHAPE = [0.55, 0.8, 1, 0.9, 1, 0.75, 0.5];
@@ -388,14 +390,25 @@ api.onState((state) => {
       pillEl.dataset.pillMeter = state.pillAppearance.meter;
       pillEl.dataset.state = state.state;
       pillEl.dataset.warn = String(Boolean(state.warn));
-      // The notices that follow "listening" are "Cancelado" (Esc) and "Nada ouvido" (§4.7): no clipboard glyph.
-      pillEl.dataset.cancel = String(state.state === 'notice' && previousState === 'listening');
+      // Which notice (revision of 14/dez/2026): "Cancelado", "Nada ouvido", "Colado ✓", or '' for the others.
+      pillEl.dataset.tone = state.tone ?? '';
+      pillEl.dataset.badge = String(Boolean(state.badge));
+      badgeEl.textContent = state.badge ?? '';
+      escEl.textContent = state.escHint ?? '';
       labelEl.textContent = state.message ?? '';
       hintEl.textContent = state.hint ?? '';
       // Live caption (legenda-ao-vivo FR-DICT-41, 54, 56): replaced whole, never animated; main sends it only in
-      // listening and transcribing. The anchor is fixed for the app run (the window height is read at startup).
-      const caption = state.caption ?? '';
-      captionEl.textContent = caption;
+      // listening and transcribing. The words of the last preview go in a heavier span. "Colado ✓" puts its quote
+      // in the same place. The anchor is fixed for the app run (the window height is read at startup).
+      const caption = state.caption ?? state.quote ?? '';
+      const freshAt = Math.min(state.captionFreshAt ?? caption.length, caption.length);
+      captionEl.textContent = caption.slice(0, freshAt);
+      if (freshAt < caption.length) {
+        const fresh = document.createElement('span');
+        fresh.className = 'fresh';
+        fresh.textContent = caption.slice(freshAt);
+        captionEl.append(fresh);
+      }
       pillEl.dataset.caption = String(caption !== '');
       pillEl.dataset.captionFrozen = String(caption !== '' && Boolean(state.captionFrozen));
       document.body.dataset.anchor = state.anchor ?? '';

@@ -96,7 +96,7 @@ describe('SessionController → HistoryPort (spec historico)', () => {
     const tail = r.order.slice(r.order.indexOf('insert'));
     assert.deepEqual(tail.slice(0, 3), ['insert', 'log:dictation_done', 'save']);
     assert.deepEqual(r.saved, [{ id: r.sessionId(), createdAt: '2026-10-18T12:00:00.000Z', text: TEXT, audioMs: 4200, status: 'inserted' }]);
-    assert.deepEqual(r.pillStates.at(-1)?.state, 'hidden');
+    assert.deepEqual([r.pillStates.at(-1)?.state, r.pillStates.at(-1)?.tone], ['notice', 'done']);
     assertNoTextInLog(r);
   });
 
@@ -167,7 +167,7 @@ describe('SessionController → HistoryPort (spec historico)', () => {
     const r = rig({ history: null });
     await dictate(r);
     assert.ok(r.log.events().includes('dictation_done'));
-    assert.equal(r.pillStates.at(-1)?.state, 'hidden');
+    assert.equal(r.pillStates.at(-1)?.tone, 'done');
   });
 });
 
@@ -200,7 +200,7 @@ describe('SessionController with the real HistoryService (FR-HIST-06, FR-HIST-17
     const r = rig({ history });
     await dictate(r);
     assert.ok(r.log.events().includes('dictation_done'));
-    assert.equal(r.pillStates.at(-1)?.state, 'hidden');
+    assert.equal(r.pillStates.at(-1)?.tone, 'done');
     const failure = log.lines.find((l) => l.event === 'history_write_failed');
     assert.deepEqual(failure?.fields, { session: r.sessionId().slice(0, 8), name: 'SQLITE_13' });
     const list = history.list({ query: '', after: null, limit: 50 });
