@@ -2,7 +2,7 @@
 // (keyboard hook and synthetic ⌘V) and Microphone on macOS; on Windows Accessibility does not apply. The app
 // only reads these states or asks the system; it never stores them. Pure: the Electron calls come in through
 // `PermissionsSystem` (systemPreferences, shell), so the choices are tested with fakes.
-import type { SupportedPlatform } from './platform';
+import type { HookState, SupportedPlatform } from './platform';
 
 export type AccessibilityState = 'granted' | 'denied' | 'not-applicable';
 export type MicrophoneState = 'not-determined' | 'granted' | 'denied' | 'restricted' | 'unknown';
@@ -83,5 +83,27 @@ export function createPermissions(platform: SupportedPlatform, system: Permissio
       const url = SETTINGS_URLS[platform][target];
       if (url) await system.openExternal(url);
     },
+  };
+}
+
+export interface AutomaticDialogsInput {
+  platform: SupportedPlatform;
+  trigger: 'startup' | 'retry' | 'activate';
+  hook: HookState;
+  microphone: MicrophoneState;
+  /** The first-run guide is open (or about to open): its permissions step asks instead (primeira-execucao FR-UI-113). */
+  deferred: boolean;
+}
+
+/**
+ * The system dialogs the app raises by itself around the start of the hook: Accessibility once at startup when it is
+ * missing (FR-MAC-02), then Microphone while `not-determined`, after the hook runs, never both at once (FR-MAC-04).
+ * None while the first-run guide holds them, so the dialog comes after the explanation (FR-UI-113, D8).
+ */
+export function automaticDialogs(input: AutomaticDialogsInput): { accessibility: boolean; microphone: boolean } {
+  if (input.deferred || input.platform !== 'darwin') return { accessibility: false, microphone: false };
+  return {
+    accessibility: input.trigger === 'startup' && input.hook === 'needs_accessibility',
+    microphone: input.hook === 'ok' && input.microphone === 'not-determined',
   };
 }

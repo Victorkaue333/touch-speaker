@@ -1,15 +1,16 @@
 # Primeira execução guiada — spec
 
-> Criado: 14/dez/2026 · Autor: agente de IA (Claude), para revisão do Victor Alves · Status: **proposta**
+> Criado: 14/dez/2026 · Autor: agente de IA (Claude), para revisão do Victor Alves · Status: proposta | **aprovada** (aval do Victor em 14/dez/2026, D1–D9 com as recomendações marcadas, inclusive o ditado de teste na própria janela) | implementada
+> Implementação: T1–T6 no código em 14/dez/2026; falta o roteiro V-ONB (T7, PEND-020) para passar a `implementada`
 > Origem: pedido do Victor (14/dez/2026), inspirado num app parecido (Arara, licença MIT — **só a ideia**, nada de
 > código, texto, ícone ou arte dele): "primeira execução guiada, passo a passo — boas-vindas; chave da Groq
 > (colar, validar, link para criar a chave); no macOS, permissões de Acessibilidade e Microfone; testar
 > microfone; conhecer/testar a tecla; primeiro ditado de teste num campo da própria janela; pronto. Pode pular
 > passos; reabrir o guia depois em Configurações."
-> Fase: M2 (app com interface) · Requisitos: FR-UI-99…128 (registrados no SDD 1.11 como proposta — §20)
+> Fase: M2 (app com interface) · Requisitos: FR-UI-99…128 (registrados no SDD 1.11 e aceitos com a spec em 14/dez/2026, SDD 1.15 — §20)
 > Contrato: SDD (`docs/spec/spec-driven-development.md`) · Decisões relacionadas: ADR-02, ADR-03, ADR-04, ADR-07,
 > ADR-08, ADR-11
-> Depende de: [`microfone-e-atalho`](microfone-e-atalho.md) (proposta, 14/dez/2026) — "Testar microfone"
+> Depende de: [`microfone-e-atalho`](microfone-e-atalho.md) (aprovada e no código em 14/dez/2026, commit `7823db8`) — "Testar microfone"
 > (canais `mic-test:*`, árbitro `MicTestArbiter`), card de estado do microfone e "Trocar atalho" (`hotkey:set`).
 > Esta spec **usa** essas peças e não as redefine. **IDs:** os desta spec são FR-UI-99…128; os da irmã,
 > FR-UI-69…98, aparecem com o nome dela ("`microfone-e-atalho` FR-UI-N" ou "de lá"). Os dois blocos foram
@@ -17,7 +18,7 @@
 > Revisa: [`janela-principal`](janela-principal.md) (FR-UI-06, FR-UI-35, Q4, §12 "marca persistida", critério 38,
 > VJ20, RISK-028), [`aparencia-personalizavel`](aparencia-personalizavel.md) (FR-UI-59) e
 > [`distribuicao-windows-macos`](distribuicao-windows-macos.md) (D14, parte da T5) — lista na §19.
-> Milestone: M2 — [`docs/milestones/M2-app-com-interface.md`](../../milestones/M2-app-com-interface.md), quando aprovada
+> Milestone: M2 — [`docs/milestones/M2-app-com-interface.md`](../../milestones/M2-app-com-interface.md)
 
 Na primeira vez que o Touch Speaker abre, em vez de cair direto em Configurações com o foco no campo da chave,
 a janela principal mostra um **guia de primeiros passos**: boas-vindas, a chave da Groq (com o link para criar
@@ -26,6 +27,30 @@ ditado de verdade num campo da própria janela — até a tela "Pronto". Todo pa
 "Pronto", pode ser pulado; o guia inteiro também. Depois, o guia volta por um botão em Configurações e, enquanto
 não for concluído, por um card no Início. É para quem baixou o instalador e nunca ditou: sai do guia sabendo
 que funciona, em vez de descobrir no primeiro ditado num app de verdade que faltava alguma coisa.
+
+> **Notas da implementação (14/dez/2026)** — o que o código fixou onde a spec deixava margem:
+>
+> - A `microfone-e-atalho` entrou antes (commit `7823db8`): os passos 4 e 5 saíram completos. O D9, o RISK-086 e o
+>   ramo "Reiniciar agora da troca de tecla" da FR-UI-122 ficaram sem efeito; o RISK-091 fechou (a tecla nova vale na
+>   hora). A PEND-020 ficou só com o roteiro V-ONB.
+> - Endereço do `groq-keys` conferido na T2 em fonte pública: o quickstart da Groq (`console.groq.com/docs/quickstart`)
+>   leva "create an API Key" a `/keys` — `https://console.groq.com/keys`, fixo em `APP_LINKS`
+>   (`frontend/src/main/main-window-ipc.ts`).
+> - A retomada abre pelo hash `#onboarding-resume` (`section: "onboarding-resume"` no `main_window_opened`), para começar
+>   no primeiro passo pendente (FR-UI-106); a primeira execução usa `#onboarding` e começa nas boas-vindas.
+> - `--onboarding-resume` só sai de `permissions:retry` `relaunch` com `onboardingDone: false` — o painel de permissões é
+>   o mesmo no passo 3 e em Configurações › Geral; todo outro reinício ("Reiniciar agora", bandeja, atualização) tira a
+>   flag (`relaunchArgs` em `settings.ts`), e ela nunca é lida do `second-instance`.
+> - `onboarding_finished` leva os resultados como campos planos (`outcome`, `welcome`, `groq_key`, `permissions`,
+>   `microphone`, `hotkey`, `test_dictation`), porque o log só aceita valores simples; a falha de gravação registra
+>   `onboarding_write_failed`.
+> - "Mesmo componente" (FR-UI-109, 112, 114, 116): o card da chave de Configurações, o painel de permissões, o card
+>   Microfone com "Testar microfone" e o "Trocar atalho" do Início são **movidos** para o passo enquanto ele aparece e
+>   voltam ao fechar o guia — sem cópia nem id duplicado. Sair de um passo encerra o teste e o modo de troca.
+> - `permissions:state` também chega no Windows (só `platform` importa lá): o guia precisa saber se tem 6 ou 7 passos.
+>   O main o manda logo antes da resposta de `app:get-status` e junto de cada `app:status`.
+> - "Continuar" dos passos 2–6 fica desabilitado até o passo estar feito; "Pular este passo" está sempre lá.
+> - O `settings:save` tem oito chaves (a `microfone-e-atalho` tirou a `hotkey`), não nove.
 
 ---
 
@@ -855,17 +880,17 @@ pedido, `groq-key.bin`), como no VJ20. Os passos marcados **(Mac)** só podem se
 
 ## 16. Impacto na documentação (mesmo PR da implementação)
 
-- [ ] `docs/CHANGELOG.md` — o guia e o porquê (primeiro contato sem formulário; T5 com tela)
-- [ ] SDD — os IDs da §20; PEND-011 (parte da T5 fechada por esta spec); nota na FR-UI-35/Q4
-- [ ] `docs/DECISIONS.md` — nenhuma ADR nova
-- [ ] `docs/ENVIRONMENT.md` — o argumento `--onboarding-resume` (interno) e "como ver o guia de novo em dev"
-- [ ] `docs/API.md` — `onboarding:finish`, `app:open-link`, `AppStatus.onboardingDone`, os `permissions:*`, o
+- [x] `docs/CHANGELOG.md` — o guia e o porquê (primeiro contato sem formulário; T5 com tela)
+- [x] SDD — os IDs da §20; PEND-011 (parte da T5 fechada por esta spec); nota na FR-UI-35/Q4
+- [x] `docs/DECISIONS.md` — nenhuma ADR nova
+- [x] `docs/ENVIRONMENT.md` — o argumento `--onboarding-resume` (interno) e "como ver o guia de novo em dev"
+- [x] `docs/API.md` — `onboarding:finish`, `app:open-link`, `AppStatus.onboardingDone`, os `permissions:*`, o
       `trigger` `onboarding_resume` e a `section` `onboarding`
-- [ ] `docs/DATABASE.md` — `onboardingDone` com o default assimétrico; apagar o `config.json` mostra o guia
-- [ ] `docs/DESIGN.md` — a seção do guia (moldura, passos, card do Início)
-- [ ] `README.md` — "na primeira abertura, um guia leva até o primeiro ditado"
-- [ ] `docs/templates/README.md` — linha no índice de specs
-- [ ] `CLAUDE.md` — Estado atual e a linha da janela principal
+- [x] `docs/DATABASE.md` — `onboardingDone` com o default assimétrico; apagar o `config.json` mostra o guia
+- [x] `docs/DESIGN.md` — a seção do guia (moldura, passos, card do Início)
+- [x] `README.md` — "na primeira abertura, um guia leva até o primeiro ditado"
+- [x] `docs/templates/README.md` — linha no índice de specs
+- [x] `CLAUDE.md` — Estado atual e a linha da janela principal
 
 ---
 
@@ -902,26 +927,26 @@ de permissões do Mac com os `permissions:*`; card no Início e botão em Config
 
 Subtarefas:
 
-1. **T1 — Dados e regra pura.** `onboardingDone` em `config.ts` (`defaultConfig`, `loadConfig`, `normalizeConfig`,
+1. [x] **T1 — Dados e regra pura.** `onboardingDone` em `config.ts` (`defaultConfig`, `loadConfig`, `normalizeConfig`,
    `withOnboardingDone`); `shared/onboarding.ts` (passos por sistema, passo inicial, passos satisfeitos,
    validador); `shouldOpenOnboarding` em `settings.ts`. TEST-054, 055, 056. (FR-UI-99, 100, 101, 106, 107)
-2. **T2 — Main e contrato.** Abertura em `#onboarding` no lugar da FR-UI-35; `MainWindowTrigger`
+2. [x] **T2 — Main e contrato.** Abertura em `#onboarding` no lugar da FR-UI-35; `MainWindowTrigger`
    `onboarding_resume` e `MainWindowSection` `onboarding`; `onboarding:finish` e `app:open-link` validados (URL
    do console conferida e fixada); `AppStatus.onboardingDone`; `--onboarding-resume` no reinício; log
    `onboarding_finished`. `docs/API.md` e `docs/DATABASE.md` antes do código. TEST-057. (FR-UI-99, 102, 103, 110,
    122, 123, 126, 127)
-3. **T3 — Guia na janela (passos 1, 2, 6, 7), card e botão.** Seção `data-panel="onboarding"` sem barra lateral,
+3. [x] **T3 — Guia na janela (passos 1, 2, 6, 7), card e botão.** Seção `data-panel="onboarding"` sem barra lateral,
    moldura, foco e `aria-live`; passo 2 com o componente da chave de Configurações; passo 6 com o campo de
    teste, avisos e dica de 10 s; passo 7; card "Continuar a configuração"; "Abrir o guia" em Configurações ›
    Geral; textos em `strings.ts`. (FR-UI-104, 105, 108, 109, 111, 119, 120, 121, 123, 124, 125, 128)
-4. **T4 — Passo 3 e painel de permissões do Mac (parte da T5 da distribuição).** `permissions:state`, `open`,
+4. [x] **T4 — Passo 3 e painel de permissões do Mac (parte da T5 da distribuição).** `permissions:state`, `open`,
    `retry` como a distribuição §10; painel reutilizável (passo 3 e card em Configurações › Geral no Mac);
    adiamento dos diálogos na primeira execução; "Reabrir" volta ao guia. TEST-058. (FR-UI-112, 113, 122)
-5. **T5 — Passos 4 e 5 com a `microfone-e-atalho`.** Embutir o "Testar microfone" e o "Trocar atalho" dela; passo
-   5 pelo `recording` e o `keyboardHook`. Se a spec irmã não estiver entregue, aplicar o D9. (FR-UI-114, 115,
+5. [x] **T5 — Passos 4 e 5 com a `microfone-e-atalho`.** Embutir o "Testar microfone" e o "Trocar atalho" dela; passo
+   5 pelo `recording` e o `keyboardHook`. A spec irmã já estava entregue: o D9 não se aplicou. (FR-UI-114, 115,
    116, 117, 118)
-6. **T6 — Documentação afetada (§16) e revisões das outras specs (§19).**
-7. **T7 — Testes + self-review.** `npm run typecheck`, `npm test`, roteiro V-ONB-1…13 no Windows; V-ONB-14 e 15
+6. [x] **T6 — Documentação afetada (§16) e revisões das outras specs (§19).**
+7. [ ] **T7 — Testes + self-review.** Typecheck e `npm test` feitos em 14/dez/2026 (TEST-054…058); falta o roteiro. `npm run typecheck`, `npm test`, roteiro V-ONB-1…13 no Windows; V-ONB-14 e 15
    anotados como pendentes até haver um Mac.
 
 ---
@@ -948,7 +973,7 @@ Esta spec **não** edita as outras; lista o que muda nelas:
 
 ## 20. IDs registrados no SDD
 
-Registrados no SDD 1.11 (14/dez/2026) como **proposta**, na mesma passada da
+Registrados no SDD 1.11 (14/dez/2026) como **proposta** e aceitos com a spec (SDD 1.15, mesmo dia), na mesma passada da
 [`microfone-e-atalho`](microfone-e-atalho.md) (FR-UI-69…98, que esta spec cita com o nome dela) e da
 `dicionario-pessoal`, sem colidir com elas nem com a `atualizacao-automatica`. A numeração provisória seguia a mesma
 ordem (o requisito N provisório é o FR-UI-(98+N)). O RISK-028 citado nesta spec é o risco da `janela-principal`
@@ -966,5 +991,5 @@ sobre o `config.json` ausente.
 | TEST-057 | `onboarding:finish`, `app:open-link`, `AppStatus.onboardingDone` |
 | TEST-058 | `permissions:*` e adiamento dos diálogos no Mac |
 | RISK-086…092 | §13 |
-| PEND-020 | passos 4 e 5 completos dependem da `microfone-e-atalho`; até lá vale o D9. Também: roteiro V-ONB-1…15 (14 e 15 só com Mac) |
+| PEND-020 | roteiro V-ONB-1…15 (14 e 15 só com Mac); a dependência da `microfone-e-atalho` fechou com ela no código |
 | — | nota na FR-UI-35, na Q4 e na PEND-011 — revisões da §19, só com a aprovação |

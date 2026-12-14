@@ -49,6 +49,12 @@ export interface AppConfig {
    * applies at once) and the version the person skipped. Additive: version stays 1.
    */
   updates: { autoCheck: boolean; skippedVersion: string | null };
+  /**
+   * Spec primeira-execucao FR-UI-101 (Victor, 14/dez/2026, D2, D4): the first-run guide was finished or skipped. The
+   * default is asymmetric: a config.json created now gets `false` (loadConfig); a config.json without the field —
+   * someone who already uses the app — reads as `true`, so they never see the guide. Additive: version stays 1.
+   */
+  onboardingDone: boolean;
 }
 
 export const MAX_RECORDING_MS = 5 * 60 * 1000;
@@ -74,6 +80,7 @@ export function defaultConfig(platform: NodeJS.Platform): AppConfig {
     voiceCommands: false,
     liveCaption: false,
     updates: { autoCheck: true, skippedVersion: null },
+    onboardingDone: true,
   };
 }
 
@@ -126,6 +133,7 @@ export function normalizeConfig(raw: unknown, warn: Warn, platform: NodeJS.Platf
   pick('sounds', typeof raw.sounds === 'boolean' ? raw.sounds : undefined, (v) => (config.sounds = v));
   pick('voiceCommands', typeof raw.voiceCommands === 'boolean' ? raw.voiceCommands : undefined, (v) => (config.voiceCommands = v));
   pick('liveCaption', typeof raw.liveCaption === 'boolean' ? raw.liveCaption : undefined, (v) => (config.liveCaption = v));
+  pick('onboardingDone', typeof raw.onboardingDone === 'boolean' ? raw.onboardingDone : undefined, (v) => (config.onboardingDone = v));
   pick('theme', isThemePreference(raw.theme) ? raw.theme : undefined, (v) => (config.theme = v));
 
   if (raw.transcription !== undefined) {
@@ -222,9 +230,14 @@ export function withMicrophone(raw: RawConfig, microphoneDeviceId: string | null
   return { ...raw, microphoneDeviceId };
 }
 
+/** The single-field rewrite of the guide's mark (primeira-execucao FR-UI-102): only `onboardingDone` changes. */
+export function withOnboardingDone(raw: RawConfig, onboardingDone: boolean): RawConfig {
+  return { ...raw, onboardingDone };
+}
+
 export interface LoadedConfig {
   config: AppConfig;
-  /** config.json did not exist and was created now: the first-run signal (spec janela-principal FR-UI-35). */
+  /** config.json did not exist and was created now: the first-run signal (primeira-execucao FR-UI-99, ex-FR-UI-35). */
   created: boolean;
 }
 
@@ -232,9 +245,11 @@ export interface LoadedConfig {
 export function loadConfig(dir: string, warn: Warn, platform: NodeJS.Platform = process.platform): LoadedConfig {
   const file = configFile(dir);
   if (!fs.existsSync(file)) {
+    // A new install: the guide has not run yet (primeira-execucao FR-UI-101), on disk and in memory alike.
+    const created: AppConfig = { ...defaultConfig(platform), onboardingDone: false };
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(defaultConfig(platform), null, 2) + '\n', 'utf8');
-    return { config: defaultConfig(platform), created: true };
+    fs.writeFileSync(file, JSON.stringify(created, null, 2) + '\n', 'utf8');
+    return { config: created, created: true };
   }
   try {
     return { config: normalizeConfig(JSON.parse(fs.readFileSync(file, 'utf8')), warn, platform), created: false };

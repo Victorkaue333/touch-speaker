@@ -5,6 +5,7 @@
 // mirror the types in src/renderer/global.d.ts and src/renderer/main-window/global.d.ts. The three
 // files of each pair change together (docs/Code-Style.md).
 import type { HotkeyName } from '../main/keys';
+import type { AccessibilityState, MicrophoneState } from '../main/permissions';
 import type {
   AccentId,
   Appearance,
@@ -77,6 +78,13 @@ export const Channel = {
   HotkeySet: 'hotkey:set',
   // ---- main ⇄ main window, update (spec atualizacao-automatica §10) ----
   UpdateAction: 'update:action',
+  // ---- main ⇄ main window, first-run guide (spec primeira-execucao §10) ----
+  OnboardingFinish: 'onboarding:finish',
+  AppOpenLink: 'app:open-link',
+  // ---- main ⇄ main window, permissions of the system (spec distribuicao-windows-macos §10, D14; primeira-execucao D7) ----
+  PermissionsState: 'permissions:state',
+  PermissionsOpen: 'permissions:open',
+  PermissionsRetry: 'permissions:retry',
 } as const;
 
 export type SessionMode = 'hold' | 'handsfree';
@@ -275,7 +283,26 @@ export interface AppStatus {
   appearance: Appearance;
   /** The update of the installed app (spec atualizacao-automatica §10, D10). */
   update: UpdateView;
+  /** config.json `onboardingDone` (spec primeira-execucao FR-UI-124): false shows "Continuar a configuração". */
+  onboardingDone: boolean;
 }
+
+/** app:open-link (spec primeira-execucao FR-UI-127): the only address the window may ask main to open. */
+export type AppLinkTarget = 'groq-keys';
+
+export type OnboardingFinishResult = { ok: true } | { ok: false; reason: 'invalid_json' | 'write_failed' };
+
+/** permissions:state (spec distribuicao-windows-macos §10): main → window only. */
+export interface PermissionsView {
+  platform: 'win32' | 'darwin';
+  accessibility: AccessibilityState;
+  microphone: MicrophoneState;
+  keyboardHook: boolean;
+  /** macOS saw the permission only after the app opens again (FR-MAC-03): offer "Reabrir o Touch Speaker". */
+  needsRelaunch: boolean;
+}
+
+export type PermissionsRetryAction = 'retry' | 'relaunch' | 'request-microphone';
 
 // ---- Update (spec atualizacao-automatica §8.2, §10) -------------------------------------------------
 
@@ -487,6 +514,78 @@ export interface MainWindowStrings {
   settingsPages: SettingsPagesStrings;
   appearance: AppearanceStrings;
   update: UpdateStrings;
+  onboarding: OnboardingStrings;
+}
+
+/** The first-run guide, its card on Início, its row in Configurações and the macOS permissions panel (primeira-execucao). */
+export interface OnboardingStrings {
+  /** "{n}" and "{total}" are replaced by the window. */
+  stepOf: string;
+  back: string;
+  next: string;
+  start: string;
+  finish: string;
+  skipStep: string;
+  skipGuide: string;
+  stepNames: Record<'groq_key' | 'permissions' | 'microphone' | 'hotkey' | 'test_dictation', string>;
+  welcomeTitle: string;
+  welcomeText: string;
+  welcomeNext: string;
+  keyTitle: string;
+  keyText: string;
+  keyNoKey: string;
+  keyCreate: string;
+  keyCreateHint: string;
+  keyDone: string;
+  keyEnvNote: string;
+  permTitle: string;
+  permText: string;
+  permAccessibility: string;
+  permAccessibilityWhy: string;
+  permMicrophone: string;
+  permMicrophoneWhy: string;
+  permGranted: string;
+  permMissing: string;
+  permNotAsked: string;
+  permUnknown: string;
+  permOpenAccessibility: string;
+  permOpenMicrophone: string;
+  permAllowMicrophone: string;
+  permRetry: string;
+  permRelaunch: string;
+  permRelaunchNote: string;
+  permDone: string;
+  micTitle: string;
+  micText: string;
+  micDone: string;
+  backToPermissions: string;
+  hotkeyTitle: string;
+  hotkeyGesture: string;
+  hotkeyTry: string;
+  hotkeyWorked: string;
+  hotkeyDone: string;
+  hotkeyDown: string;
+  hotkeyNoKey: string;
+  backToKey: string;
+  testTitle: string;
+  /** "{tecla}" becomes the hotkey. */
+  testText: string;
+  testField: string;
+  testDone: string;
+  testNoKey: string;
+  testNoAccessibility: string;
+  testHint: string;
+  readyTitle: string;
+  readyDone: string;
+  readySkipped: string;
+  /** "{tecla}" becomes the hotkey. */
+  readyGesture: string;
+  saveFailed: string;
+  cardTitle: string;
+  cardText: string;
+  cardAction: string;
+  settingsLabel: string;
+  settingsOpen: string;
 }
 
 /**

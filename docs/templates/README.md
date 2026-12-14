@@ -241,8 +241,8 @@ Os itens dos dois gates e a *Definition of Done* da migração não se repetem a
 | [Atualização pelo próprio app](../spec/features/atualizacao-automatica.md) | M2 (adianta em parte a Fase 4, D12) | aprovada (14/dez/2026) · decisões D1–D16 com o aval do Victor, ADR-15 aceita; no código em 14/dez/2026, roteiro V-UP-1…10 pendente (PEND-016); RISK-065: verificação em duas etapas ativa desde 14/dez/2026, aberto quem mais escreve no repositório |
 | [Dicionário pessoal](../spec/features/dicionario-pessoal.md) | M2 (Fase 2 adiantada, D1) | aprovada (14/dez/2026, D1–D14 com as recomendações) · no código em 14/dez/2026; FR-VOCAB-02…30 no SDD 1.13; faltam o spike do `prompt` (PEND-018) e o roteiro V-DIC (PEND-017) |
 | [Dicionário — migração `0002`](../spec/features/dicionario-dados-v1.md) (spec de migração, modo leve, D3) | M2 | aprovada com a `dicionario-pessoal` (14/dez/2026) · no código; ensaio no roteiro V-DIC-13 (PEND-017) |
-| [Microfone e atalho no Início](../spec/features/microfone-e-atalho.md) | M2 (D16) | proposta (14/dez/2026) · aguarda o aval do Victor (D1–D16); FR-UI-69…98 e NFR-14…20 no SDD 1.11 (PEND-019) |
-| [Primeira execução guiada](../spec/features/primeira-execucao.md) | M2 | proposta (14/dez/2026) · aguarda o aval do Victor (D1–D9); depende da `microfone-e-atalho`; FR-UI-99…128 no SDD 1.11 (PEND-020) |
+| [Microfone e atalho no Início](../spec/features/microfone-e-atalho.md) | M2 (D16) | aprovada (14/dez/2026) · no código (commit `7823db8`); falta o roteiro V-MIC (PEND-019) |
+| [Primeira execução guiada](../spec/features/primeira-execucao.md) | M2 | aprovada (14/dez/2026) · no código; falta o roteiro V-ONB (PEND-020) |
 
 ### Specs anteriores a este template
 

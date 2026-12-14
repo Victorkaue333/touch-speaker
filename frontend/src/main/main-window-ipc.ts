@@ -6,9 +6,11 @@
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APPEARANCE_KEYS, type Appearance, isAppearanceValue } from '../shared/appearance';
-import { EDITABLE_SETTINGS_KEYS, type UpdateActionInput } from '../shared/ipc';
+import { type AppLinkTarget, EDITABLE_SETTINGS_KEYS, type PermissionsRetryAction, type UpdateActionInput } from '../shared/ipc';
+import { ONBOARDING_OUTCOMES, ONBOARDING_STEPS, type OnboardingFinishInput, type OnboardingStep, STEP_RESULTS, type StepResult } from '../shared/onboarding';
 import { isThemePreference, type ThemePreference } from '../shared/theme';
 import { normalizeGroqKey } from './credentials';
+import type { SettingsTarget } from './permissions';
 import type { SettingsInput } from './settings';
 
 /** Longest string accepted in a settings field before validation; real values are a few characters. */
@@ -118,6 +120,49 @@ export function asUpdateActionInput(args: readonly unknown[]): UpdateActionInput
   return action && hasExactKeys(payload, ['action']) ? { action } : null;
 }
 
+/**
+ * onboarding:finish (spec primeira-execucao FR-UI-126) — `{ outcome, steps }` with exact keys at both levels and values
+ * from the closed lists, or the message is dropped (ipc_rejected).
+ */
+export function asOnboardingFinishInput(args: readonly unknown[]): OnboardingFinishInput | null {
+  const [payload] = args;
+  if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, ['outcome', 'steps'])) return null;
+  const outcome = ONBOARDING_OUTCOMES.find((o) => o === payload.outcome);
+  const steps = payload.steps;
+  if (!outcome || !isPlainRecord(steps) || !hasExactKeys(steps, ONBOARDING_STEPS)) return null;
+  if (!ONBOARDING_STEPS.every((step) => STEP_RESULTS.some((r) => r === steps[step]))) return null;
+  return { outcome, steps: { ...steps } as Record<OnboardingStep, StepResult> }; // every key checked just above
+}
+
+/** The fixed addresses app:open-link may open (FR-UI-127). The Groq quickstart links "create an API Key" here. */
+export const APP_LINKS: Readonly<Record<AppLinkTarget, string>> = {
+  'groq-keys': 'https://console.groq.com/keys',
+};
+
+/** app:open-link — `{ target: 'groq-keys' }` and nothing else; never a URL from the renderer (FR-UI-127). */
+export function asAppLinkInput(args: readonly unknown[]): { target: AppLinkTarget } | null {
+  const [payload] = args;
+  if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, ['target'])) return null;
+  return payload.target === 'groq-keys' ? { target: 'groq-keys' } : null;
+}
+
+/** permissions:open (distribuicao-windows-macos §10) — `{ target: 'accessibility' | 'microphone' }` and nothing else. */
+export function asPermissionsOpenInput(args: readonly unknown[]): { target: SettingsTarget } | null {
+  const [payload] = args;
+  if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, ['target'])) return null;
+  return payload.target === 'accessibility' || payload.target === 'microphone' ? { target: payload.target } : null;
+}
+
+const RETRY_ACTIONS: readonly PermissionsRetryAction[] = ['retry', 'relaunch', 'request-microphone'];
+
+/** permissions:retry (distribuicao-windows-macos §10) — `{ action: 'retry' | 'relaunch' | 'request-microphone' }`. */
+export function asPermissionsRetryInput(args: readonly unknown[]): { action: PermissionsRetryAction } | null {
+  const [payload] = args;
+  if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, ['action'])) return null;
+  const action = RETRY_ACTIONS.find((a) => a === payload.action);
+  return action ? { action } : null;
+}
+
 // ---- Sender -----------------------------------------------------------------------------------------
 
 /** The part of an IPC event's senderFrame the check needs. */
@@ -135,7 +180,7 @@ function samePath(a: string, b: string, platform: NodeJS.Platform): boolean {
 
 /**
  * The URL is the app's own index.html of the main window: `file:`, no query, same path (case-insensitive on
- * Windows; the hash that opens Configurações on first run is allowed).
+ * Windows; the hash that opens the first-run guide is allowed).
  */
 export function isPageUrl(url: string, pageFile: string, platform: NodeJS.Platform = process.platform): boolean {
   let parsed: URL;

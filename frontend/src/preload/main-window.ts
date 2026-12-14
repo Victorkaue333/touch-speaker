@@ -43,6 +43,13 @@ const CH = {
   hotkeyCapture: 'hotkey:capture',
   hotkeySet: 'hotkey:set',
   updateAction: 'update:action',
+  // spec primeira-execucao §10.
+  onboardingFinish: 'onboarding:finish',
+  openLink: 'app:open-link',
+  // spec distribuicao-windows-macos §10 (the permissions panel, D14).
+  permissionsState: 'permissions:state',
+  permissionsOpen: 'permissions:open',
+  permissionsRetry: 'permissions:retry',
 } as const;
 
 contextBridge.exposeInMainWorld('touchSpeakerApp', {
@@ -92,6 +99,20 @@ contextBridge.exposeInMainWorld('touchSpeakerApp', {
       ipcRenderer.on(CH.hotkeyCapture, (_event, payload: unknown) => callback(payload));
     },
     set: (hotkey: unknown, via: unknown) => ipcRenderer.invoke(CH.hotkeySet, { hotkey, via }),
+  },
+  // Spec primeira-execucao §10: the result of the guide (closed lists, never the text of its test field) and a fixed
+  // link by name — main maps it to its own URL.
+  onboarding: {
+    finish: (input: unknown) => ipcRenderer.invoke(CH.onboardingFinish, input),
+  },
+  openLink: (target: unknown) => ipcRenderer.invoke(CH.openLink, { target }),
+  // Spec distribuicao-windows-macos §10: states come from main; the window only names a panel or an action.
+  permissions: {
+    onState: (callback: (state: unknown) => void) => {
+      ipcRenderer.on(CH.permissionsState, (_event, state: unknown) => callback(state));
+    },
+    open: (target: unknown) => ipcRenderer.invoke(CH.permissionsOpen, { target }),
+    retry: (action: unknown) => ipcRenderer.invoke(CH.permissionsRetry, { action }),
   },
   // Payloads are validated in main (src/main/history/ipc.ts); nothing here decides anything.
   history: {

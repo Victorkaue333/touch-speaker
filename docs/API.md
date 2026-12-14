@@ -152,6 +152,10 @@ Canais da [spec `janela-principal`](spec/features/janela-principal.md#10-contrat
 | `dictionary:list` | janela → main (`invoke`) | nenhum → `DictionaryListResult` | janela; nenhum argumento — [Dicionário](#dicionário-dictionary). Spec `dicionario-pessoal`, 14/dez/2026 |
 | `dictionary:add` | janela → main (`invoke`) | `{ heard: string; written: string }` → `DictionaryAddResult` | janela; exatamente essas duas chaves, strings de até 200 unidades (`asDictionaryAddInput`; senão `ipc_rejected`); as regras de verdade (60 caracteres, 200 termos) ficam no `DictionaryService` |
 | `dictionary:delete` | janela → main (`invoke`) | `{ id: string }` → `DictionaryDeleteResult` | janela; só `id`, UUID v4 (senão `ipc_rejected`) |
+| `onboarding:finish` | janela → main (`invoke`) | `OnboardingFinishInput` → `OnboardingFinishResult` | janela; chaves exatas nos dois níveis, listas fechadas (desde 14/dez/2026) — [Guia de primeiros passos](#guia-de-primeiros-passos-onboarding-appopen-link-permissions) |
+| `app:open-link` | janela → main (`invoke`) | `{ target: 'groq-keys' }` → nenhum | janela; só esse `target`; a URL é fixa no main |
+| `permissions:state` | main → janela (`send`) | `PermissionsView` | só o main envia: antes da resposta de `app:get-status` e junto de cada `app:status` |
+| `permissions:open` · `permissions:retry` | janela → main (`invoke`) | `{ target: 'accessibility' \| 'microphone' }` · `{ action: 'retry' \| 'relaunch' \| 'request-microphone' }` → nenhum | janela; chaves exatas, listas fechadas |
 | `history:changed` | main → janela (`send`) | `{ reason: 'saved' \| 'deleted' \| 'cleared' \| 'purged' }` | só o main envia, e só se a janela existir (`src/main/index.ts:197`, `src/main/main-window.ts:73-75`); sem conteúdo |
 
 Os canais `history:*` passam pela mesma checagem de remetente dos outros (`handleWindow`, `src/main/index.ts:292-296`) e só então pelos validadores de `src/main/history/ipc.ts:52-99`; o `theme:set`, pelo `asThemeInput` (`src/main/main-window-ipc.ts:63-68`). A pílula não tem nenhum deles: o preload dela não os expõe e o main recusa o remetente.
@@ -707,6 +711,33 @@ Spec [`dicionario-pessoal`](spec/features/dicionario-pessoal.md) (14/dez/2026). 
 
 **Uso no ditado** — sem IPC: o `SessionController` lê o instantâneo pela porta `DictionaryPort.current()` uma vez por ditado, antes do primeiro `await`; o `prompt` vai à Groq ([Transcrição](#transcrição-groq)) e a troca local roda depois dos comandos de pontuação e antes do `Refiner` (FR-VOCAB-14…19). O `dictation_done` ganha `dictionary` (trocas feitas) e `prompt_terms` (termos no `prompt`, `0` sem ele).
 
+### Guia de primeiros passos (`onboarding:*`, `app:open-link`, `permissions:*`)
+
+Spec [`primeira-execucao`](spec/features/primeira-execucao.md) (14/dez/2026). Os canais passam pela checagem de remetente (`handleWindow`) e pelos validadores de `src/main/main-window-ipc.ts` (`asOnboardingFinishInput`, `asAppLinkInput`, `asPermissionsOpenInput`, `asPermissionsRetryInput`); a regra dos passos está em `src/shared/onboarding.ts`.
+
+**Abertura** — na primeira execução (o `config.json` criado nesta abertura) o main abre a janela em `#onboarding`, com `main_window_opened` `{ trigger: 'first_run', section: 'onboarding' }`; com o argumento `--onboarding-resume` e `onboardingDone: false`, em `#onboarding-resume` (`trigger: 'onboarding_resume'`), que começa no primeiro passo pendente (`shouldOpenOnboarding`, `src/main/settings.ts`). O argumento só é posto pelo `permissions:retry` `relaunch` com o guia por terminar; todo outro reinício (`app:relaunch`, bandeja, atualização) o tira (`relaunchArgs`). Nenhum `config.json` existente abre o guia sozinho.
+
+**`onboarding:finish`** — `{ outcome: 'completed' | 'skipped', steps: { welcome, groq_key, permissions, microphone, hotkey, test_dictation } }`, cada passo `'done' | 'skipped' | 'not_shown'`, chaves exatas nos dois níveis. Grava só `onboardingDone: true` pela fila única (`withOnboardingDone`) e responde `{ ok: true }` · `{ ok: false, reason: 'invalid_json' | 'write_failed' }`. Log `onboarding_finished` com `outcome` e um campo plano por passo; falha → `onboarding_write_failed` (`name`). Concluir de novo (pelo botão de Configurações) grava `true` outra vez.
+
+**`app:open-link`** — `{ target: 'groq-keys' }` → o main abre `https://console.groq.com/keys` (`APP_LINKS`) pelo `shell.openExternal`. A janela nunca manda URL; outro `target` é `ipc_rejected`. Endereço conferido no quickstart público da Groq em 14/dez/2026.
+
+**`permissions:state`** — `PermissionsView` = `{ platform: 'win32' | 'darwin', accessibility, microphone, keyboardHook, needsRelaunch }`; `needsRelaunch` é `true` no Mac quando "Tentar de novo" já falhou com o hook parado (FR-MAC-03). No Windows só `platform` importa: o guia tem 6 passos, sem o de permissões.
+
+**`permissions:open`** — `{ target: 'accessibility' | 'microphone' }` → abre o painel dos Ajustes do macOS; no Windows não faz nada. **`permissions:retry`** — `{ action }`: `retry` tenta iniciar o hook de novo; `request-microphone` mostra o pedido do macOS (só com o microfone `not-determined`); `relaunch` registra `app_relaunch` e reinicia, com `--onboarding-resume` só se `onboardingDone` é `false`. Depois de `retry` e `request-microphone`, o main manda `app:status` e `permissions:state` de novo.
+
+**Diálogos do Mac** — com o guia da primeira execução aberto, o diálogo de Acessibilidade e o de Microfone não saem sozinhos na abertura (`automaticDialogs`, `src/main/permissions.ts`); saem dos botões do passo 3. Fechar a janela devolve o comportamento de antes.
+
+**`AppStatus.onboardingDone`** — `false` mostra no Início o card "Continuar a configuração". `config.json` sem o campo vale `true` (quem já usava o app nunca vê o guia sozinho).
+
+```ts
+type OnboardingStep = 'welcome' | 'groq_key' | 'permissions' | 'microphone' | 'hotkey' | 'test_dictation';
+type StepResult = 'done' | 'skipped' | 'not_shown';
+interface OnboardingFinishInput { outcome: 'completed' | 'skipped'; steps: Record<OnboardingStep, StepResult> }
+type OnboardingFinishResult = { ok: true } | { ok: false; reason: 'invalid_json' | 'write_failed' };
+```
+
+O texto do campo do ditado de teste (passo 6) fica na janela: nenhuma chamada da ponte o lê.
+
 ### API do preload (`window.touchSpeakerApp`)
 
 O preload da janela (`src/preload/main-window.ts`) expõe só isto, por `contextBridge.exposeInMainWorld('touchSpeakerApp', …)` (`src/preload/main-window.ts:30-60`). O formato que o renderer enxerga está em `src/renderer/main-window/global.d.ts:283-307`:
@@ -752,6 +783,7 @@ interface HistoryApi {
 - `micTest` (`start`, `stop`, `onLevel`, `onEnd`), `microphone` (`get`, `set`, `onChanged`, `openSettings`) e `hotkey` (`captureStart`, `captureCancel`, `onCapture`, `set`) — desde 14/dez/2026 — [Microfone e tecla](#microfone-e-tecla-mic-test-microphone-hotkey).
 - `setAppearance(appearance)` → `invoke appearance:set`, repassando o objeto como veio (spec `aparencia-personalizavel`, `preload/main-window.ts:48`) — [Aparência](#aparência-appearanceset).
 - `updateAction(input)` → `invoke update:action`, repassando o objeto como veio (spec `atualizacao-automatica`) — [Atualização](#atualização-updateaction).
+- `onboarding.finish(input)` → `invoke onboarding:finish`; `openLink(target)` → `invoke app:open-link`, com `{ target }`; `permissions` (`onState`, `open(target)`, `retry(action)`) — desde 14/dez/2026 — [Guia de primeiros passos](#guia-de-primeiros-passos-onboarding-appopen-link-permissions).
 
 ## Códigos de erro
 

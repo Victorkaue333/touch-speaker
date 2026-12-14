@@ -294,6 +294,8 @@ couber, sem bloquear.
 
 > **Revisto pela spec [`pontuacao-por-voz`](pontuacao-por-voz.md) §5.3 (aval do Victor em 13/dez/2026; no código no mesmo dia):** FR-UI-26 — Configurações › Ditado edita **oito** campos do `config.json`: os sete de cima e `voiceCommands` (o interruptor "Comandos de pontuação", FR-DICT-30); o `settings:save` passa a exigir as oito chaves exatas (um payload de sete é `ipc_rejected`). Onde esta spec diz "sete campos", leia-se oito a partir dessa data.
 
+> **Revistos pela spec [`primeira-execucao`](primeira-execucao.md) §19 (aval do Victor em 14/dez/2026; no código no mesmo dia):** FR-UI-35 — a primeira execução (o `config.json` criado nesta abertura) abre o **guia de primeiros passos** (`#onboarding`), com ou sem chave salva, em vez de Configurações (FR-UI-99), e `main_window_opened` ganha `section`; FR-UI-06 e Q4 — a exceção "primeira execução" passa a abrir o guia, e soma-se a retomada do guia depois de um reinício pedido no passo 3 (`--onboarding-resume`, FR-UI-122), que é ação da pessoa; nenhuma outra abertura sozinha. §12 "marca persistida de primeira execução" (rejeitada) — revista: o campo `onboardingDone` do `config.json` é a marca (ausente = `true`, para quem já usava o app; `false` só no arquivo criado agora). Critério 38, VJ20 e RISK-028 — a janela abre no guia também com `groq-key.bin` presente; o RISK-028 vale para o guia.
+
 ### 5.3 Início
 
 | # | Requisito | Origem | Prioridade |

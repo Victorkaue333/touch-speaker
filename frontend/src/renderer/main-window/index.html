@@ -115,6 +115,18 @@
                 </div>
                 <progress class="update-progress" id="update-progress" max="100" aria-labelledby="update-title" hidden></progress>
               </article>
+              <!-- Continuar a configuração (spec primeira-execucao FR-UI-124): while onboardingDone is false; it opens the guide at
+                   the first step still to do (FR-UI-106). A failed write of the mark is told here too (FR-UI-123). -->
+              <article class="card card-wide onb-card" id="onb-card" aria-labelledby="onb-card-title" hidden>
+                <div class="card-head">
+                  <div>
+                    <h2 class="card-title" id="onb-card-title" data-text="onboarding.cardTitle"></h2>
+                    <p class="muted" data-text="onboarding.cardText"></p>
+                  </div>
+                  <button type="button" class="button button-primary" id="onb-card-open" data-text="onboarding.cardAction"></button>
+                </div>
+                <p class="message" id="onb-card-warning" data-tone="error" hidden></p>
+              </article>
               <!-- "Pronto para ditar" (14/dez/2026, docs/DESIGN.md §6.5): the old Como ditar, Tecla and Estado cards in one.
                    The title is the state (ready, listening, no key, hotkey down) with its glyph; the hotkey as a key cap;
                    the "Como ditar" lines built in main (hold, tap, Esc). The mic is Lucide 1.52.0, unmodified. -->
@@ -291,6 +303,91 @@
           </div>
         </section>
 
+        <!-- Guia de primeiros passos (spec primeira-execucao §7, FR-UI-104…123): one step at a time, without the sidebar.
+             The key card, the permissions panel, the card Microfone with its test and "Trocar atalho" are the same
+             components as in Configurações and Início, moved into the slots of their step while it shows (main-window.ts). -->
+        <section class="section onboarding" data-panel="onboarding" aria-labelledby="onb-title" hidden>
+          <div class="section-body" id="onboarding-scroll">
+            <div class="onb-frame">
+              <div class="onb-progress">
+                <ol class="onb-dots" id="onb-dots" aria-hidden="true"></ol>
+                <p class="muted" id="onb-count"></p>
+              </div>
+              <h1 class="section-title" id="onb-title" tabindex="-1"></h1>
+
+              <div class="onb-step" data-step="welcome">
+                <p data-text="onboarding.welcomeText"></p>
+                <p class="muted" data-text="onboarding.welcomeNext"></p>
+                <ol class="onb-list" id="onb-welcome-list"></ol>
+              </div>
+
+              <div class="onb-step" data-step="groq_key" hidden>
+                <p data-text="onboarding.keyText"></p>
+                <p class="muted" id="onb-key-env" data-text="onboarding.keyEnvNote" hidden></p>
+                <div class="onb-slot" id="onb-key-slot"></div>
+                <div class="row">
+                  <span class="muted" data-text="onboarding.keyNoKey"></span>
+                  <button type="button" class="button button-outline" id="onb-key-create" data-text="onboarding.keyCreate" aria-describedby="onb-key-create-hint"></button>
+                </div>
+                <p class="muted" id="onb-key-create-hint" data-text="onboarding.keyCreateHint"></p>
+              </div>
+
+              <div class="onb-step" data-step="permissions" hidden>
+                <p data-text="onboarding.permText"></p>
+                <div class="onb-slot" id="onb-perm-slot"></div>
+              </div>
+
+              <div class="onb-step" data-step="microphone" hidden>
+                <p data-text="onboarding.micText"></p>
+                <div class="onb-slot" id="onb-mic-slot"></div>
+                <button type="button" class="button button-outline onb-back-perm" id="onb-mic-back" data-text="onboarding.backToPermissions" hidden></button>
+              </div>
+
+              <div class="onb-step" data-step="hotkey" hidden>
+                <p class="onb-key-line"><span data-text="homeHotkey"></span> <kbd class="kbd" id="onb-hotkey"></kbd></p>
+                <p class="muted" data-text="onboarding.hotkeyGesture"></p>
+                <div class="onb-slot" id="onb-hotkey-slot"></div>
+                <p data-text="onboarding.hotkeyTry"></p>
+                <div class="banner banner-notice" id="onb-hotkey-warning" hidden>
+                  <p id="onb-hotkey-warning-text"></p>
+                  <button type="button" class="button button-outline" id="onb-hotkey-back" hidden></button>
+                </div>
+              </div>
+
+              <div class="onb-step" data-step="test_dictation" hidden>
+                <p id="onb-test-text"></p>
+                <textarea class="onb-test-field" id="onb-test-field" rows="3" spellcheck="false" autocomplete="off"></textarea>
+                <div class="banner banner-notice" id="onb-test-key" hidden>
+                  <p data-text="onboarding.testNoKey"></p>
+                  <button type="button" class="button button-outline" id="onb-test-key-back" data-text="onboarding.backToKey"></button>
+                </div>
+                <div class="banner banner-notice" id="onb-test-acc" hidden>
+                  <p data-text="onboarding.testNoAccessibility"></p>
+                  <button type="button" class="button button-outline" id="onb-test-acc-back" data-text="onboarding.backToPermissions"></button>
+                </div>
+                <p class="muted" id="onb-test-hint" data-text="onboarding.testHint" hidden></p>
+              </div>
+
+              <div class="onb-step" data-step="ready" hidden>
+                <ul class="onb-summary" id="onb-summary"></ul>
+                <p id="onb-ready-gesture"></p>
+              </div>
+
+              <!-- The result of the step, glyph and text (FR-UI-105): ✓ when done, the warning glyph when it failed. -->
+              <p class="onb-result" id="onb-result" role="status" aria-live="polite"></p>
+
+              <div class="onb-nav">
+                <button type="button" class="button button-ghost" id="onb-back" data-text="onboarding.back"></button>
+                <span class="onb-skips">
+                  <button type="button" class="button button-ghost" id="onb-skip-step" data-text="onboarding.skipStep"></button>
+                  <button type="button" class="button button-ghost" id="onb-skip-guide" data-text="onboarding.skipGuide"></button>
+                </span>
+                <button type="button" class="button button-primary" id="onb-next"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Histórico (spec historico §7, §7.1; FR-UI-16) -->
         <section class="section" data-panel="history" aria-labelledby="history-title" hidden>
           <!-- Fixed header, outside the scroll area: title, search, "Apagar tudo" and its confirmation stay in view while
@@ -407,7 +504,7 @@
             <!-- Geral: the Groq key (its own "Salvar chave", FR-UI-18), start with the system and the theme (D7). -->
             <div class="subpage" data-subpage-panel="general">
               <h2 class="group-label" id="group-key" data-text="homeKey"></h2>
-              <div class="card" role="group" aria-labelledby="group-key">
+              <div class="card" id="key-card" role="group" aria-labelledby="group-key">
                 <dl class="facts">
                   <dt data-text="keyStateLabel"></dt>
                   <dd id="settings-key-state"></dd>
@@ -436,6 +533,38 @@
                 <p class="message" id="key-status" role="status" aria-live="polite"></p>
               </div>
 
+              <!-- Permissões do macOS (distribuicao-windows-macos D14; primeira-execucao D7, FR-UI-112): macOS only; also the step
+                   3 of the guide, moved there while it shows. States from permissions:state; buttons name a panel or an action. -->
+              <h2 class="group-label" id="group-perm" data-text="onboarding.permTitle" hidden></h2>
+              <div class="card perm-panel" id="perm-panel" role="group" aria-labelledby="group-perm" hidden>
+                <div class="perm-row">
+                  <div class="perm-head">
+                    <span class="perm-name" data-text="onboarding.permAccessibility"></span>
+                    <span class="badge" id="perm-acc-badge"></span>
+                  </div>
+                  <p class="muted" data-text="onboarding.permAccessibilityWhy"></p>
+                  <div class="row" id="perm-acc-actions">
+                    <button type="button" class="button button-outline button-sm" id="perm-open-acc" data-text="onboarding.permOpenAccessibility"></button>
+                    <button type="button" class="button button-outline button-sm" id="perm-retry" data-text="onboarding.permRetry"></button>
+                  </div>
+                </div>
+                <div class="perm-row">
+                  <div class="perm-head">
+                    <span class="perm-name" data-text="onboarding.permMicrophone"></span>
+                    <span class="badge" id="perm-mic-badge"></span>
+                  </div>
+                  <p class="muted" data-text="onboarding.permMicrophoneWhy"></p>
+                  <div class="row">
+                    <button type="button" class="button button-outline button-sm" id="perm-allow-mic" data-text="onboarding.permAllowMicrophone" hidden></button>
+                    <button type="button" class="button button-outline button-sm" id="perm-open-mic" data-text="onboarding.permOpenMicrophone" hidden></button>
+                  </div>
+                </div>
+                <div class="banner" id="perm-relaunch" hidden>
+                  <p data-text="onboarding.permRelaunchNote"></p>
+                  <button type="button" class="button button-outline" id="perm-relaunch-button" data-text="onboarding.permRelaunch"></button>
+                </div>
+              </div>
+
               <h2 class="group-label" id="group-system" data-text="settingsPages.groupSystem"></h2>
               <div class="card card-rows" role="group" aria-labelledby="group-system">
                 <div class="field field-check">
@@ -453,6 +582,13 @@
                   </div>
                 </div>
                 <p class="message" id="theme-status" role="status" aria-live="polite"></p>
+                <!-- The first-run guide again, from its welcome (spec primeira-execucao FR-UI-125). -->
+                <div class="field">
+                  <span class="field-label" id="onb-settings-label" data-text="onboarding.settingsLabel"></span>
+                  <div class="field-value">
+                    <button type="button" class="button button-outline button-sm" id="onb-settings-open" data-text="onboarding.settingsOpen" aria-describedby="onb-settings-label"></button>
+                  </div>
+                </div>
                 <!-- Atualização (spec atualizacao-automatica §7, FR-PKG-22, 36, 37): the version in use, the state of the
                      update with its buttons, and the switch of the automatic check. -->
                 <div class="field">

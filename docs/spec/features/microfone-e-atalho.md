@@ -260,6 +260,8 @@ IDs definitivos FR-UI-69…98, registrados no SDD 1.11 como proposta (§"IDs reg
 - **Teste e troca ao mesmo tempo:** permitidos; a troca não abre microfone e o teste não usa o hook.
 - **`hotkey` editada à mão com o app aberto:** como hoje, só vale ao reiniciar — a troca na hora é só pela tela.
 
+> **Revistos pela spec [`primeira-execucao`](primeira-execucao.md) §19 (aval do Victor em 14/dez/2026; no código no mesmo dia):** FR-UI-69 e FR-UI-78 — o "Testar microfone" e o card Microfone também aparecem no passo 4 do guia (o mesmo componente, movido para o passo enquanto ele está na tela); "sair do Início" passa a ser "sair do Início ou do passo 4 do guia". FR-UI-87…95 — "Trocar atalho" também aparece no passo 5, com as mesmas regras (sessão parada, hook rodando, `busy`). IDs — o registro no SDD 1.11 deu números definitivos às duas specs na mesma passada, sem colidir (FR-UI-99…128, TEST-054…058, RISK-086…092 e PEND-020 são da `primeira-execucao`).
+
 ---
 
 ## 6. Requisitos não-funcionais

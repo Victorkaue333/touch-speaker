@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { DEFAULT_CONFIG, defaultConfig, normalizeConfig, withAppearance, withHotkey, withMicrophone, withRetention } from '../main/config';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import {
+  DEFAULT_CONFIG,
+  defaultConfig,
+  loadConfig,
+  normalizeConfig,
+  withAppearance,
+  withHotkey,
+  withMicrophone,
+  withOnboardingDone,
+  withRetention,
+} from '../main/config';
 import { HOTKEY_CODES, type HotkeyName, hotkeysFor, isHotkeyName } from '../main/keys';
 import { validateSettings } from '../main/settings';
 import { type Appearance, DEFAULT_APPEARANCE } from '../shared/appearance';
@@ -242,5 +255,51 @@ describe('withHotkey and withMicrophone (microfone-e-atalho)', () => {
     const config = normalizeConfig(withMicrophone(withHotkey({ version: 1 }, 'F13'), 'usb-1'), () => assert.fail('warned'), 'win32');
     assert.equal(config.hotkey, 'F13');
     assert.equal(config.microphoneDeviceId, 'usb-1');
+  });
+});
+
+// TEST-054 — spec docs/spec/features/primeira-execucao.md §14 (FR-UI-101, 102): the asymmetric default of onboardingDone.
+describe('onboardingDone (primeira-execucao FR-UI-101, 102)', () => {
+  it('a config.json created by loadConfig says false, on disk and in memory', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts-onb-'));
+    try {
+      const loaded = loadConfig(dir, () => assert.fail('no warning'), 'win32');
+      assert.equal(loaded.created, true);
+      assert.equal(loaded.config.onboardingDone, false);
+      assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')).onboardingDone, false);
+      const again = loadConfig(dir, () => assert.fail('no warning'), 'win32');
+      assert.equal(again.created, false);
+      assert.equal(again.config.onboardingDone, false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('a config.json without the field reads as true, silently and without being rewritten', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts-onb-'));
+    try {
+      const file = path.join(dir, 'config.json');
+      fs.writeFileSync(file, '{"version":1,"hotkey":"RightCtrl"}\n');
+      const warnings: string[] = [];
+      assert.equal(loadConfig(dir, (f) => warnings.push(f), 'win32').config.onboardingDone, true);
+      assert.deepEqual(warnings, []);
+      assert.equal(fs.readFileSync(file, 'utf8'), '{"version":1,"hotkey":"RightCtrl"}\n');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('a value that is not a boolean reads as true with config_invalid_field', () => {
+    const warnings: string[] = [];
+    assert.equal(normalizeConfig({ onboardingDone: 'sim' }, (f) => warnings.push(f)).onboardingDone, true);
+    assert.deepEqual(warnings, ['onboardingDone']);
+    assert.equal(normalizeConfig({ onboardingDone: false }, () => assert.fail('no warning')).onboardingDone, false);
+    assert.equal(DEFAULT_CONFIG.onboardingDone, true);
+  });
+
+  it('withOnboardingDone changes only that field and keeps unknown ones', () => {
+    const raw = { version: 1, theme: 'dark', onboardingDone: false, futureField: { a: 1 } };
+    assert.deepEqual(withOnboardingDone(raw, true), { version: 1, theme: 'dark', onboardingDone: true, futureField: { a: 1 } });
+    assert.deepEqual(withOnboardingDone({}, true), { onboardingDone: true });
   });
 });

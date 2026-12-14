@@ -309,6 +309,8 @@ function renderStatus(): void {
   const version = s.sidebarVersion.split('{v}').join(status.version);
   byId('sidebar-version').textContent = status.packaged ? version : `${version} · ${s.sidebarVersionDev}`;
   byId('home-configure').hidden = !noKey;
+  // Continuar a configuração (FR-UI-124): only while the guide is not finished.
+  byId('onb-card').hidden = status.onboardingDone;
 
   // Configuração · Chave da Groq (the four key states stay as its note) and the provider card of the sidebar.
   renderSetupCard('key', noKey ? 'warning' : 'ok', keyText(s, status.groqKey), noKey ? s.status.keyMissing : s.status.keyReady);
@@ -2274,12 +2276,377 @@ sidebarToggle.addEventListener('click', () => {
   renderSidebar();
 });
 
+// ---- Guia de primeiros passos (spec primeira-execucao §7, FR-UI-104…125) ------------------------------------
+// One step at a time, the sidebar hidden. The step and its results live only here, in memory: the mark goes to main by
+// onboarding:finish (closed lists only); the text of the test field never leaves this page — no IPC, log or disk (C1) —
+// and is cleared when the guide closes. The key card, the permissions panel, the card Microfone with "Testar
+// microfone" and "Trocar atalho" are the components of Configurações and Início, moved into the step that shows them
+// and given back when the guide closes, so their handlers, texts and rules stay the same (FR-UI-109, 112, 114, 116).
+
+const ONB_STEPS: readonly OnboardingStep[] = ['welcome', 'groq_key', 'permissions', 'microphone', 'hotkey', 'test_dictation'];
+/** FR-UI-121: after a dictation of step 6 ends, how long the field waits before the hint. */
+const TEST_HINT_MS = 10_000;
+
+/** Copy of onboardingScreens of src/shared/onboarding.ts (a classic script cannot import it; TEST-055 compares them). */
+function onboardingScreens(platform: string): OnboardingScreen[] {
+  return platform === 'darwin'
+    ? ['welcome', 'groq_key', 'permissions', 'microphone', 'hotkey', 'test_dictation', 'ready']
+    : ['welcome', 'groq_key', 'microphone', 'hotkey', 'test_dictation', 'ready'];
+}
+
+/** Copy of satisfiedSteps of src/shared/onboarding.ts (FR-UI-107). */
+function satisfiedSteps(state: OnboardingState): OnboardingStep[] {
+  const done: OnboardingStep[] = [];
+  if (state.groqKey === 'stored') done.push('groq_key');
+  if (state.accessibility === 'granted' && state.microphone === 'granted') done.push('permissions');
+  return done;
+}
+
+/** Copy of firstScreen of src/shared/onboarding.ts (FR-UI-106). */
+function firstScreen(entry: 'start' | 'continue', platform: string, state: OnboardingState): OnboardingScreen {
+  if (entry === 'start') return 'welcome';
+  const done = satisfiedSteps(state);
+  const pending = onboardingScreens(platform).find((s) => (s === 'groq_key' || s === 'permissions') && !done.includes(s));
+  return pending ?? 'microphone';
+}
+
+interface GuideRun {
+  screen: OnboardingScreen;
+  visited: Set<OnboardingStep>;
+  done: Set<OnboardingStep>;
+  /** Step 5: the hotkey started a session (recording went up). */
+  hotkeyPressed: boolean;
+  /** Step 6: the 10 s after a dictation ended passed without text (FR-UI-121). */
+  hintShown: boolean;
+  hintTimer: number | undefined;
+  lastRecording: boolean;
+  micOutcome: MicTestOutcome | null;
+}
+
+let permissionsNow: PermissionsView | null = null;
+let guide: GuideRun | null = null;
+/** Where each borrowed component lives outside the guide: a comment left in its place. */
+const homeSpots = new Map<HTMLElement, Comment>();
+const onbNext = byId<HTMLButtonElement>('onb-next');
+const onbBack = byId<HTMLButtonElement>('onb-back');
+const onbSkipStep = byId<HTMLButtonElement>('onb-skip-step');
+const onbSkipGuide = byId<HTMLButtonElement>('onb-skip-guide');
+const onbResult = byId<HTMLParagraphElement>('onb-result');
+const onbTestField = byId<HTMLTextAreaElement>('onb-test-field');
+const permPanel = byId('perm-panel');
+
+function guidePlatform(): string {
+  return permissionsNow?.platform ?? 'win32';
+}
+
+function guideState(): OnboardingState {
+  return {
+    groqKey: currentStatus?.groqKey ?? 'none',
+    accessibility: permissionsNow?.accessibility ?? 'not-applicable',
+    microphone: permissionsNow?.microphone ?? 'unknown',
+  };
+}
+
+function stepDone(run: GuideRun, step: OnboardingStep): boolean {
+  return run.done.has(step) || satisfiedSteps(guideState()).includes(step);
+}
+
+function borrow(node: HTMLElement, slot: HTMLElement): void {
+  if (!homeSpots.has(node)) {
+    const spot = document.createComment('');
+    node.before(spot);
+    homeSpots.set(node, spot);
+  }
+  slot.append(node);
+}
+
+function giveBack(): void {
+  for (const [node, spot] of homeSpots) spot.replaceWith(node);
+  homeSpots.clear();
+}
+
+/** From the card of Início ('continue') or from Configurações and the first run ('start') — FR-UI-106. */
+function openGuide(entry: 'start' | 'continue'): void {
+  leaveHome();
+  cancelRemove();
+  guide = {
+    screen: firstScreen(entry, guidePlatform(), guideState()),
+    visited: new Set(),
+    done: new Set(),
+    hotkeyPressed: false,
+    hintShown: false,
+    hintTimer: undefined,
+    lastRecording: currentStatus?.recording ?? false,
+    micOutcome: null,
+  };
+  appRoot.classList.add('onboarding-open');
+  for (const panel of panels) panel.hidden = panel.dataset.panel !== 'onboarding';
+  borrow(byId('key-card'), byId('onb-key-slot'));
+  borrow(permPanel, byId('onb-perm-slot'));
+  borrow(byId('mic-test'), byId('onb-mic-slot'));
+  borrow(byId('mic-card'), byId('onb-mic-slot'));
+  borrow(hotkeyChangeButton, byId('onb-hotkey-slot'));
+  borrow(byId('hotkey-change-note'), byId('onb-hotkey-slot'));
+  borrow(captureBox, byId('onb-hotkey-slot'));
+  showScreen(guide.screen);
+}
+
+/** Leaving a step ends its microphone test and change mode, as leaving Início does (microfone-e-atalho FR-UI-78). */
+function showScreen(screen: OnboardingScreen): void {
+  const run = guide;
+  if (!run) return;
+  leaveHome();
+  window.clearTimeout(run.hintTimer);
+  run.hintShown = false;
+  run.screen = screen;
+  if (screen !== 'ready') run.visited.add(screen);
+  for (const step of document.querySelectorAll<HTMLElement>('.onb-step')) step.hidden = step.dataset.step !== screen;
+  byId('onboarding-scroll').scrollTop = 0;
+  renderGuide();
+  if (screen === 'microphone') void loadMicrophone();
+  // FR-UI-119: the test field takes the focus, so the paste lands there; every other step focuses its title (FR-UI-105).
+  if (screen === 'test_dictation') onbTestField.focus();
+  else byId('onb-title').focus();
+}
+
+function moveBy(delta: number): void {
+  if (!guide) return;
+  const screens = onboardingScreens(guidePlatform());
+  const next = screens[screens.indexOf(guide.screen) + delta];
+  if (next) showScreen(next);
+}
+
+function setGuideResult(text: string, tone: 'ok' | 'warning' | null): void {
+  onbResult.replaceChildren(...(tone ? [iconFrom(tone === 'ok' ? ICONS.check : ICONS.alert)] : []), text);
+  if (tone) onbResult.dataset.tone = tone;
+  else delete onbResult.dataset.tone;
+}
+
+function renderGuide(): void {
+  const s = texts;
+  const run = guide;
+  const status = currentStatus;
+  if (!s || !run || !status) return;
+  const o = s.onboarding;
+  const platform = guidePlatform();
+  const screens = onboardingScreens(platform);
+  const index = Math.max(0, screens.indexOf(run.screen));
+  const keyName = s.hotkeyNames[status.hotkey];
+  const noKey = missingKey(status);
+
+  byId('onb-count').textContent = o.stepOf.split('{n}').join(String(index + 1)).split('{total}').join(String(screens.length));
+  byId('onb-dots').replaceChildren(
+    ...screens.map((screen, i) => {
+      const dot = element('li', 'onb-dot');
+      if (i === index) dot.dataset.state = 'current';
+      else if (i < index) dot.dataset.state = 'past';
+      return dot;
+    }),
+  );
+  const titles: Record<OnboardingScreen, string> = {
+    welcome: o.welcomeTitle,
+    groq_key: o.keyTitle,
+    permissions: o.permTitle,
+    microphone: o.micTitle,
+    hotkey: o.hotkeyTitle,
+    test_dictation: o.testTitle,
+    ready: o.readyTitle,
+  };
+  byId('onb-title').textContent = titles[run.screen];
+
+  byId('onb-welcome-list').replaceChildren(
+    ...screens.filter((x): x is Exclude<OnboardingScreen, 'welcome' | 'ready'> => x !== 'welcome' && x !== 'ready').map((x) => element('li', undefined, o.stepNames[x])),
+  );
+  byId('onb-key-env').hidden = status.groqKey !== 'env';
+  byId('onb-mic-back').hidden = platform !== 'darwin' || run.micOutcome === null || run.micOutcome === 'heard' || run.micOutcome === 'interrupted';
+  byId('onb-hotkey').textContent = keyName;
+
+  // Step 5: without the hook, or without the key, the hotkey cannot record — say so, with the way back (FR-UI-118).
+  const hotkeyWarning = byId('onb-hotkey-warning');
+  const hotkeyBack = byId<HTMLButtonElement>('onb-hotkey-back');
+  hotkeyWarning.hidden = status.keyboardHook && !noKey;
+  byId('onb-hotkey-warning-text').textContent = !status.keyboardHook ? o.hotkeyDown : noKey ? o.hotkeyNoKey : '';
+  const hotkeyTarget: OnboardingScreen | null = !status.keyboardHook ? (platform === 'darwin' ? 'permissions' : null) : noKey ? 'groq_key' : null;
+  hotkeyBack.hidden = hotkeyTarget === null;
+  hotkeyBack.textContent = hotkeyTarget === 'permissions' ? o.backToPermissions : o.backToKey;
+  hotkeyBack.dataset.target = hotkeyTarget ?? '';
+
+  // Step 6 (FR-UI-119…121).
+  const [before = '', after = ''] = o.testText.split('{tecla}');
+  byId('onb-test-text').replaceChildren(before, element('kbd', 'kbd kbd-inline', keyName), after);
+  onbTestField.setAttribute('aria-label', o.testField);
+  byId('onb-test-key').hidden = !noKey;
+  byId('onb-test-acc').hidden = platform !== 'darwin' || permissionsNow?.accessibility === 'granted';
+  byId('onb-test-hint').hidden = !run.hintShown || run.done.has('test_dictation');
+
+  // Step 7 (FR-UI-123): each step of this system, done or skipped, and the gesture.
+  byId('onb-summary').replaceChildren(
+    ...screens
+      .filter((x): x is Exclude<OnboardingScreen, 'welcome' | 'ready'> => x !== 'welcome' && x !== 'ready')
+      .map((x) => {
+        const done = stepDone(run, x);
+        const item = element('li', done ? 'onb-summary-done' : 'onb-summary-skipped');
+        item.append(done ? iconFrom(ICONS.check) : element('span', 'onb-summary-dash', '–'), `${o.stepNames[x]} · ${done ? o.readyDone : o.readySkipped}`);
+        return item;
+      }),
+  );
+  const [g1 = '', g2 = ''] = o.readyGesture.split('{tecla}');
+  byId('onb-ready-gesture').replaceChildren(g1, element('kbd', 'kbd kbd-inline', keyName), g2);
+
+  // The result of the step, glyph and text, in the live region (FR-UI-105).
+  const screen = run.screen;
+  if (screen === 'hotkey' && run.hotkeyPressed && !run.done.has('hotkey')) setGuideResult(o.hotkeyWorked, 'ok');
+  else if (screen !== 'welcome' && screen !== 'ready' && stepDone(run, screen)) {
+    const doneText: Record<Exclude<OnboardingScreen, 'welcome' | 'ready'>, string> = {
+      groq_key: o.keyDone,
+      permissions: o.permDone,
+      microphone: o.micDone,
+      hotkey: o.hotkeyDone,
+      test_dictation: o.testDone,
+    };
+    setGuideResult(doneText[screen], 'ok');
+  } else setGuideResult('', null);
+
+  // The frame (FR-UI-104): Voltar but on the first, skips on 1–6, the main action enabled once the step is done.
+  onbBack.hidden = index === 0;
+  onbSkipStep.hidden = screen === 'welcome' || screen === 'ready';
+  onbSkipGuide.hidden = screen === 'ready';
+  onbNext.textContent = screen === 'welcome' ? o.start : screen === 'ready' ? o.finish : o.next;
+  onbNext.disabled = screen !== 'welcome' && screen !== 'ready' && !stepDone(run, screen);
+}
+
+/** app:status while the guide is open: step 5 watches recording go up and down, step 6 times the hint (FR-UI-117, 121). */
+function onGuideStatus(status: AppStatus): void {
+  const run = guide;
+  if (!run) return;
+  const was = run.lastRecording;
+  run.lastRecording = status.recording;
+  if (run.screen === 'hotkey') {
+    if (status.recording && !was) run.hotkeyPressed = true;
+    if (!status.recording && was && run.hotkeyPressed) run.done.add('hotkey');
+  }
+  if (run.screen === 'test_dictation' && !status.recording && was) {
+    window.clearTimeout(run.hintTimer);
+    run.hintTimer = window.setTimeout(() => {
+      if (guide !== run || run.screen !== 'test_dictation' || run.done.has('test_dictation')) return;
+      run.hintShown = true;
+      renderGuide();
+    }, TEST_HINT_MS);
+  }
+  renderGuide();
+}
+
+/** "Concluir" or "Pular o guia" (FR-UI-102, 123): the mark goes to main; a failed write is told on Início, then Início. */
+async function finishGuide(outcome: OnboardingOutcome): Promise<void> {
+  const s = texts;
+  const run = guide;
+  if (!s || !run) return;
+  if (outcome === 'completed') run.done.add('welcome');
+  const steps = {} as Record<OnboardingStep, StepResult>;
+  for (const step of ONB_STEPS) steps[step] = stepDone(run, step) ? 'done' : run.visited.has(step) ? 'skipped' : 'not_shown';
+  onbNext.disabled = true;
+  let saved = false;
+  try {
+    saved = (await bridge.onboarding.finish({ outcome, steps })).ok;
+  } catch {
+    saved = false;
+  }
+  const warning = byId('onb-card-warning');
+  warning.textContent = saved ? '' : s.onboarding.saveFailed;
+  warning.hidden = saved;
+  closeGuide();
+}
+
+function closeGuide(): void {
+  const run = guide;
+  if (!run) return;
+  window.clearTimeout(run.hintTimer);
+  leaveHome();
+  guide = null;
+  onbTestField.value = '';
+  giveBack();
+  appRoot.classList.remove('onboarding-open');
+  renderPermissions();
+  showSection('home');
+}
+
+onbNext.addEventListener('click', () => {
+  if (!guide) return;
+  if (guide.screen === 'ready') void finishGuide('completed');
+  else {
+    if (guide.screen === 'welcome') guide.done.add('welcome');
+    moveBy(1);
+  }
+});
+onbBack.addEventListener('click', () => moveBy(-1));
+onbSkipStep.addEventListener('click', () => moveBy(1));
+onbSkipGuide.addEventListener('click', () => void finishGuide('skipped'));
+byId('onb-key-create').addEventListener('click', () => void bridge.openLink('groq-keys'));
+byId('onb-mic-back').addEventListener('click', () => showScreen('permissions'));
+byId('onb-test-key-back').addEventListener('click', () => showScreen('groq_key'));
+byId('onb-test-acc-back').addEventListener('click', () => showScreen('permissions'));
+byId('onb-hotkey-back').addEventListener('click', (event) => {
+  const target = (event.currentTarget as HTMLButtonElement).dataset.target;
+  if (target === 'permissions' || target === 'groq_key') showScreen(target);
+});
+// Any text in the field — dictated, or pasted by hand after "Texto copiado" — marks the step (FR-UI-119, 121; RISK-090).
+onbTestField.addEventListener('input', () => {
+  if (!guide || onbTestField.value.trim() === '') return;
+  guide.done.add('test_dictation');
+  renderGuide();
+});
+byId('onb-card-open').addEventListener('click', () => openGuide('continue'));
+byId('onb-settings-open').addEventListener('click', () => openGuide('start'));
+
+// ---- Permissões do macOS (distribuicao-windows-macos D14, FR-MAC-02…05; primeira-execucao FR-UI-112) ----------
+// macOS only: the card of Configurações › Geral, also the step 3 of the guide. States come from main (permissions:state).
+
+function renderPermissions(): void {
+  const s = texts;
+  const view = permissionsNow;
+  if (!s || !view) return;
+  const o = s.onboarding;
+  const mac = view.platform === 'darwin';
+  byId('group-perm').hidden = !mac;
+  permPanel.hidden = !mac;
+  const acc = byId('perm-acc-badge');
+  acc.textContent = view.accessibility === 'granted' ? o.permGranted : o.permMissing;
+  setTone(acc, view.accessibility === 'granted' ? 'ok' : 'error');
+  byId('perm-acc-actions').hidden = view.accessibility === 'granted' && view.keyboardHook;
+  const mic = byId('perm-mic-badge');
+  const micText: Record<MicrophonePermission, [string, Tone]> = {
+    granted: [o.permGranted, 'ok'],
+    'not-determined': [o.permNotAsked, 'warning'],
+    denied: [o.permMissing, 'error'],
+    restricted: [o.permMissing, 'error'],
+    unknown: [o.permUnknown, 'normal'],
+  };
+  const [micLabel, micTone] = micText[view.microphone];
+  mic.textContent = micLabel;
+  setTone(mic, micTone);
+  byId('perm-allow-mic').hidden = view.microphone !== 'not-determined';
+  byId('perm-open-mic').hidden = view.microphone !== 'denied' && view.microphone !== 'restricted';
+  byId('perm-relaunch').hidden = !view.needsRelaunch;
+}
+
+byId('perm-open-acc').addEventListener('click', () => void bridge.permissions.open('accessibility'));
+byId('perm-open-mic').addEventListener('click', () => void bridge.permissions.open('microphone'));
+byId('perm-retry').addEventListener('click', () => void bridge.permissions.retry('retry'));
+byId('perm-allow-mic').addEventListener('click', () => void bridge.permissions.retry('request-microphone'));
+byId('perm-relaunch-button').addEventListener('click', () => void bridge.permissions.retry('relaunch'));
+
 // ---- Start ----------------------------------------------------------------------------------------
 
 async function init(): Promise<void> {
   bridge.onStatus((next) => {
     currentStatus = next;
     renderStatus();
+    onGuideStatus(next);
+  });
+  bridge.permissions.onState((next) => {
+    permissionsNow = next;
+    renderPermissions();
+    renderGuide();
   });
   bridge.history.onChanged((payload) => {
     if (payload?.reason === 'saved') void notePasted();
@@ -2288,7 +2655,7 @@ async function init(): Promise<void> {
   bridge.micTest.onLevel(onMicLevel);
   bridge.micTest.onEnd(onMicEnd);
   bridge.microphone.onChanged(() => {
-    if (currentSection === 'home') void loadMicrophone();
+    if (currentSection === 'home' || guide?.screen === 'microphone') void loadMicrophone();
   });
   bridge.hotkey.onCapture(onCapture);
   texts = await bridge.getStrings();
@@ -2302,12 +2669,14 @@ async function init(): Promise<void> {
   setDocumentTheme(currentStatus.theme);
   setDocumentAppearance(currentStatus.appearance);
   renderStatus();
+  renderPermissions();
   renderSidebar();
   byId('app').hidden = false;
-  // First run opens straight in Configurações, with the focus on the key field (FR-UI-35).
-  const first: SectionName = location.hash === '#settings' ? 'settings' : 'home';
-  showSection(first, false);
-  if (first === 'settings') keyInput.focus();
+  // The first run opens in the guide, at its welcome; a relaunch asked from inside it, at the first step still to do
+  // (primeira-execucao FR-UI-99, FR-UI-106, FR-UI-122). Anything else opens Início, without taking the focus.
+  if (location.hash === '#onboarding') openGuide('start');
+  else if (location.hash === '#onboarding-resume') openGuide('continue');
+  else showSection('home', false);
 }
 
 void init().catch(() => console.error('init_failed'));

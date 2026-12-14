@@ -7,7 +7,7 @@
 > [`janela-principal`](../spec/features/janela-principal.md) · [`historico`](../spec/features/historico.md) ·
 > [`distribuicao-windows-macos`](../spec/features/distribuicao-windows-macos.md) · spec de migração companheira
 > da `historico`: [`historico-dados-v1`](../spec/features/historico-dados-v1.md) · aberta em 10/dez/2026 e
-> **aprovada** pelo Victor no mesmo dia: [`aparencia-personalizavel`](../spec/features/aparencia-personalizavel.md) (D10 dela: entra na M2) · aprovada em 13/dez/2026: [`pontuacao-por-voz`](../spec/features/pontuacao-por-voz.md) (D1 dela: Fase 2 adiantada dentro da M2) · aprovada em 13/dez/2026: [`legenda-ao-vivo`](../spec/features/legenda-ao-vivo.md) (D1 dela: entra na M2; prévia por HTTP, não o streaming da Fase 4) · aprovada e no código em 14/dez/2026: [`dicionario-pessoal`](../spec/features/dicionario-pessoal.md) (com a spec de migração [`dicionario-dados-v1`](../spec/features/dicionario-dados-v1.md)) · aprovada em 14/dez/2026 e no código: [`microfone-e-atalho`](../spec/features/microfone-e-atalho.md) · **propostas** em 14/dez/2026, aguardando o aval do Victor: [`atualizacao-automatica`](../spec/features/atualizacao-automatica.md) · [`primeira-execucao`](../spec/features/primeira-execucao.md)
+> **aprovada** pelo Victor no mesmo dia: [`aparencia-personalizavel`](../spec/features/aparencia-personalizavel.md) (D10 dela: entra na M2) · aprovada em 13/dez/2026: [`pontuacao-por-voz`](../spec/features/pontuacao-por-voz.md) (D1 dela: Fase 2 adiantada dentro da M2) · aprovada em 13/dez/2026: [`legenda-ao-vivo`](../spec/features/legenda-ao-vivo.md) (D1 dela: entra na M2; prévia por HTTP, não o streaming da Fase 4) · aprovada e no código em 14/dez/2026: [`dicionario-pessoal`](../spec/features/dicionario-pessoal.md) (com a spec de migração [`dicionario-dados-v1`](../spec/features/dicionario-dados-v1.md)) · aprovada em 14/dez/2026 e no código: [`microfone-e-atalho`](../spec/features/microfone-e-atalho.md) · aprovadas em 14/dez/2026 e no código: [`atualizacao-automatica`](../spec/features/atualizacao-automatica.md) · [`primeira-execucao`](../spec/features/primeira-execucao.md)
 > Origem: Victor Alves, 18/out/2026 — abrir a M2 agora, com as quatro specs escritas em paralelo, mantendo a
 > T9 e a T10 da Fase 1 abertas ao mesmo tempo.
 > Relação com ADRs: este doc não abre ADR. Cada spec declara as suas no próprio §0 e §17. Números reservados
@@ -71,7 +71,7 @@ nem de campo de configuração novo: troca tokens de CSS e as cores do desenho d
 | 7 | [`atualizacao-automatica`](../spec/features/atualizacao-automatica.md) | o app instalado procura versão nova no Release público do GitHub; no Windows baixa e instala a pedido, só com SHA-256 conferido contra o `SHA256SUMS.txt`; no macOS só avisa; campos `updates.*`, canal `update:action`, ADR-15 aceita | Fase 4 ("auto-update"), adiantada em parte — sem o instalador assinado (D12) | `distribuicao-windows-macos` (Release e nomes fixos) | **aprovada** (14/dez/2026, D1–D16; ADR-15 aceita) e **no código** no mesmo dia; FR-PKG-19…39, NFR-13, BR-021, TEST-038…040, RISK-060…069 no SDD 1.12; falta o roteiro V-UP-1…10 (PEND-016) |
 | 7 | [`dicionario-pessoal`](../spec/features/dicionario-pessoal.md) | seção Dicionário com pares "quando ouvir" → "escrever" em SQLite local (migration `0002`, spec de migração [`dicionario-dados-v1`](../spec/features/dicionario-dados-v1.md)), aplicados depois dos comandos de pontuação e antes do `Refiner`, e enviados no `prompt` da transcrição final | FR-VOCAB-01 (Fase 2), adiantado (D1) | `historico` (banco local) e `pontuacao-por-voz` (ordem do pós-processamento) | **aprovada** (14/dez/2026, D1–D14) e **no código** no mesmo dia; FR-VOCAB-02…30, TEST-041…047, RISK-070…077 no SDD 1.13; faltam o spike do `prompt` (PEND-018) e o roteiro V-DIC (PEND-017) |
 | 7 | [`microfone-e-atalho`](../spec/features/microfone-e-atalho.md) | no Início, "Testar microfone" (5 s, medidor, nada gravado) e "Trocar atalho" (vale na hora); card "Microfone" com a escolha do dispositivo; versão do app no rodapé da barra lateral | FR-SET-01 (o resto: escolha de microfone, Fase 2) — pedido do Victor de 14/dez/2026 (D16) | `janela-principal` e `aparencia-personalizavel` | **aprovada** (14/dez/2026, D1–D16, com a exceção controlada à BR-007) e **no código** no mesmo dia; FR-UI-69…98, NFR-14…20, TEST-048…053, RISK-078…085 no SDD 1.14; falta o roteiro V-MIC (PEND-019) |
-| 8 | [`primeira-execucao`](../spec/features/primeira-execucao.md) | guia passo a passo na primeira execução: boas-vindas, chave da Groq, permissões do macOS, microfone, tecla, ditado de teste e conclusão; pode pular e reabrir em Configurações; campo `onboardingDone` | não consta — pedido do Victor de 14/dez/2026 | `microfone-e-atalho` (passos 4 e 5; sem ela vale o D9) e `distribuicao-windows-macos` (permissões do macOS) | **proposta** (14/dez/2026) — aguarda o aval do Victor; FR-UI-99…128, TEST-054…058, RISK-086…092 no SDD 1.11 (PEND-020) |
+| 8 | [`primeira-execucao`](../spec/features/primeira-execucao.md) | guia passo a passo na primeira execução: boas-vindas, chave da Groq, permissões do macOS, microfone, tecla, ditado de teste e conclusão; pode pular e reabrir em Configurações; campo `onboardingDone` | não consta — pedido do Victor de 14/dez/2026 | `microfone-e-atalho` (passos 4 e 5; sem ela vale o D9) e `distribuicao-windows-macos` (permissões do macOS) | **aprovada** (14/dez/2026, D1–D9, com o ditado de teste na própria janela) e **no código** no mesmo dia; FR-UI-99…128, TEST-054…058, RISK-086…092 no SDD 1.15; falta o roteiro V-ONB (PEND-020) |
 
 Ordem por dependência:
 
@@ -88,7 +88,7 @@ flowchart LR
     DW -.-> AU[atualizacao-automatica - no codigo]
     PV --> DP[dicionario-pessoal - no codigo]
     AP -.-> MA[microfone-e-atalho - no codigo]
-    MA -.-> PE[primeira-execucao - proposta]
+    MA -.-> PE[primeira-execucao - no codigo]
 ```
 
 Por que essa ordem:
@@ -253,10 +253,10 @@ cujo caminho contém `touch-speaker`.
    (prefixo do WebM) — `live_caption_partial` com `outcome: "shown"` no `main.log`; com `live_caption_off`
    `reason: "refused"`, parar e voltar à spec (RISK-053, plano B em WAV só com novo aval). Depois: legenda em
    mãos livres e segurando, congelada aos 30 s, `Esc` e erro, `429`, Narrador e "reduzir movimento", log sem texto.
-11. **PEND-016…020 — Specs propostas em 14/dez/2026.** `atualizacao-automatica` (aprovada e no código em 14/dez/2026; PEND-016, roteiro V-UP), `dicionario-pessoal`
+11. **PEND-016…020 — Specs propostas e aprovadas em 14/dez/2026.** `atualizacao-automatica` (aprovada e no código em 14/dez/2026; PEND-016, roteiro V-UP), `dicionario-pessoal`
    (aprovada e no código em 14/dez/2026; PEND-017, roteiro V-DIC; PEND-018, spike do `prompt` na Groq), `microfone-e-atalho` (aprovada e no código em 14/dez/2026; PEND-019, roteiro V-MIC) e
-   `primeira-execucao` (PEND-020, roteiro V-ONB; passos 4 e 5 dependem da `microfone-e-atalho`): cada uma espera o
-   aval do Victor às suas decisões antes de qualquer código. IDs definitivos no SDD 1.10 e 1.11.
+   `primeira-execucao` (aprovada e no código em 14/dez/2026; PEND-020, roteiro V-ONB): as quatro com o aval do Victor
+   às suas decisões; falta só o roteiro de cada uma. IDs definitivos no SDD 1.10 e 1.11; aprovação nas versões 1.12…1.15.
 
 ---
 

@@ -45,7 +45,8 @@ administrativo do modelo destes guias não se aplica a um app de bandeja.
 ## 1. Princípios
 
 1. **Invisível até ser útil.** Nada na tela enquanto a pessoa não está ditando, a não ser a janela principal
-   quando ela a abre — e, sozinha, uma única vez: na primeira execução sem chave salva.
+   quando ela a abre — e, sozinha, uma única vez: na primeira execução, no guia de primeiros passos (desde
+   14/dez/2026; a retomada do guia depois do "Reabrir o Touch Speaker" do Mac é pedido da pessoa).
 2. **Nunca roubar o foco.** O texto vai para o app em que a pessoa está; a pílula e tudo o que aparece
    durante o ditado não recebem foco, clique nem teclado. A janela principal é uma janela comum, que recebe
    foco só porque a pessoa a pediu; nenhum erro, aviso ou sessão de ditado a abre (FR-UI-06).
@@ -451,8 +452,9 @@ Spec [`janela-principal`](spec/features/janela-principal.md) (SCREEN-003), imple
   bandeja. "Sair" continua só na bandeja.
 - **Quando abre:** pelo menu "Abrir Touch Speaker" ou pelo duplo clique no ícone (§6.3); ao abrir o app de
   novo com ele rodando (a segunda instância sai e a primeira mostra a janela); e, sozinha, **uma única vez**: na
-  primeira execução sem chave salva, já em Configurações com o foco no campo da chave (`#settings`,
-  `src/main/main-window.ts:134`; `src/renderer/main-window/main-window.ts:387-390`). Se ela já existe, é
+  primeira execução (o `config.json` criado nesta abertura), no **guia de primeiros passos** (`#onboarding`, spec
+  `primeira-execucao`, desde 14/dez/2026; antes, Configurações com o foco no campo da chave). O reinício pedido no
+  passo 3 do Mac reabre no guia (`#onboarding-resume`). Se ela já existe, é
   restaurada e ganha foco, sem criar outra (`src/main/main-window.ts:59-70`). Nenhum erro, aviso ou sessão de ditado abre a janela.
 - **Interação:** recebe foco, mouse e teclado quando a pessoa a abre, como qualquer janela. A pílula continua
   sem foco nem clique. Ditar com a janela em foco cola o texto no campo dela, como em qualquer app (RISK-024).
@@ -536,7 +538,7 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     com o padding por dentro, para não cortar o anel de foco; o que elas mostram continua com até 880 px.
   - **Troca de seção:** o conteúdo volta ao topo e o **foco vai para o título** (`<h1 tabindex="-1">`), para o
     leitor de tela anunciar onde chegou; na abertura da janela o foco não é movido (na primeira execução ele vai
-    para o campo da chave, como antes). Com o mouse o título não mostra anel (só `:focus-visible`).
+    para o título do passo do guia). Com o mouse o título não mostra anel (só `:focus-visible`).
 - **Cards:** fundo `--ts-card` (branco no claro), borda de 1 px `--ts-border`, raio `--ts-radius-md` (10 px), **sem sombra**,
   padding `--ts-space-5`, título em 15 px / 600. No Início, uma grade de cards com no mínimo 240 px, e "Como
   ditar" ocupa a linha inteira (`main-window.css:186-213`). Desde 18/out/2026 (pedido do Victor), o Início tem
@@ -771,6 +773,9 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 | Início · card "Atualização" (spec `atualizacao-automatica` §7) | escondido · disponível · baixando · pronta · esperando o ditado · fechando · erro de download/instalação | No topo do Início, só com algo a oferecer: título ("Versão X disponível", "Baixando a versão X…", "Versão X pronta para instalar", "Atualiza assim que o ditado terminar"), linha de apoio ("Você está na 0.2.0.", "N%"), "Pular esta versão" (botão fantasma) e o botão principal ("Baixar e instalar", "Abrir página de download" no macOS, "Reiniciar e atualizar", "Tentar de novo"); barra `<progress>` (papel `progressbar`) só no download, nas cores `--ts-secondary-fill`/`--ts-accent-fill`; erro com borda `--ts-error`. "Pronta para instalar" é anunciada uma vez na região viva. Falha da procura automática nunca aparece aqui; nada abre janela nem rouba o foco |
 | Configurações › Geral · atualização | desenvolvimento · versão · procurando · mais recente · pulada · disponível · baixando · pronta · erro | No card "Sistema": linha "Atualização" com "Versão 0.2.0" (ou "(desenvolvimento)", sem botões, sem empacotar) e o estado depois de " · ", com "Procurar agora" (desabilitado enquanto procura), os mesmos botões do card ou "Tentar de novo" (texto em `--ts-error`); interruptor "Procurar atualizações automaticamente" (ligado por padrão, desabilitado sem empacotar) com a ajuda "Consulta a página de versões do Touch Speaker no GitHub. Nada seu é enviado." |
 | Configurações › Aparência | default · escolhido · falha | Seis linhas com o preset em uso (com amostra de cor nas três de cor) e, quando a cor do áudio vira branca, "Sobre este fundo, o áudio fica branco."; falha → volta à aparência em uso e "Não foi possível salvar a aparência" |
+| Guia de primeiros passos (spec `primeira-execucao`, 14/dez/2026) | passo 1 · 2 · 3 (só Mac) · 4 · 5 · 6 · pronto | Ocupa a janela sem a barra lateral nem o selo do cabeçalho, numa coluna de até 600 px: bolinhas de progresso e "Passo n de N" (7 no Mac, 6 no Windows), o título do passo (com o foco) e o conteúdo. 1 "Boas-vindas ao Touch Speaker" com "Começar" e "Pular o guia"; 2 o **mesmo card da chave** de Configurações, mais "Criar uma chave na Groq" (abre `console.groq.com/keys` no navegador, pelo main); 3 o painel de permissões (Acessibilidade e Microfone, cada uma com selo "Concedida"/"Falta"/"Ainda não pedida" e seus botões; "Reabrir o Touch Speaker" quando o macOS só vê a permissão depois de reabrir); 4 o card Microfone e o "Testar microfone" do Início; 5 a tecla num `<kbd>`, o gesto, "Trocar atalho" e "Toque a tecla agora e depois aperte Esc" (✓ quando a gravação começa e termina); 6 um campo de texto da própria janela, com o foco, para o primeiro ditado (✓ no primeiro texto; dica depois de 10 s sem nada); pronto: cada passo "feito" ou "pulado", o gesto e "Concluir". Rodapé: "Voltar", "Pular este passo", "Pular o guia" e "Continuar" (desabilitado até o passo estar feito). O resultado de cada verificação sai numa região `aria-live`, com `check` ou o triângulo de alerta. Os componentes de Configurações e do Início são **movidos** para o passo e voltam ao fechar o guia |
+| Início · card "Continuar a configuração" | `onboardingDone: false` | No topo do Início, enquanto o guia não foi concluído nem pulado: "Faltam alguns passos do guia de primeiros passos." com "Continuar", que abre o guia no primeiro passo pendente; se a gravação de "concluído" falhar, o aviso "Não deu para salvar que o guia terminou…" aparece nele |
+| Configurações › Geral · guia e permissões | sempre · só Mac | Linha "Guia de primeiros passos" com "Abrir o guia" (abre no passo 1); no Mac, o grupo "Permissões do macOS" com o mesmo painel do passo 3 |
 | qualquer | tema claro ou escuro | O do sistema por padrão, trocando sozinho com a janela aberta; ou o escolhido no botão de tema, que fica até "Seguir o sistema" (§12) |
 
 As mensagens de salvar ficam em regiões `role="status"` com `aria-live="polite"`
@@ -782,8 +787,8 @@ As mensagens de salvar ficam em regiões `role="status"` com `aria-live="polite"
 ### 7.1 Hoje: Fase 1 e o que a M2 já trouxe
 
 Duas janelas — a pílula, **nunca focável**, e a **janela principal**, aberta pela bandeja (§6.5) — mais o ícone
-e o menu da bandeja. Não há onboarding: na primeira execução sem chave salva, a janela principal abre sozinha,
-uma vez, em Configurações. A configuração tem duas portas: Configurações (a chave da Groq, nove campos do
+e o menu da bandeja. Desde 14/dez/2026 há um guia de primeiros passos (§6.5): na primeira execução a janela principal abre sozinha,
+uma vez, nele. A configuração tem duas portas: Configurações (a chave da Groq, nove campos do
 `config.json` e o início com o Windows) e o próprio `config.json`, aberto pelo menu "Abrir pasta de
 configuração". Desde 18/out/2026 o Histórico tem o conteúdo real (§6.5); desde 14/dez/2026 o Dicionário também (spec `dicionario-pessoal`, §6.5).
 Quem decide o estado do ditado é o
@@ -867,8 +872,8 @@ conferida no roteiro (VJ18).
 
 A navegação existe só na **janela principal**: a barra lateral com Início, Histórico, Dicionário e, separado embaixo, Configurações. Escolher um item, com mouse ou teclado, troca a seção **na
 mesma página** — a URL não muda — e marca o item atual com `aria-current="page"`
-(`src/renderer/main-window/main-window.ts:110-118`). A janela abre em Início, ou em Configurações na primeira
-execução. Histórico mostra a lista da spec [`historico`](spec/features/historico.md) (desde 18/out/2026);
+(`src/renderer/main-window/main-window.ts:110-118`). A janela abre em Início, ou no guia de primeiros passos na primeira
+execução (`#onboarding`; `#onboarding-resume` na retomada, §6.5). Histórico mostra a lista da spec [`historico`](spec/features/historico.md) (desde 18/out/2026);
 Dicionário mostra os termos e o formulário da spec [`dicionario-pessoal`](spec/features/dicionario-pessoal.md) (desde 14/dez/2026; até então, "em breve"). No Início, "Configurar chave" leva
 a Configurações, "Ver todos" leva ao Histórico e o aviso de histórico desligado tem "Abrir Configurações"; no
 Histórico, o estado desligado também. O botão de tema e o da barra lateral, no topo dela, não navegam: um troca o tema, o outro recolhe ou abre a barra. Não há rotas: navegar para outro endereço e abrir janela nova
@@ -1095,7 +1100,7 @@ conferidos pelo `npm test`. Tela nova de verdade começa por spec ([`docs/templa
 
 - Dar foco à pílula ou abrir janela durante o ditado.
 - Abrir a janela principal por erro, aviso, permissão faltando ou sessão de ditado: ela só abre quando a
-  pessoa pede, e sozinha uma única vez, na primeira execução sem chave salva.
+  pessoa pede, e sozinha uma única vez, na primeira execução, no guia de primeiros passos.
 - Usar ícone, cor, som ou texto copiado de outro produto.
 - Carregar fonte, ícone ou estilo de servidor externo (a CSP é `'self'`; a fonte é arquivo local — ADR-12).
 - Pôr cor literal no CSS de uma janela, ou uma cor só para um tema.

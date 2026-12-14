@@ -7,7 +7,6 @@
 import {
   EDITABLE_SETTINGS_KEYS,
   type EditableSettings,
-  type GroqKeyState,
   type SettingsResult,
   type TranscriptionModel,
 } from '../shared/ipc';
@@ -103,9 +102,30 @@ export function mergeSettings(raw: RawConfig, values: EditableSettings): RawConf
   };
 }
 
-/** FR-UI-35: the window opens by itself only when config.json was created now and no key is stored. */
-export function shouldOpenOnFirstRun(configCreated: boolean, keyState: GroqKeyState): boolean {
-  return configCreated && keyState !== 'stored';
+/** The fixed argument of a relaunch asked from inside the guide (primeira-execucao FR-UI-122). Never from a renderer. */
+export const ONBOARDING_RESUME_ARG = '--onboarding-resume';
+
+/**
+ * Whether the window opens by itself in the guide (primeira-execucao FR-UI-99, 100, 122; D2): on the first run
+ * (config.json created now), with or without a stored key; or after a relaunch asked from inside the guide, while it is
+ * not finished. Never on any other opening, whatever `onboardingDone` says (Q4 of janela-principal).
+ */
+export function shouldOpenOnboarding(
+  configCreated: boolean,
+  argv: readonly string[],
+  onboardingDone: boolean,
+): 'first_run' | 'onboarding_resume' | null {
+  if (configCreated) return 'first_run';
+  return !onboardingDone && argv.includes(ONBOARDING_RESUME_ARG) ? 'onboarding_resume' : null;
+}
+
+/**
+ * The arguments of app.relaunch: the ones of this run (the app path in npm run dev) without the resume flag, plus the
+ * flag only when `resume` — so a later relaunch (Reiniciar agora, the tray, an update) never reopens the guide.
+ */
+export function relaunchArgs(argv: readonly string[], resume: boolean): string[] {
+  const kept = argv.slice(1).filter((arg) => arg !== ONBOARDING_RESUME_ARG);
+  return resume ? [...kept, ONBOARDING_RESUME_ARG] : kept;
 }
 
 export interface SettingsRead {

@@ -292,6 +292,8 @@ O botão de tema da barra lateral fica (FR-UI-40, FR-UI-41 aprovados).
 
 > **Revisto pela spec [`pontuacao-por-voz`](pontuacao-por-voz.md) §5.3 (aval do Victor em 13/dez/2026; no código no mesmo dia):** FR-UI-63 e FR-UI-64 — a sub-página Ditado ganha o interruptor "Comandos de pontuação" (FR-DICT-30), e o `settings:save` leva **oito** valores, com as oito chaves exatas (os sete de antes e `voiceCommands`). Onde esta spec diz "sete campos" ou "sete chaves", leia-se oito a partir dessa data.
 
+> **Revisto pela spec [`primeira-execucao`](primeira-execucao.md) §19 (aval do Victor em 14/dez/2026; no código no mesmo dia):** FR-UI-59 — a entrada "primeira execução sem chave (`#settings`)" deixa de existir: a primeira execução abre o guia (`#onboarding`, FR-UI-99), cujo passo 2 mostra o mesmo card da chave; "Configurar chave" no Início continua abrindo Geral com o foco no campo da chave. O critério 18 vale só para "Configurar chave".
+
 ### 5.6 Casos de borda
 
 - **Acento × tema:** o preset vale nos três modos de tema — claro escolhido, escuro escolhido e "Seguir o sistema",

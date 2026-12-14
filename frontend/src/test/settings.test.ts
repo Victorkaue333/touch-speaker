@@ -10,7 +10,9 @@ import {
   mergeSettings,
   type SettingsInput,
   SettingsStore,
-  shouldOpenOnFirstRun,
+  ONBOARDING_RESUME_ARG,
+  relaunchArgs,
+  shouldOpenOnboarding,
   toEditable,
   validateSettings,
 } from '../main/settings';
@@ -89,13 +91,25 @@ describe('mergeSettings (FR-UI-29)', () => {
   });
 });
 
-describe('shouldOpenOnFirstRun (FR-UI-35)', () => {
-  it('only with config.json created now and no stored key', () => {
-    assert.equal(shouldOpenOnFirstRun(true, 'none'), true);
-    assert.equal(shouldOpenOnFirstRun(true, 'env'), true);
-    assert.equal(shouldOpenOnFirstRun(true, 'unreadable'), true);
-    assert.equal(shouldOpenOnFirstRun(true, 'stored'), false);
-    for (const state of ['none', 'env', 'unreadable', 'stored'] as const) assert.equal(shouldOpenOnFirstRun(false, state), false);
+// TEST-056 — spec docs/spec/features/primeira-execucao.md §14 (FR-UI-99, 100, 122): replaces shouldOpenOnFirstRun.
+describe('shouldOpenOnboarding (primeira-execucao FR-UI-99, 100, 122)', () => {
+  const resume = ['electron', '.', ONBOARDING_RESUME_ARG];
+  it('config.json created now opens the guide, with or without a key, whatever the arguments', () => {
+    assert.equal(shouldOpenOnboarding(true, ['electron'], false), 'first_run');
+    assert.equal(shouldOpenOnboarding(true, resume, false), 'first_run');
+  });
+  it('an existing config.json never opens it by itself (Q4), even with onboardingDone false', () => {
+    assert.equal(shouldOpenOnboarding(false, ['electron'], false), null);
+    assert.equal(shouldOpenOnboarding(false, ['electron'], true), null);
+  });
+  it('--onboarding-resume reopens it only while the guide is not finished', () => {
+    assert.equal(shouldOpenOnboarding(false, resume, false), 'onboarding_resume');
+    assert.equal(shouldOpenOnboarding(false, resume, true), null);
+  });
+  it('relaunchArgs keeps the run arguments, drops the flag, and adds it once only when asked', () => {
+    assert.deepEqual(relaunchArgs(['electron', '.', ONBOARDING_RESUME_ARG], false), ['.']);
+    assert.deepEqual(relaunchArgs(['electron', '.'], true), ['.', ONBOARDING_RESUME_ARG]);
+    assert.deepEqual(relaunchArgs(['app.exe', ONBOARDING_RESUME_ARG], true), [ONBOARDING_RESUME_ARG]);
   });
 });
 

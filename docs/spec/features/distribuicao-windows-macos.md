@@ -1162,7 +1162,7 @@ esta spec, aceitos ou trocados no gate. D19 é um conflito encontrado ao registr
 | D11 | Ícone da barra de menus | Imagem modelo nos dois estados; "gravando" = mesmo glifo com ponto cheio. Arte pela spec `design-system` | Victor, com a spec `design-system` |
 | D12 | Mover para Aplicativos | Perguntar uma vez (FR-MAC-14) | Victor |
 | D13 | Abrir ao iniciar sessão no Mac | Opção na tela de configurações, desligada por padrão (o `.dmg` não tem etapa para perguntar) | Victor, com a spec `janela-principal` |
-| D14 | Onde mora a tela de permissões | Uma seção da janela principal (spec `janela-principal`), aberta sozinha quando falta permissão; janela própria só se a janela principal não existir ainda | Victor, com a spec `janela-principal` |
+| D14 | Onde mora a tela de permissões | Uma seção da janela principal (spec `janela-principal`), aberta sozinha quando falta permissão; janela própria só se a janela principal não existir ainda. **Revista pela `primeira-execucao` (14/dez/2026):** é o painel do passo 3 do guia, também em Configurações › Geral (só no Mac); abre sozinha só dentro do guia da primeira execução (Q4 da `janela-principal`) | Victor, com a spec `janela-principal` |
 | D15 | Mecanismo do Cmd+V no Mac | `koffi` → CoreGraphics (`CGEventPost`), no mesmo padrão do `win32.ts`; plano B `uIOhook.keyTap` se o spike mostrar problema | spike T4, aval do Victor |
 | D16 | *Source maps* no artefato | Fora (`*.map` excluídos); o log só guarda o `name` do erro, então não perdem informação de diagnóstico registrada hoje | Victor |
 | D17 | Nome da pasta de saída | `frontend/release/` — o padrão da ferramenta é `dist/`, que é a saída do `tsc` | Victor |
@@ -1345,6 +1345,10 @@ gera o app que o spike do Mac executa):
 5. **T5 — Permissões e integração no macOS** (com a spec `janela-principal`). Tela de permissões (D14) e
    canais `permissions:*` validados no main; microfone (`askForMediaAccess`, `NSMicrophoneUsageDescription`);
    mover para Aplicativos; item de login; segunda abertura. (FR-MAC-04, 05, 14, 15, 16)
+   **Revista pela `primeira-execucao` (14/dez/2026; no código no mesmo dia):** a tela de permissões e os canais
+   `permissions:state`, `permissions:open` e `permissions:retry` saíram para a T4 de lá; aqui ficam FR-MAC-14, 15 e 16.
+   FR-MAC-02 e FR-MAC-04 — na primeira execução com o guia, o diálogo de Acessibilidade e o de Microfone saem dos
+   botões do passo 3, não da abertura (FR-UI-113; `automaticDialogs` em `main/permissions.ts`).
 6. **T6 — Workflow do Mac no GitHub Actions e Release.** Criar `.github/workflows/` (não existe hoje — D3):
    runner macOS arm64 (`macos-15` ou `macos-latest`, conferindo os rótulos vigentes), disparo por tag de versão
    ou manual, `npm ci`, `npm run build`, empacotamento `.dmg` + `.zip` só arm64 (D4), assinatura ad-hoc (D2),

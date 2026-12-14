@@ -1,6 +1,6 @@
 // The main window (spec janela-principal §7, §8): an ordinary Windows window opened when the person asks
-// (tray menu, double click on the tray icon, opening the app again) — and by itself only once, on the first
-// run without a stored key (FR-UI-35). Created on demand and destroyed on close, so a closed window costs no
+// (tray menu, double click on the tray icon, opening the app again) — and by itself only on the first run, in the
+// first-run guide (spec primeira-execucao FR-UI-99), or after a relaunch asked from inside the guide (FR-UI-122). Created on demand and destroyed on close, so a closed window costs no
 // memory (NFR-03). Sandboxed, context-isolated, no Node, no media permission (the session handler in
 // index.ts grants the microphone to the pill only), strict CSP in its index.html.
 import { BrowserWindow, nativeTheme, screen, type WebContents } from 'electron';
@@ -12,8 +12,9 @@ import type { Logger } from './logger';
 import { isMainWindowSender } from './main-window-ipc';
 import { mainWindowStrings } from './strings';
 
-export type MainWindowTrigger = 'tray_menu' | 'tray_double_click' | 'second_instance' | 'first_run';
-export type MainWindowSection = 'home' | 'settings';
+export type MainWindowTrigger = 'tray_menu' | 'tray_double_click' | 'second_instance' | 'first_run' | 'onboarding_resume';
+/** `onboarding` starts the guide at the welcome; `onboarding-resume` at the first step still to do (FR-UI-106). */
+export type MainWindowSection = 'home' | 'onboarding' | 'onboarding-resume';
 
 const WIDTH = 960;
 const HEIGHT = 640;
@@ -60,7 +61,7 @@ export class MainWindow {
 
   /** Shows the window with focus: restores it if it exists (FR-UI-03), creates it otherwise (FR-UI-01). */
   show(trigger: MainWindowTrigger, section: MainWindowSection = 'home'): void {
-    this.opts.log.info('main_window_opened', { trigger });
+    this.opts.log.info('main_window_opened', { trigger, section });
     const win = this.win;
     if (win && !win.isDestroyed()) {
       if (win.isMinimized()) win.restore();
@@ -136,8 +137,8 @@ export class MainWindow {
       this.opts.log.info('main_window_closed');
     });
 
-    // The hash only tells the page which section to open first (Configurações on first run, FR-UI-35).
-    win.loadFile(this.pageFile, section === 'settings' ? { hash: 'settings' } : {}).catch((err: unknown) => {
+    // The hash only tells the page which section to open first (the guide, primeira-execucao FR-UI-99, FR-UI-122).
+    win.loadFile(this.pageFile, section === 'home' ? {} : { hash: section }).catch((err: unknown) => {
       this.opts.log.error('main_window_load_failed', { name: errorName(err) });
     });
   }

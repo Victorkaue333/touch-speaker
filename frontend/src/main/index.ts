@@ -22,6 +22,8 @@ import {
   type MicrophoneSetResult,
   type MicrophoneView,
   type MicTestStartResult,
+  type OnboardingFinishResult,
+  type PermissionsView,
   type RecorderErrorCode,
   type RecorderErrorPayload,
   type RecorderResultPayload,
@@ -29,7 +31,7 @@ import {
   type SettingsView,
   type ThemeResult,
 } from '../shared/ipc';
-import { ConfigWriter, loadConfig, withHotkey, withMicrophone } from './config';
+import { ConfigWriter, loadConfig, withHotkey, withMicrophone, withOnboardingDone } from './config';
 import { CredentialStore } from './credentials';
 import { asDictionaryAddInput, asDictionaryIdInput } from './dictionary/ipc';
 import { DictionaryService } from './dictionary/service';
@@ -49,21 +51,26 @@ import { Logger } from './logger';
 import { LoginItem } from './login-item';
 import { MainWindow } from './main-window';
 import {
+  APP_LINKS,
   asAppearanceInput,
+  asAppLinkInput,
   asGroqKeyInput,
   asHotkeySetInput,
   asLoginItemInput,
+  asOnboardingFinishInput,
+  asPermissionsOpenInput,
+  asPermissionsRetryInput,
   asSettingsInput,
   asThemeInput,
   asUpdateActionInput,
   isEmptyPayload,
 } from './main-window-ipc';
-import { createPermissions } from './permissions';
+import { automaticDialogs, createPermissions } from './permissions';
 import { PillWindow } from './pill-window';
 import { COPY_ONLY_DRIVER, type HookState, pasteDriverFor, selectPlatform, shouldStartHook } from './platform';
 import { IdentityRefiner } from './refine';
 import { SessionController } from './session';
-import { SettingsStore, shouldOpenOnFirstRun } from './settings';
+import { relaunchArgs, SettingsStore, shouldOpenOnboarding } from './settings';
 import { ThemeSetting } from './theme-setting';
 import { voiceCommandsFor } from './voice-commands';
 import { AppearanceSetting } from './appearance-setting';
@@ -156,6 +163,13 @@ async function main(): Promise<void> {
   const log = new Logger(path.join(userData, 'logs'));
   const { config, created: configCreated } = loadConfig(userData, (field) => log.warn('config_invalid_field', { field }));
   const distDir = path.join(app.getAppPath(), 'dist');
+  // The first-run guide (spec primeira-execucao): decided here, before the hook starts, because on macOS it also holds
+  // the system dialogs until its permissions step (FR-UI-113). Only argv of this launch counts, never second-instance.
+  const guide = shouldOpenOnboarding(configCreated, process.argv, config.onboardingDone);
+  let onboardingDone = config.onboardingDone;
+  let deferDialogs = guide !== null;
+  // Every relaunch drops --onboarding-resume; only the permissions step of an unfinished guide adds it (FR-UI-122).
+  const relaunch = (resume = false) => app.relaunch({ args: relaunchArgs(process.argv, resume) });
   // The theme choice drives every window, the pill included, through prefers-color-scheme, and the native
   // title bar (FR-UI-39) — applied here, before any window exists, so nothing paints in the other theme. The
   // tray keeps following the taskbar: on Windows shouldUseDarkColorsForSystemIntegratedUI ignores themeSource.
@@ -268,6 +282,8 @@ async function main(): Promise<void> {
     onAway: (reason) => {
       hotkeyCapture.cancel(reason === 'blur' ? 'blur' : 'closed');
       if (reason !== 'blur') micTest.interrupt('window');
+      // The guide is gone with the window: the dialogs go back to how they always were (FR-UI-113).
+      if (reason === 'closed') deferDialogs = false;
     },
   });
   const settings = new SettingsStore({ dir: userData, inUse: config, writer: configWriter });
@@ -320,7 +336,7 @@ async function main(): Promise<void> {
       quitting = true;
       app.quit();
     },
-    relaunch: () => app.relaunch(),
+    relaunch: () => relaunch(),
     onChange: () => {
       pushStatus();
       renderTrayUpdate();
@@ -349,9 +365,22 @@ async function main(): Promise<void> {
       theme: theme.current(),
       appearance: appearance.current(),
       update: updates.view(),
+      onboardingDone,
     };
   };
-  const pushStatus = () => mainWindow.send(Channel.AppStatus, buildStatus());
+  // The permissions panel of macOS (distribuicao-windows-macos D14; primeira-execucao D7): states only, main → window.
+  // On Windows it carries the platform, which the guide needs to know whether it has 6 or 7 steps.
+  const permissionsView = (): PermissionsView => ({
+    platform: profile.platform,
+    accessibility: permissions.accessibility(),
+    microphone: permissions.microphone(),
+    keyboardHook,
+    needsRelaunch: profile.platform === 'darwin' && hookState !== 'ok' && retryFailed,
+  });
+  const pushStatus = () => {
+    mainWindow.send(Channel.AppStatus, buildStatus());
+    mainWindow.send(Channel.PermissionsState, permissionsView());
+  };
 
   const session = new SessionController({
     config,
@@ -489,14 +518,14 @@ async function main(): Promise<void> {
     keyboardHook = hookState === 'ok';
     tray?.setHookState(hookState, retryFailed);
     pushStatus();
-    // FR-MAC-04: the microphone dialog of macOS, after the Accessibility one, never both at once.
-    if (hookState === 'ok' && profile.platform === 'darwin' && permissions.microphone() === 'not-determined') {
-      void permissions.requestMicrophone();
-    }
+    // FR-MAC-02, FR-MAC-04: the system's own dialogs — Accessibility once per launch (it also lists the app in the
+    // settings), then Microphone, never both at once; held while the first-run guide is open (FR-UI-113).
+    const dialogs = automaticDialogs({ platform: profile.platform, trigger, hook: hookState, microphone: permissions.microphone(), deferred: deferDialogs });
+    if (dialogs.accessibility) permissions.promptAccessibility();
+    if (dialogs.microphone) void permissions.requestMicrophone();
     return hookState;
   };
-  // macOS: the system's own Accessibility dialog, once per launch, which also lists the app in the settings.
-  if (startHook('startup') === 'needs_accessibility') permissions.promptAccessibility();
+  startHook('startup');
 
   const shutdownAll = () => {
     session.shutdown();
@@ -539,7 +568,12 @@ async function main(): Promise<void> {
 
   handleWindow(Channel.AppGetStrings, (args) => (isEmptyPayload(args) ? mainWindowStrings() : rejected(Channel.AppGetStrings)));
 
-  handleWindow(Channel.AppGetStatus, (args) => (isEmptyPayload(args) ? buildStatus() : rejected(Channel.AppGetStatus)));
+  // The permissions go just before the answer, on the same pipe, so the window knows its system before it draws the guide.
+  handleWindow(Channel.AppGetStatus, (args) => {
+    if (!isEmptyPayload(args)) return rejected(Channel.AppGetStatus);
+    mainWindow.send(Channel.PermissionsState, permissionsView());
+    return buildStatus();
+  });
 
   handleWindow(Channel.SettingsGet, (args): SettingsView => {
     if (!isEmptyPayload(args)) return rejected(Channel.SettingsGet);
@@ -769,8 +803,55 @@ async function main(): Promise<void> {
       return;
     }
     log.info('app_relaunch');
-    app.relaunch();
+    relaunch();
     quit();
+  });
+
+  // ---- First-run guide (spec primeira-execucao §10, FR-UI-102, 123, 126, 127) ---------------------------------
+  // Only the mark goes to config.json, through the single queue; the log gets the outcome and the result of each step,
+  // closed-list names only — never the text of the test field, never the key (C1).
+  handleWindow(Channel.OnboardingFinish, async (args): Promise<OnboardingFinishResult> => {
+    const input = asOnboardingFinishInput(args);
+    if (!input) return rejected(Channel.OnboardingFinish);
+    deferDialogs = false;
+    log.info('onboarding_finished', { outcome: input.outcome, ...input.steps });
+    const written = await configWriter.update((raw) => withOnboardingDone(raw, true));
+    if (!written.ok) {
+      log.error('onboarding_write_failed', { name: written.name });
+      return { ok: false, reason: written.reason };
+    }
+    onboardingDone = true;
+    pushStatus();
+    return { ok: true };
+  });
+
+  // The fixed address of the main (APP_LINKS), never one from the window (Security Guide §9).
+  handleWindow(Channel.AppOpenLink, (args) => {
+    const input = asAppLinkInput(args);
+    if (!input) return rejected(Channel.AppOpenLink);
+    void shell.openExternal(APP_LINKS[input.target]);
+  });
+
+  // ---- Permissions of the system (spec distribuicao-windows-macos §10, D14; primeira-execucao FR-UI-112, 122) -------
+  handleWindow(Channel.PermissionsOpen, (args) => {
+    const input = asPermissionsOpenInput(args);
+    if (!input) return rejected(Channel.PermissionsOpen);
+    void permissions.openSettings(input.target);
+  });
+
+  handleWindow(Channel.PermissionsRetry, async (args) => {
+    const input = asPermissionsRetryInput(args);
+    if (!input) return rejected(Channel.PermissionsRetry);
+    if (input.action === 'retry') startHook('retry');
+    else if (input.action === 'request-microphone') await permissions.requestMicrophone();
+    else {
+      // FR-MAC-03: macOS may only see the new Accessibility after the app opens again; an unfinished guide comes back.
+      log.info('app_relaunch');
+      relaunch(!onboardingDone);
+      quit();
+      return;
+    }
+    pushStatus();
   });
 
   tray = new AppTray({
@@ -791,7 +872,7 @@ async function main(): Promise<void> {
       else {
         // FR-MAC-03: macOS may only see a new Accessibility permission after the app opens again.
         log.info('app_relaunch');
-        app.relaunch();
+        relaunch();
         quit();
       }
     },
@@ -802,7 +883,10 @@ async function main(): Promise<void> {
   // macOS: coming back to the app (e.g. from System Settings) tries the hook again (FR-MAC-03).
   app.on('did-become-active', () => {
     if (hookState !== 'ok') startHook('activate');
-    else tray?.refresh();
+    else {
+      tray?.refresh();
+      pushStatus(); // the permissions panel may have changed in System Settings
+    }
   });
 
   // Opening the app again shows the window of the instance already running (FR-UI-04).
@@ -837,7 +921,8 @@ async function main(): Promise<void> {
   // Empties the update folder and schedules the first check 10 s later — packaged app only (FR-PKG-19, FR-PKG-39).
   updates.start();
 
-  // The only time the window opens by itself: first run (config.json created now) without a stored key,
-  // after the tray exists and before any dictation (FR-UI-35, FR-UI-06).
-  if (shouldOpenOnFirstRun(configCreated, credentials.state())) mainWindow.show('first_run', 'settings');
+  // The only times the window opens by itself, in the guide, after the tray exists and before any dictation: the first
+  // run (config.json created now), with or without a stored key, and a relaunch asked from inside the guide
+  // (primeira-execucao FR-UI-99, FR-UI-122; janela-principal FR-UI-06).
+  if (guide) mainWindow.show(guide, guide === 'first_run' ? 'onboarding' : 'onboarding-resume');
 }

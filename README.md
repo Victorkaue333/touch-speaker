@@ -356,7 +356,7 @@ Compila e abre o app. Na primeira vez baixa o binário do Electron (~100 MB, ver
 
 ### 4️⃣ Chave da Groq
 
-Ainda não tem a chave? Siga [Como obter sua chave da Groq](#-como-obter-sua-chave-da-groq-gratuita) (é gratuita). Com ela copiada, abra a janela do Touch Speaker (na primeira execução ela abre sozinha), vá em **Configurações**, cole a chave em **Chave da Groq** e clique em **Salvar chave**. Ela fica cifrada neste computador e vale no próximo ditado, sem reiniciar.
+Ainda não tem a chave? Siga [Como obter sua chave da Groq](#-como-obter-sua-chave-da-groq-gratuita) (é gratuita). Com ela copiada, abra a janela do Touch Speaker e vá em **Configurações**, cole a chave em **Chave da Groq** e clique em **Salvar chave**. Na primeira execução a janela abre sozinha num **guia de primeiros passos** — chave da Groq (com o link para criar uma), permissões no Mac, teste do microfone, a tecla e um primeiro ditado num campo da própria janela —; dá para pular qualquer passo e reabrir o guia em Configurações › Geral. Ela fica cifrada neste computador e vale no próximo ditado, sem reiniciar.
 
 Só em desenvolvimento, a alternativa é o `frontend/.env` (`copy .env.example .env` e `notepad .env`, colando a chave logo depois de `GROQ_API_KEY=`): ele só vale quando não há chave salva no app e o app instalado nunca o lê. O `.env` está no `.gitignore` — **nunca** faça commit dele. Variáveis e o `.env` em detalhe: [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md#variáveis).
 

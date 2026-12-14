@@ -61,6 +61,33 @@ interface AppStatus {
   theme: ThemePreference;
   appearance: Appearance;
   update: UpdateView;
+  /** config.json `onboardingDone` (spec primeira-execucao FR-UI-124). */
+  onboardingDone: boolean;
+}
+
+// Spec primeira-execucao §10 and distribuicao-windows-macos §10 (mirrors src/shared/onboarding.ts and ipc.ts).
+type OnboardingStep = 'welcome' | 'groq_key' | 'permissions' | 'microphone' | 'hotkey' | 'test_dictation';
+type OnboardingScreen = OnboardingStep | 'ready';
+type StepResult = 'done' | 'skipped' | 'not_shown';
+type OnboardingOutcome = 'completed' | 'skipped';
+interface OnboardingFinishInput {
+  outcome: OnboardingOutcome;
+  steps: Record<OnboardingStep, StepResult>;
+}
+type OnboardingFinishResult = { ok: true } | { ok: false; reason: 'invalid_json' | 'write_failed' };
+type AccessibilityState = 'granted' | 'denied' | 'not-applicable';
+type MicrophonePermission = 'not-determined' | 'granted' | 'denied' | 'restricted' | 'unknown';
+interface PermissionsView {
+  platform: 'win32' | 'darwin';
+  accessibility: AccessibilityState;
+  microphone: MicrophonePermission;
+  keyboardHook: boolean;
+  needsRelaunch: boolean;
+}
+interface OnboardingState {
+  groqKey: GroqKeyState;
+  accessibility: AccessibilityState;
+  microphone: MicrophonePermission;
 }
 
 // Spec atualizacao-automatica §10.
@@ -251,6 +278,78 @@ interface MainWindowStrings {
   settingsPages: SettingsPagesStrings;
   appearance: AppearanceStrings;
   update: UpdateStrings;
+  onboarding: OnboardingStrings;
+}
+
+/** The first-run guide, its card on Início, its row in Configurações and the macOS permissions panel (primeira-execucao). */
+interface OnboardingStrings {
+  /** "{n}" and "{total}" are replaced by the window. */
+  stepOf: string;
+  back: string;
+  next: string;
+  start: string;
+  finish: string;
+  skipStep: string;
+  skipGuide: string;
+  stepNames: Record<'groq_key' | 'permissions' | 'microphone' | 'hotkey' | 'test_dictation', string>;
+  welcomeTitle: string;
+  welcomeText: string;
+  welcomeNext: string;
+  keyTitle: string;
+  keyText: string;
+  keyNoKey: string;
+  keyCreate: string;
+  keyCreateHint: string;
+  keyDone: string;
+  keyEnvNote: string;
+  permTitle: string;
+  permText: string;
+  permAccessibility: string;
+  permAccessibilityWhy: string;
+  permMicrophone: string;
+  permMicrophoneWhy: string;
+  permGranted: string;
+  permMissing: string;
+  permNotAsked: string;
+  permUnknown: string;
+  permOpenAccessibility: string;
+  permOpenMicrophone: string;
+  permAllowMicrophone: string;
+  permRetry: string;
+  permRelaunch: string;
+  permRelaunchNote: string;
+  permDone: string;
+  micTitle: string;
+  micText: string;
+  micDone: string;
+  backToPermissions: string;
+  hotkeyTitle: string;
+  hotkeyGesture: string;
+  hotkeyTry: string;
+  hotkeyWorked: string;
+  hotkeyDone: string;
+  hotkeyDown: string;
+  hotkeyNoKey: string;
+  backToKey: string;
+  testTitle: string;
+  /** "{tecla}" becomes the hotkey. */
+  testText: string;
+  testField: string;
+  testDone: string;
+  testNoKey: string;
+  testNoAccessibility: string;
+  testHint: string;
+  readyTitle: string;
+  readyDone: string;
+  readySkipped: string;
+  /** "{tecla}" becomes the hotkey. */
+  readyGesture: string;
+  saveFailed: string;
+  cardTitle: string;
+  cardText: string;
+  cardAction: string;
+  settingsLabel: string;
+  settingsOpen: string;
 }
 
 // ---- Microphone test, microphone choice and hotkey change (spec microfone-e-atalho §10) ----
@@ -614,6 +713,15 @@ interface TouchSpeakerAppApi {
   hotkey: HotkeyApi;
   /** Spec dicionario-pessoal §10. */
   dictionary: DictionaryApi;
+  /** Spec primeira-execucao §10. */
+  onboarding: { finish(input: OnboardingFinishInput): Promise<OnboardingFinishResult> };
+  openLink(target: 'groq-keys'): Promise<void>;
+  /** Spec distribuicao-windows-macos §10. */
+  permissions: {
+    onState(callback: (state: PermissionsView) => void): void;
+    open(target: 'accessibility' | 'microphone'): Promise<void>;
+    retry(action: 'retry' | 'relaunch' | 'request-microphone'): Promise<void>;
+  };
 }
 
 interface Window {
