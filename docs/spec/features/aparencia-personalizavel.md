@@ -102,7 +102,8 @@ preferência:
 
 A cor de destaque, os cantos, o tamanho do texto e os espaços são fixos. A cor de destaque é o verde-azulado da marca
 (`--ts-accent`, `--ts-accent-fill` e `--ts-focus` em `frontend/src/renderer/tokens.css`: `#0d7a72` nos três no claro; no
-escuro, desde a D14, `#45ccc0` como texto e o teal `#13a89e` como preenchimento e foco), os raios
+escuro, desde a D14, `#45ccc0` como texto e o teal `#13a89e` como preenchimento e foco — desde 14/dez/2026, D15 da
+`design-system`, `#08766f` no claro e `#20b2a7` como texto no escuro), os raios
 são 6 e 10 px (`tokens.css:52-53`), a escala de texto vai de 12 a 24 px (`tokens.css:38-42`) e os espaços de 4 a 32 px
 (`tokens.css:46-51`). Quem lê melhor com texto um pouco maior, ou prefere uma janela mais compacta, não tem o que
 ajustar além do tema claro/escuro (`config.json` `theme`, FR-UI-39…42) e da escala do sistema.
@@ -589,14 +590,22 @@ conferida contra os valores de referência do `tokens.test.ts`: `#222222` sobre 
 `--ts-card` `#424345`, `--ts-hover` `#464749`, `--ts-on-accent` `#222222`. O TEST-novo-4 refaz cada conta no `npm test`
 (RISK-novo-3); se a paleta neutra mudar antes da T4, os valores são refeitos pelo mesmo método.
 
+> **Revisto em 14/dez/2026 (D15 da `design-system`, redesign do Victor).** Os neutros mudaram: claro — `--ts-bg`
+> `#fafafa`, `--ts-surface` e `--ts-card` `#ffffff`, `--ts-hover` `#f4f4f5`, texto `#28292b`; escuro — `--ts-bg`
+> `#18181b`, `--ts-surface` `#222225`, `--ts-card` `#2c2d30`, `--ts-hover` `#35363a`, texto `#f5f5f5`. Só o **Teal**
+> mudou de valor (linhas abaixo); os outros seis presets de acento e os quatro fundos da pílula passam sem mudança
+> sobre os fundos novos — os mínimos das linhas deles são os de 10/dez/2026, e o TEST-novo-4 refaz cada conta no
+> `npm test`. Desde a D15 o hover do botão principal é `--ts-accent-hover` (o preenchimento 15% em direção ao
+> texto), com o texto sobre ele ≥ 4,5:1 em todo preset nos dois temas (FR-DS-21), sem primitivo novo por preset.
+
 **Cor de destaque (D1)** — "texto" é o pior caso de `--ts-accent` sobre `bg`, `surface`, `card` e `hover` (≥ 4,5);
 "sobre o preenchimento" é `--ts-on-accent` sobre `--ts-accent-fill` (≥ 4,5); "foco" é o pior de `--ts-focus` sobre
 `bg`, `surface` e `card` (≥ 3). O `--ts-on-accent` não muda em nenhum preset.
 
 | ID | Nome | Tema | Texto | Preenchimento | Foco | Texto (mín.) | Sobre o preenchimento | Foco (mín.) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `teal` | Teal (padrão) | claro | `#0d7a72` | `#0d7a72` | `#0d7a72` | 4,72 | 5,19 | 5,19 |
-| `teal` | | escuro | `#45ccc0` | `#13a89e` | `#13a89e` | 4,72 | 5,40 | 3,36 |
+| `teal` | Teal (padrão; D15) | claro | `#08766f` | `#08766f` | `#08766f` | 4,99 | 5,48 | 5,25 |
+| `teal` | | escuro | `#20b2a7` | `#13a89e` | `#13a89e` | 4,59 | 5,40 | 4,67 |
 | `azul` | Azul | claro | `#1d5fd1` | `#1d5fd1` | `#1d5fd1` | 5,29 | 5,82 | 5,82 |
 | `azul` | | escuro | `#8cbaff` | `#5b97f5` | `#5b97f5` | 4,69 | 5,45 | 3,39 |
 | `violeta` | Violeta | claro | `#6e3fd1` | `#6e3fd1` | `#6e3fd1` | 5,80 | 6,37 | 6,37 |
@@ -645,7 +654,7 @@ alvo da Compacta é 24 px (critério 2.5.8 da WCAG 2.2, alvo mínimo de 24 × 24
 | `confortavel` | Confortável (padrão = hoje) | 36 · 34 · 32 · 28 px | 4 · 8 · 12 · 16 · 24 · 32 px |
 | `compacta` | Compacta | 32 · 30 · 28 · 24 px | 3 · 6 · 9 · 12 · 18 · 24 px |
 
-**Fundo da pílula (D13)** — a pílula continua opaca. Texto (`--ts-text`, branco em todos) e texto secundário (dica e
+**Fundo da pílula (D13)** — a pílula continua opaca. Texto (`--ts-text`, branco em todos; `#f5f5f5` desde a D15) e texto secundário (dica e
 cronômetro, `--ts-text-muted`), erro e aviso são texto (≥ 4,5); `--ts-working` ("transcrevendo", `#efe9d7` em todos) é
 gráfico (≥ 3). Nos três fundos coloridos, secundário, erro e aviso ganham tons claros próprios do preset, porque os
 do grafite não passam: medidos sobre Vermelho, Laranja e Azul, o secundário `#b2b5bb` dá 4,40, 3,52 e 4,42, o erro
@@ -654,10 +663,10 @@ sem limiar.
 
 | ID | Nome | `--ts-pill-surface` | `--ts-pill-border` | `--ts-text-muted` | `--ts-error` | `--ts-notice` | Texto | Secundário | Erro | Aviso | Transcrevendo |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `grafite` | Grafite (padrão) | `#28292b` | `#494a4c` | `#b2b5bb` | `#f2a494` | `#a0c480` | 14,56 | 7,09 | 7,29 | 7,42 | 12,00 |
-| `vermelho` | Vermelho | `#8e1b1b` | `#a83636` | `#f3c9c4` | `#ffd3cb` | `#d4eebf` | 9,04 | 6,01 | 6,64 | 7,22 | 7,45 |
-| `laranja` | Laranja | `#943c00` | `#ad5717` | `#f6d6bd` | `#ffd9cf` | `#dcf0c8` | 7,23 | 5,26 | 5,53 | 5,97 | 5,96 |
-| `azul` | Azul | `#1b4496` | `#3560b0` | `#cfdcf5` | `#ffd7cf` | `#d8efc4` | 9,08 | 6,57 | 6,86 | 7,37 | 7,48 |
+| `grafite` | Grafite (padrão) | `#28292b` | `#494a4c` | `#a1a1aa` (D15; era `#b2b5bb`) | `#f2a494` | `#a0c480` | 13,36 | 5,68 | 7,29 | 7,42 | 12,00 |
+| `vermelho` | Vermelho | `#8e1b1b` | `#a83636` | `#f3c9c4` | `#ffd3cb` | `#d4eebf` | 8,29 | 6,01 | 6,64 | 7,22 | 7,45 |
+| `laranja` | Laranja | `#943c00` | `#ad5717` | `#f6d6bd` | `#ffd9cf` | `#dcf0c8` | 6,63 | 5,26 | 5,53 | 5,97 | 5,96 |
+| `azul` | Azul | `#1b4496` | `#3560b0` | `#cfdcf5` | `#ffd7cf` | `#d8efc4` | 8,32 | 6,57 | 6,86 | 7,37 | 7,48 |
 
 Grafite é a pílula de hoje (D14), sem mudança.
 

@@ -16,6 +16,11 @@
 > D14 — tema escuro cinza neutro (valores amostrados de uma captura de referência), barra lateral da cor da página,
 > e pílula grafite `#28292B` nos dois temas. Revê a D2, a D3, a D10 e a D11 onde conflitam (§17; tokens vigentes no §9.3,
 > contraste no §9.4 C)
+> **Revisão de 14/dez/2026 (Victor, redesign):** D15 — paleta do redesign: escuro grafite profundo (página `#18181B`,
+> barra lateral `#222225`, card `#2C2D30`), claro branco suave (página `#FAFAFA`, barra e cards `#FFFFFF`), texto
+> grafite `#28292B` no claro, acento teal (`#08766F` no claro), âmbar e coral só no mascote, fonte mono do sistema,
+> escala de espaço 4…48 e durações de 150–250 ms. Revê a D13 e a D14 nas cores da janela; a pílula grafite fica
+> (§17; tokens vigentes no §9.3, contraste no §9.4 D; FR-DS-19…21)
 > Milestone: M2 — [`docs/milestones/M2-app-com-interface.md`](../../milestones/M2-app-com-interface.md)
 
 O Touch Speaker ganha um design system próprio, a **Sálvia**: uma paleta de seis cores de baixa saturação,
@@ -212,6 +217,9 @@ SDD §0.2 e no README dos templates, os FR-DS no SDD §4 e os AC no Apêndice C 
 | FR-DS-16 | QUANDO o modo do Windows muda com o app aberto O SISTEMA DEVE redesenhar os ícones da bandeja (parado e gravando) na variante do novo modo | Decorre de FR-DS-15; `tray.ts:14-15` gera os ícones uma vez só | P2 |
 | FR-DS-17 | O SISTEMA DEVE manter cada par texto/fundo do §9.4 em ≥ 4,5:1 e cada par gráfico/fundo (ponto, barras, glifo, anel de foco, limite de campo) em ≥ 3:1, nos dois temas e na pílula, e falhar o `npm test` quando um par cair abaixo do limiar | SDD §25; `docs/DESIGN.md` §13; WCAG 2.x 1.4.3 e 1.4.11 | P1 |
 | FR-DS-18 | O SISTEMA DEVE expor em `tokens.css` a base da janela principal — escala tipográfica, pesos, espaçamento, raio, elevação, durações e anel de foco (§9.5) — e nenhuma janela nova define paleta própria | Decisão do Victor 18/out/2026 ("base para a janela principal") | P1 |
+| FR-DS-19 | QUANDO uma janela mostra um atalho de teclado ou o cronômetro da pílula O SISTEMA DEVE desenhá-lo na fonte mono do sistema (`--ts-font-mono`: `ui-monospace`, `Cascadia Mono`, `Consolas`, `SF Mono`, `Menlo`, `monospace`), sem fonte embutida nova | D15 (Victor, 14/dez/2026) | P2 |
+| FR-DS-20 | O SISTEMA DEVE usar o âmbar (`--ts-amber` `#F5A623`) e o coral (`--ts-coral` `#FF8A9A`) só como decoração e ícone (detalhes do mascote, atenção), nunca como texto e nunca como único sinal de um estado | D15 (Victor, 14/dez/2026: âmbar nunca como texto no claro, 1,94:1 sobre `#FAFAFA`) | P2 |
+| FR-DS-21 | QUANDO a pessoa passa o ponteiro sobre o botão principal O SISTEMA DEVE pintá-lo em `--ts-accent-hover` (o preenchimento 15% em direção ao texto), com o texto sobre ele em ≥ 4,5:1 em todo preset de acento nos dois temas, e falhar o `npm test` se cair | D15 (Victor, 14/dez/2026) | P2 |
 
 **Casos de borda:**
 
@@ -248,6 +256,7 @@ SDD §0.2 e no README dos templates, os FR-DS no SDD §4 e os AC no Apêndice C 
 | Privacidade (C1) | Nada lido: tokens e fonte não tocam áudio, texto, clipboard nem teclas; nenhum arquivo novo escrito em disco ou log | Review do diff |
 | Segurança Electron | CSP de `pill.html:7` **sem mudança** (a fonte entra por `default-src 'self'`, sem `font-src` nem origem remota); nenhum canal IPC novo; preload sem mudança (NFR-05) | Review: `pill.html:7` e `preload/pill.ts` fora do diff |
 | Foco (C2) | A pílula continua sem foco e sem clique (`pill-window.ts:35`, `:50`), também ao trocar de tema | V7 da Fase 1, refeito no V-DS-1 |
+| Movimento | Desde a D15, as transições de interação da janela e da pílula ficam entre 150 e 250 ms (`--ts-duration-enter` 150 ms, `-exit` 160 ms; a janela da pílula some 200 ms depois do fim do estado) e param com `prefers-reduced-motion` | `tokens.test.ts` (faixa das durações) + review de `pill.css` e `main-window.css` |
 | Acessibilidade | Texto ≥ 4,5:1 e gráfico ≥ 3:1 em todos os pares do §9.4, nos dois temas e na pílula; `role="status"` e `aria-live="polite"` mantidos (`pill.html:14`); `prefers-reduced-motion` mantido (`pill.css:187-198`); cor nunca é o único sinal (glifo + texto em todo estado) | `tokens.test.ts` (FR-DS-17) + review + V-DS-1 |
 | Observabilidade | N/A — nenhum evento novo de log: o renderer não tem canal de log, e criar um seria IPC novo sem necessidade | — |
 | Degradação | Fonte que não carrega → pilha de reserva, sem aviso (cosmético, não é falha do ditado). Propriedade de tema da barra indisponível → glifo neutro `#817F7C` (3,99:1 contra branco, 5,26:1 contra preto) — D5. O app nunca fecha por causa de tema ou fonte | V-DS-4 (fonte renomeada em `dist/`) |
@@ -549,11 +558,40 @@ Os derivados mantêm o matiz do primitivo de origem ou são misturas de Black Ho
 > tabela vigente está no [`docs/DESIGN.md` §3.2](../../DESIGN.md#3-cor).
 > O tema escuro não mudou.
 >
-> **Revisto de novo em 10/dez/2026 (D13 e D14, Victor).** Valem os tokens da tabela abaixo; as duas tabelas
-> seguintes (de 18/out/2026) ficam como histórico. **A** = amostrado pixel a pixel da captura de referência do
+> **Revisto em 14/dez/2026 (D15, Victor, redesign).** Valem os tokens da primeira tabela abaixo; a de 10/dez/2026
+> (D13/D14) e as duas de 18/out/2026 ficam como histórico. **B** = valor do brief do Victor; **D** = derivado para
+> passar no contraste (§9.4 D).
+
+| Token (vigente, 14/dez/2026) | Tema claro | Tema escuro |
+| --- | --- | --- |
+| `--ts-bg` | `#FAFAFA` (B: branco suave) | `#18181B` (B: grafite profundo) |
+| `--ts-surface` (barra lateral, popups) | `#FFFFFF` (B: branca sobre a página, com a borda) | `#222225` (B) |
+| `--ts-card` | `#FFFFFF` (B) | `#2C2D30` (B) |
+| `--ts-hover` | `#F4F4F5` (sem mudança) | `#35363A` (D: acima do card; o mais claro em que o texto secundário e o acento ainda passam — 4,71 e 4,59) |
+| `--ts-text` | `#28292B` (B: grafite, o contorno do mascote) | `#F5F5F5` (B) |
+| `--ts-text-muted` | `#65656D` (Victor: o `#A1A1AA` não passa no claro) | `#A1A1AA` (B) |
+| `--ts-accent` (texto) | `#08766F` (B "Primary Muted"; 5,25 sobre a página) | `#20B2A7` (D: o `#13A89E` um pouco clareado, mesmo matiz — o `#13A89E` fica em 4,09 sobre o hover) |
+| `--ts-accent-fill` | `#08766F` (texto branco 5,48) | `#13A89E` (marca; texto Black Hole 5,40) |
+| `--ts-accent-hover` | `color-mix` do preenchimento 85% com o texto → `#0D6A65` (texto branco 6,43) | → `#35B4AB` (texto Black Hole 6,26) |
+| `--ts-on-accent` | `#FFFFFF` | Black Hole `#222222` |
+| `--ts-secondary-fill` / `--ts-on-secondary` | Moss Green / Black Hole | Slate Green / Alabaster (sem mudança) |
+| `--ts-border` | `#E4E4E7` (B) | `#37373D` (B) |
+| `--ts-border-strong` | `#817F7C` (sem mudança) | `#939599` (sem mudança; ≥ 3:1 até sobre o hover, 4,02) |
+| `--ts-focus` | `#08766F` (= acento) | `#13A89E` |
+| `--ts-recording` | `#0F8A81` (sem mudança: o `#13A89E` fica em 2,82 sobre a página) | `#13A89E` |
+| `--ts-working` | `#65656D` | Candle `#EFE9D7` |
+| `--ts-notice` / `--ts-error` | `#567140` / `#A84A3A` (sem mudança) | `#A0C480` / `#F2A494` (sem mudança) |
+| `--ts-pill-surface` / `--ts-pill-border` | `#28292B` / `#494A4C` (sem mudança) | `#28292B` / `#494A4C` — a borda é própria: a do tema (`#37373D`) dá 1,23:1 sobre o grafite e sumiria |
+| `--ts-amber` / `--ts-coral` (sem tema) | `#F5A623` / `#FF8A9A` — as cores do mascote, só decoração (FR-DS-20) | iguais |
+
+Dentro da pílula (bloco `.pill`), texto `#F5F5F5` e secundário `#A1A1AA`, os do escuro novo; o preset Grafite repete
+esses valores. `DERIVED.bgLight` `#FAFAFA`, `DERIVED.bgDark` `#18181B` e `DERIVED.tealLight` `#08766F` no
+`src/shared/palette.ts`. A bandeja e o mascote não mudam.
+
+> **Histórico (10/dez/2026, D13 e D14).** As tabelas a seguir não valem mais. **A** = amostrado pixel a pixel da captura de referência do
 > Victor; **D** = derivado para passar no contraste (§9.4 C); o resto vem da D11/D12 sem mudança.
 
-| Token (vigente, 10/dez/2026) | Tema claro | Tema escuro |
+| Token (10/dez/2026, histórico) | Tema claro | Tema escuro |
 | --- | --- | --- |
 | `--ts-bg` | `#FFFFFF` | `#28292B` (A: página) |
 | `--ts-surface` (barra lateral) | `#FFFFFF` (D13: branca, separada pela borda) | `#28292B` (A: = página) |
@@ -697,7 +735,31 @@ texto cai para **4,15 (falha)** e o Apricot para 4,52 (passa por 0,02). Por isso
 | `--ts-border-strong` / `--ts-bg` | 3,54 | 3,99 | — | 3 |
 | `--ts-border-strong` / `--ts-surface` | 3,29 | 3,49 | — | 3 |
 
-**C. Os tokens vigentes desde 10/dez/2026 (D13, D14) — todos passam** (calculados em 10/dez/2026; no claro, página,
+**D. Os tokens vigentes desde 14/dez/2026 (D15) — todos passam** (calculados em 14/dez/2026 e refeitos pelo
+`tokens.test.ts`; no claro, barra lateral e card são o mesmo branco):
+
+| Par | Claro (página · barra/card · hover) | Escuro (página · barra · card · hover) | Limiar |
+| --- | --- | --- | --- |
+| `--ts-text` | 13,95 · 14,56 · 13,25 | 16,25 · 14,55 · 12,63 · 11,07 | 4,5 |
+| `--ts-text-muted` | 5,53 · 5,78 · 5,26 | 6,91 · 6,19 · 5,37 · 4,71 | 4,5 |
+| `--ts-accent` | 5,25 · 5,48 · 4,99 | 6,74 · 6,04 · 5,24 · 4,59 | 4,5 |
+| `--ts-error` | 5,43 · 5,67 · 5,16 | 8,87 · 7,94 · 6,89 · 6,04 | 4,5 |
+| `--ts-notice` | 5,25 · 5,48 · 4,99 | 9,03 · 8,09 · 7,02 · 6,15 | 4,5 |
+| `--ts-on-accent` / `--ts-accent-fill` · `/ --ts-accent-hover` | 5,48 · 6,43 | 5,40 · 6,26 | 4,5 |
+| `--ts-on-accent` / `--ts-error` (botão destrutivo) | 5,67 | 7,97 | 4,5 |
+| `--ts-recording` | 4,05 · 4,22 | 6,01 · 5,38 · 4,67 | 3 |
+| `--ts-focus` | 5,25 · 5,48 | 6,01 · 5,38 · 4,67 | 3 |
+| `--ts-border-strong` | 3,82 · 3,99 · 3,63 | 5,91 · 5,29 · 4,59 · 4,02 | 3 |
+| `--ts-working` | 5,53 · 5,78 | 14,60 · 13,08 · 11,35 | 3 |
+
+Pílula grafite `#28292B`: texto 13,36 · secundário 5,68 · erro 7,29 · aviso 7,42 (≥ 4,5); gravação 4,94 ·
+transcrevendo 12,00 (≥ 3). A borda `#494A4C` dá 1,64:1 sobre a pílula e 2,00:1 sobre uma área de trabalho
+`#18181B` — decorativa, sem limiar. Passos de superfície no escuro (sem limiar): barra/página 1,12, card/página
+1,29, hover/card 1,14 (era 1,06 na D14). Os sete presets de acento e os quatro fundos da pílula passam sem mudança
+de valor nos fundos novos (o Teal é o default, acima); o âmbar fica em 1,94:1 sobre `#FAFAFA` e por isso nunca é
+texto nem gráfico com limiar (FR-DS-20).
+
+**C. Os tokens de 10/dez/2026 (D13, D14), histórico — todos passavam** (calculados em 10/dez/2026; no claro, página,
 barra lateral e card são o mesmo branco; no escuro, página e barra lateral são o mesmo `#28292B`):
 
 | Par | Claro | Escuro | Limiar |
@@ -745,16 +807,20 @@ próprias (altura 40, padding 14, espaços 10/6/4/2 px) — esta spec não mexe 
 | Token | Valor | Origem |
 | --- | --- | --- |
 | `--ts-font-sans` | `'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif` | Inter: decisão do Victor; reserva: `pill.css:20` |
+| `--ts-font-mono` | `ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace` | D15 (14/dez/2026): tecla (`.kbd`) e cronômetro da pílula (FR-DS-19) |
 | `--ts-font-size-xs` | 12 px | hoje (dica e cronômetro, `pill.css:66`, `:76`) |
 | `--ts-font-size-sm` | 13 px | hoje (pílula, `pill.css:43`) |
 | `--ts-font-size-md` / `-lg` / `-xl` | 15 / 18 / 24 px | D |
 | `--ts-font-weight-regular` / `-medium` | 400 / 500 | hoje (`pill.css:67`, `:44`) |
 | `--ts-font-weight-semibold` | 600 | D |
 | `--ts-space-1` … `--ts-space-6` | 4 / 8 / 12 / 16 / 24 / 32 px | D |
-| `--ts-radius-sm` / `-md` | 6 / 10 px | D |
+| `--ts-space-4-5` / `-7` / `-8` | 20 / 40 / 48 px (Compacta: 15 / 30 / 36) | D15: completam a escala 4…48 sem renumerar os nomes em uso |
+| `--ts-radius-sm` / `-md` | 6 / 10 px | D; a D15 (campos e botões 6–8, cards 8–12) não muda os valores |
 | `--ts-radius-pill` | 20 px | hoje (`pill.css:38`) |
 | `--ts-shadow-float` | `0 8px 24px rgba(0, 0, 0, 0.35)` | hoje (`pill.css:41`) |
-| `--ts-duration-enter` / `-exit` | 120 / 160 ms | hoje (`pill.css:49-50`, `:56`) |
+| `--ts-duration-enter` / `-exit` | 150 / 160 ms (o enter era 120 ms até a D15) | hoje (`pill.css:49-50`, `:56`); D15: interação de 150–250 ms |
+| `--ts-accent-hover` | `color-mix(in srgb, var(--ts-accent-fill) 85%, var(--ts-text))` | D15 (FR-DS-21) |
+| `--ts-amber` / `--ts-coral` | `#F5A623` / `#FF8A9A` | D15: cores do mascote (`src/main/mascot.ts`), só decoração (FR-DS-20) |
 | `--ts-focus-ring` | 2 px sólido em `--ts-focus`, afastado 2 px | D (contraste no §9.4) |
 
 Números com `font-variant-numeric: tabular-nums`, como hoje (`pill.css:77`).
@@ -1012,6 +1078,7 @@ a D3, a D10 e a D11 onde conflitam. Nenhum `[PRECISA ESCLARECER]` segue aberto. 
 | D12 | Cor da marca (pedido do Victor em 18/out/2026, depois de ver o logo do README na barra lateral) | **O verde-azulado do logo vira a cor do app**: primitivo novo `--ts-palette-teal` `#13A89E` (origem: `docs/assets/logo.svg`, não o post da D1). Escuro: acento, preenchimento do botão principal (texto Black Hole, 5,40:1), foco e gravação da pílula em `#13A89E`. Claro: o mesmo matiz escurecido — `#0D7A72` no acento, no preenchimento (texto branco, 5,19:1) e no foco; `#0F8A81` na gravação (gráfico, ≥ 3,94:1) — porque `#13A89E` fica em 2,95:1 sobre branco. Bandeja: glifo `#13A89E` na barra escura (7,12:1 contra preto) e `#0D7A72` na clara (5,19:1 contra branco); o **ponto de gravação da bandeja continua Apricot** (`#D78B30` / `#BB7624`), porque um ponto verde-azulado sobre o microfone verde-azulado não se distingue em 16 px. Slate Green e Moss Green deixam de ser acento (seguem no destaque secundário e no aviso). Revê a D5 (cores da bandeja) e fecha a divergência logo × paleta da D10. As capturas do README são anteriores a esta troca | §9.2, §9.3, §9.4 B; `tokens.css`, `palette.ts`, `icon.test.ts`, `tokens.test.ts` |
 | D13 | Tema claro (pedido do Victor em 10/dez/2026) | **Branco puro, barra lateral branca também**: `--ts-surface` passa de `#F7F7F8` a `#FFFFFF`, igual à página e aos cards; a barra lateral se separa da página só pela borda direita (`--ts-border` `#E4E4E7`, `main-window.css`, já existente). Hover `#F4F4F5`, bordas, texto e acento do claro não mudam. Revê a D11 | §9.3, §9.4 C; `tokens.css`, `tokens.test.ts` |
 | D14 | Tema escuro e pílula (pedido do Victor em 10/dez/2026, com captura de referência) | **Escuro em cinza neutro**, com os pixels amostrados da captura: página e barra lateral `#28292B`, card/linha/item selecionado `#424345`, divisória `#494A4C`, texto `#FFFFFF`, texto secundário `#B2B5BB`. Derivados para o contraste (§9.4 C): hover `#464749`, `--ts-border-strong` `#939599`; o verde-azulado da marca `#13A89E` fica no preenchimento, no foco e na gravação, e só o acento usado como **texto** clareia para `#45CCC0` (o `#13A89E` fica em 3,36:1 sobre o card); aviso `#A0C480` e erro `#F2A494` clareiam pelo mesmo motivo. **Pílula grafite `#28292B` nos dois temas**, borda `#494A4C`, com texto e cores de estado do escuro dentro dela (bloco `.pill` do `tokens.css`) — no claro a pílula branca sumia sobre páginas brancas. Revê a D2 (a superfície da pílula não segue mais o tema; o resto do app segue), a D3 (opaca, mas não mais `= --ts-bg`), a D10 (a bandeja e a marca não mudam) e a D11 (escuro). `src/shared/palette.ts` ganha `DERIVED.bgDark` (fundo da janela principal no escuro, antes de a página pintar); a bandeja não muda. Fecha o RISK-novo-6. **Revisão prevista (aval do Victor de 10/dez/2026, spec [`aparencia-personalizavel`](aparencia-personalizavel.md) D13, ainda proposta):** o grafite passa a ser o **padrão** entre quatro fundos da pílula (Grafite, Vermelho, Laranja, Azul), e a cor do áudio passa a ser escolhida; os outros fundos e cores vêm daquela spec, que vale só quando implementada | FR-DS-05; §7, §9.3, §9.4 C; `tokens.css`, `palette.ts`, `main-window.ts`, `tokens.test.ts` |
+| D15 | Paleta do redesign (pedido do Victor em 14/dez/2026, brief do redesign) | **Escuro grafite profundo e claro branco suave, acento teal.** Escuro: página `#18181B`, barra lateral `#222225`, card `#2C2D30`, borda `#37373D`, texto `#F5F5F5`, secundário `#A1A1AA`; derivados pelo contraste: hover `#35363A` e acento de texto `#20B2A7` (o `#13A89E` fica em 4,09 sobre esse hover; com o `#13A89E` como texto, o hover teria de ser `#2E2F32`, 1,03:1 contra o card, invisível). Preenchimento, foco e gravação seguem `#13A89E`. Claro: página `#FAFAFA`, barra lateral e cards `#FFFFFF` (a barra branca sobre a página levemente cinza se separa sem precisar de outro tom; a borda direita fica), borda `#E4E4E7`, texto `#28292B`, secundário `#65656D`; acento, preenchimento e foco `#08766F` (branco 5,48 — o `#13A89E` com branco dá 2,95). Hover do botão principal `--ts-accent-hover` (`color-mix` 85% preenchimento + texto: `#0D6A65` no claro, `#35B4AB` no escuro; o "Primary Hover" `#0E9188` do brief não entra porque, com o texto Black Hole do escuro, dá 4,11:1). Gravação continua teal (não âmbar). Tokens novos: `--ts-amber` `#F5A623` e `--ts-coral` `#FF8A9A` (só mascote e atenção, nunca texto), `--ts-font-mono` (pilha do sistema, sem fonte nova nem ADR), espaços de 20/40/48 px e durações de interação de 150–250 ms. A pílula fica grafite `#28292B` com a borda própria `#494A4C` (a do tema sumiria nela); dentro dela, texto e secundário passam aos do escuro novo. Raios sem mudança. Revê a D13 e a D14 nas cores da janela | §9.3, §9.4 D, §9.5; FR-DS-19…21; `tokens.css`, `palette.ts`, `tokens.test.ts` |
 | — | Ícone da barra de menus do macOS (vindo da spec `distribuicao-windows-macos`) | ***Template image*** — monocromático, colorido pelo sistema; desenho na spec `distribuicao-windows-macos` | §0, §2, §7, §8 |
 
 ### ADR-12 — Fonte Inter embutida no app

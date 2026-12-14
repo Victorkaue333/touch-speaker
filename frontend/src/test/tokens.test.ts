@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { contrastRatio, GRAPHIC_MIN_CONTRAST, TEXT_MIN_CONTRAST } from '../shared/contrast';
 import { DERIVED, PALETTE, TRAY_COLORS } from '../shared/palette';
 import { ACCENTS, PILL_BACKGROUNDS, PILL_METER_TO_WHITE, PILL_METERS } from '../shared/appearance';
+import { MASCOT_COLORS } from '../main/mascot';
 
 // Spec docs/spec/features/design-system.md — §9.3 (tokens), §9.4 B (contrast), §9.5 (base), §14 crit. 1, 2,
 // 17 and 18, RISK-novo-1 and RISK-novo-3. Reads the sources, not dist/ (dist/test runs from frontend/dist).
@@ -124,6 +125,7 @@ const SEMANTIC = [
 /** §9.5: the base for the main window (plus the pill's own pulse durations). Defined once, in :root. */
 const BASE = [
   '--ts-font-sans',
+  '--ts-font-mono',
   '--ts-font-size-xs',
   '--ts-font-size-sm',
   '--ts-font-size-md',
@@ -138,6 +140,9 @@ const BASE = [
   '--ts-space-4',
   '--ts-space-5',
   '--ts-space-6',
+  '--ts-space-4-5',
+  '--ts-space-7',
+  '--ts-space-8',
   '--ts-radius-sm',
   '--ts-radius-md',
   '--ts-radius-pill',
@@ -146,6 +151,10 @@ const BASE = [
   '--ts-duration-exit',
   '--ts-focus-ring',
   '--ts-focus-ring-offset',
+  // D15: the filled accent button's hover (a color-mix, checked below) and the mascot's two decoration colours.
+  '--ts-accent-hover',
+  '--ts-amber',
+  '--ts-coral',
 ];
 const PILL_ONLY_BASE = ['--ts-duration-pulse', '--ts-duration-pulse-stagger'];
 /** aparencia-personalizavel D1, D5: the six accent primitives the themes point at, and the control heights. */
@@ -188,10 +197,11 @@ describe('tokens.css: themes (FR-DS-02, FR-DS-05)', () => {
     for (const token of light.keys()) assert.ok(allowed.has(token), `unexpected token in :root: ${token}`);
   });
 
-  it('the pill is opaque graphite in both themes, edged by the dark border (D3, D14)', () => {
+  it('the pill is opaque graphite in both themes, with its own edge (D3, D14, D15)', () => {
     for (const theme of THEMES) {
       assert.equal(hexOf('--ts-pill-surface', theme), '#28292b');
-      assert.equal(hexOf('--ts-pill-border', theme), hexOf('--ts-border', 'dark'));
+      // Lighter than the dark --ts-border (#37373d, 1.23:1 on the pill), so the edge shows on a #18181b desktop.
+      assert.equal(hexOf('--ts-pill-border', theme), '#494a4c');
     }
   });
 
@@ -214,22 +224,24 @@ describe('tokens.css: themes (FR-DS-02, FR-DS-05)', () => {
     }
   });
 
-  it('the light theme is pure white: page, sidebar and cards white (D13, Victor, 10/dez/2026)', () => {
-    assert.equal(hexOf('--ts-bg', 'light'), '#ffffff');
+  it('the light theme is soft white: page #fafafa, sidebar and cards white, graphite text (D15, Victor, 14/dez/2026)', () => {
+    assert.equal(hexOf('--ts-bg', 'light'), '#fafafa');
     assert.equal(hexOf('--ts-card', 'light'), '#ffffff');
     assert.equal(hexOf('--ts-surface', 'light'), '#ffffff');
     assert.equal(hexOf('--ts-hover', 'light'), '#f4f4f5');
     assert.equal(hexOf('--ts-border', 'light'), '#e4e4e7');
+    assert.equal(hexOf('--ts-text', 'light'), '#28292b');
     assert.equal(hexOf('--ts-text-muted', 'light'), '#65656d');
   });
 
-  it('the dark theme is the neutral grey sampled from the reference, sidebar = page (D14, Victor, 10/dez/2026)', () => {
-    assert.equal(hexOf('--ts-bg', 'dark'), '#28292b');
-    assert.equal(hexOf('--ts-surface', 'dark'), '#28292b');
-    assert.equal(hexOf('--ts-card', 'dark'), '#424345');
-    assert.equal(hexOf('--ts-border', 'dark'), '#494a4c');
-    assert.equal(hexOf('--ts-text', 'dark'), '#ffffff');
-    assert.equal(hexOf('--ts-text-muted', 'dark'), '#b2b5bb');
+  it('the dark theme is the deep graphite of the brief: page, sidebar, card (D15, Victor, 14/dez/2026)', () => {
+    assert.equal(hexOf('--ts-bg', 'dark'), '#18181b');
+    assert.equal(hexOf('--ts-surface', 'dark'), '#222225');
+    assert.equal(hexOf('--ts-card', 'dark'), '#2c2d30');
+    assert.equal(hexOf('--ts-hover', 'dark'), '#35363a');
+    assert.equal(hexOf('--ts-border', 'dark'), '#37373d');
+    assert.equal(hexOf('--ts-text', 'dark'), '#f5f5f5');
+    assert.equal(hexOf('--ts-text-muted', 'dark'), '#a1a1aa');
   });
 });
 
@@ -240,6 +252,22 @@ describe('tokens.css: base for the main window (FR-DS-18)', () => {
 
   it('Inter comes first, with the fallback stack of the Fase 1 pill (FR-DS-11, FR-DS-12)', () => {
     assert.equal(light.get('--ts-font-sans'), "'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif");
+  });
+
+  it('the monospace is the system stack, no embedded font (D15)', () => {
+    assert.equal(light.get('--ts-font-mono'), "ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace");
+  });
+
+  it('amber and coral are the mascot colours (D15)', () => {
+    assert.equal(light.get('--ts-amber'), MASCOT_COLORS.A?.toLowerCase());
+    assert.equal(light.get('--ts-coral'), MASCOT_COLORS.C?.toLowerCase());
+  });
+
+  it('interaction durations sit in 150–250 ms, and the exit ends before the pill window hides (D15)', () => {
+    for (const token of ['--ts-duration-enter', '--ts-duration-exit']) {
+      const ms = Number(/^(\d+)ms$/.exec(light.get(token) ?? '')?.[1]);
+      assert.ok(ms >= 150 && ms <= 200, `${token}: ${ms}ms`);
+    }
   });
 
   it('Inter is a local file with font-display: swap, and its OFL licence sits next to it (FR-DS-11, RISK-novo-3)', () => {
@@ -415,6 +443,25 @@ describe('contrast pairs of §9.4 B (FR-DS-17)', () => {
   // TEST-novo-4 — aparencia-personalizavel FR-UI-46 (crit. 5): every pair with accent or focus, per preset × theme.
   const ACCENT_TOKENS = ['--ts-accent', '--ts-accent-fill', '--ts-focus'];
   const accentPairs = pairs.filter(({ fg, bg }) => ACCENT_TOKENS.includes(fg) || ACCENT_TOKENS.includes(bg));
+  // D15: --ts-accent-hover is color-mix(in srgb, fill 85%, text) — per-channel in gamma-encoded sRGB.
+  const mixHex = (a: string, b: string, weight: number) =>
+    `#${[1, 3, 5]
+      .map((i) => Math.round(Number.parseInt(a.slice(i, i + 2), 16) * weight + Number.parseInt(b.slice(i, i + 2), 16) * (1 - weight)))
+      .map((v) => v.toString(16).padStart(2, '0'))
+      .join('')}`;
+  it('the accent hover is the fill 15% toward the text', () => {
+    assert.equal(light.get('--ts-accent-hover'), 'color-mix(in srgb, var(--ts-accent-fill) 85%, var(--ts-text))');
+  });
+  for (const accent of ACCENTS) {
+    for (const theme of THEMES) {
+      it(`accent ${accent}, ${theme}: on-accent on the hovered fill ≥ 4.5:1`, () => {
+        const over = accentPreset(accent);
+        const hover = mixHex(hexOf('--ts-accent-fill', theme, over), hexOf('--ts-text', theme), 0.85);
+        const ratio = contrastRatio(hexOf('--ts-on-accent', theme), hover);
+        assert.ok(ratio >= TEXT_MIN_CONTRAST, `${hover}: ${ratio.toFixed(2)}:1`);
+      });
+    }
+  }
   for (const accent of ACCENTS) {
     for (const theme of THEMES) {
       it(`accent ${accent}, ${theme}: every FR-DS-17 pair with accent and focus passes`, () => {
@@ -487,8 +534,9 @@ describe('tokens.css: appearance presets (aparencia-personalizavel)', () => {
 
   it('density: Compacta tightens spacing and control heights (§8.2, D5); Confortável is the default', () => {
     const block = presetBlock(`:root[data-density='compacta']`);
-    const SPACES = [1, 2, 3, 4, 5, 6].map((n) => `--ts-space-${n}`);
-    assert.deepEqual(SPACES.map((t) => px(block.get(t))), [3, 6, 9, 12, 18, 24]);
+    const SPACES = ['1', '2', '3', '4', '5', '6', '4-5', '7', '8'].map((n) => `--ts-space-${n}`);
+    assert.deepEqual(SPACES.map((t) => px(light.get(t))), [4, 8, 12, 16, 24, 32, 20, 40, 48]);
+    assert.deepEqual(SPACES.map((t) => px(block.get(t))), [3, 6, 9, 12, 18, 24, 15, 30, 36]);
     assert.deepEqual(CONTROL_HEIGHTS.map((t) => px(block.get(t))), [32, 30, 28, 24]);
     assert.deepEqual(CONTROL_HEIGHTS.map((t) => px(light.get(t))), [36, 34, 32, 28]);
     assert.equal(block.size, SPACES.length + CONTROL_HEIGHTS.length);
@@ -602,14 +650,14 @@ describe('shared/palette.ts mirrors tokens.css (RISK-novo-1)', () => {
     assert.equal(TRAY_COLORS.light.dot, DERIVED.apricotDark);
   });
 
-  it('the brand teal is the logo colour and the dark-theme accent fill, focus and recording (D12, D14)', () => {
+  it('the brand teal is the logo colour and the dark-theme accent fill, focus and recording (D12, D14, D15)', () => {
     const logo = readFileSync(path.join(SRC, '..', '..', 'docs', 'assets', 'logo.svg'), 'utf8');
     assert.match(logo, new RegExp(`fill="${PALETTE.teal}"`));
     assert.equal(hexOf('--ts-accent-fill', 'dark'), PALETTE.teal.toLowerCase());
     assert.equal(hexOf('--ts-focus', 'dark'), PALETTE.teal.toLowerCase());
-    assert.equal(hexOf('--ts-accent', 'dark'), '#45ccc0');
+    assert.equal(hexOf('--ts-accent', 'dark'), '#20b2a7');
     assert.equal(hexOf('--ts-recording', 'dark'), PALETTE.teal.toLowerCase());
-    assert.equal(hexOf('--ts-accent', 'light'), '#0d7a72');
+    assert.equal(hexOf('--ts-accent', 'light'), '#08766f');
     assert.equal(hexOf('--ts-recording', 'light'), '#0f8a81');
   });
 });

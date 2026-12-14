@@ -631,8 +631,8 @@ body {
 }
 
 .button-primary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--ts-accent-fill) 85%, var(--ts-text));
-  background: color-mix(in srgb, var(--ts-accent-fill) 85%, var(--ts-text));
+  border-color: var(--ts-accent-hover);
+  background: var(--ts-accent-hover);
 }
 
 /* Secondary / outline: the control edge is --ts-border-strong (≥ 3:1), the hover fill is --ts-hover. */
@@ -1419,7 +1419,7 @@ select[aria-invalid='true'] {
   border-radius: var(--ts-radius-sm);
   background: var(--ts-bg);
   color: var(--ts-text);
-  font-family: var(--ts-font-sans);
+  font-family: var(--ts-font-mono);
   font-size: var(--ts-font-size-md);
   font-weight: var(--ts-font-weight-semibold);
   line-height: 1.2;

@@ -187,6 +187,7 @@ body[data-anchor='top'] {
   flex-shrink: 0;
   white-space: nowrap;
   color: var(--ts-text-muted);
+  font-family: var(--ts-font-mono);
   font-size: var(--ts-font-size-xs);
   font-weight: var(--ts-font-weight-regular);
   font-variant-numeric: tabular-nums;

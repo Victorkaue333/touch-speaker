@@ -16,12 +16,12 @@ export const PALETTE = {
 
 /** Approved derived shades used outside CSS (spec design-system §9.3, D5 and D8). */
 export const DERIVED = {
-  /** Light-theme `--ts-bg`: neutral white since 18/out/2026 — the main window's frame before the page paints. */
-  bgLight: '#FFFFFF',
-  /** Dark-theme `--ts-bg`: neutral grey since 10/dez/2026 (D14) — the main window's frame before the page paints. */
-  bgDark: '#28292B',
-  /** Light-theme `--ts-accent`: the brand teal darkened, same hue. */
-  tealLight: '#0D7A72',
+  /** Light-theme `--ts-bg`: soft white since 14/dez/2026 (D15) — the main window's frame before the page paints. */
+  bgLight: '#FAFAFA',
+  /** Dark-theme `--ts-bg`: deep graphite since 14/dez/2026 (D15) — the main window's frame before the page paints. */
+  bgDark: '#18181B',
+  /** Light-theme `--ts-accent`: the brand teal darkened, same hue (D15). */
+  tealLight: '#08766F',
   /** Apricot darkened, same hue: the tray's recording rays on a light bar. */
   apricotDark: '#BB7624',
 } as const;

@@ -9,6 +9,8 @@
  * - Window CSS only uses var(--ts-…); no literal colour outside this file (FR-DS-01).
  * - Since 10/dez/2026 the main window adds attribute presets (accent, corners, text size, density) and the pill two
  *   colour presets — the blocks at the end (spec aparencia-personalizavel §8).
+ * - Since 14/dez/2026 the redesign palette (spec design-system D15, revising D13/D14): graphite dark, soft white light,
+ *   the brand teal as accent; amber and coral only for the mascot's details.
  * - src/shared/palette.ts repeats the hex values the main process draws the tray icon with;
  *   src/test/tokens.test.ts fails if the two files diverge or a contrast pair drops below its threshold.
  */
@@ -37,12 +39,13 @@
 /* ---- Accent primitives, per theme (spec aparencia-personalizavel §8, FR-UI-45) ----
  * The theme blocks below point --ts-accent, --ts-accent-fill and --ts-focus at these, and each :root[data-accent]
  * preset at the end only redefines them: the theme on screen picks the light or the dark three, in every theme
- * mode, without a selector per preset × theme. These are the Teal of today (the default). */
+ * mode, without a selector per preset × theme. These are the Teal (the default; D15): in light, the brand teal darkened to #08766f (white on it 5.48:1); in dark,
+ * the brand teal as fill and focus and, as text, a touch lighter (#20b2a7) so it still passes 4.5:1 on --ts-hover. */
 :root {
-  --ts-accent-text-light: #0d7a72;
-  --ts-accent-fill-light: #0d7a72;
-  --ts-accent-focus-light: #0d7a72;
-  --ts-accent-text-dark: #45ccc0;
+  --ts-accent-text-light: #08766f;
+  --ts-accent-fill-light: #08766f;
+  --ts-accent-focus-light: #08766f;
+  --ts-accent-text-dark: #20b2a7;
   --ts-accent-fill-dark: var(--ts-palette-teal);
   --ts-accent-focus-dark: var(--ts-palette-teal);
 }
@@ -50,6 +53,8 @@
 /* ---- Base for every window, not colour (spec §9.5) ---- */
 :root {
   --ts-font-sans: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  /* Shortcuts, timers, technical values (D15): the system's monospace, no embedded font. */
+  --ts-font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
   --ts-font-size-xs: 12px;
   --ts-font-size-sm: 13px;
   --ts-font-size-md: 15px;
@@ -64,6 +69,11 @@
   --ts-space-4: 16px;
   --ts-space-5: 24px;
   --ts-space-6: 32px;
+  /* D15: the 4/8/12/16/20/24/32/40/48 scale; 20 sits between 4 and 5, so the existing names keep their values. */
+  --ts-space-4-5: 20px;
+  --ts-space-7: 40px;
+  --ts-space-8: 48px;
+  /* Inputs and buttons 6px, cards 10px (D15: 6–8 and 8–12). */
   --ts-radius-sm: 6px;
   --ts-radius-md: 10px;
   --ts-radius-pill: 20px;
@@ -74,7 +84,9 @@
   --ts-control-sm: 32px;
   --ts-control-xs: 28px;
   --ts-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --ts-duration-enter: 120ms;
+  /* Interaction 150–250 ms (D15); the pill window hides 200 ms after the exit starts (pill-window.ts). Both stop
+     under prefers-reduced-motion (pill.css, main-window.css). */
+  --ts-duration-enter: 150ms;
   --ts-duration-exit: 160ms;
   /* Pill only: the "transcribing" pulse, unchanged (docs/DESIGN.md §5). */
   --ts-duration-pulse: 900ms;
@@ -82,25 +94,31 @@
   /* Focus ring: 2 px solid in --ts-focus, 2 px away from the control. */
   --ts-focus-ring: 2px solid var(--ts-focus);
   --ts-focus-ring-offset: 2px;
+  /* Hover of a filled accent button: the fill 15% toward the text, so it darkens in light and lightens in dark, in
+     every accent preset; tokens.test.ts checks on-accent on it. */
+  --ts-accent-hover: color-mix(in srgb, var(--ts-accent-fill) 85%, var(--ts-text));
+  /* The mascot's details and attention (D15): decoration and icons only, never text, never the only signal. */
+  --ts-amber: #f5a623;
+  --ts-coral: #ff8a9a;
 }
 
-/* ---- Semantic tokens, light theme (spec §9.3). P = palette, D = derived ----
- * Pure white since 10/dez/2026 (Victor, D13): page, sidebar and cards white, the sidebar set apart only by its
- * border; neutral greys for muted text and borders. The brand teal (darkened for contrast) is the accent.
+/* ---- Semantic tokens, light theme (spec §9.3). P = palette, D = derived, B = Victor's brief ----
+ * Soft white since 14/dez/2026 (Victor, D15, revising D13): page #fafafa, sidebar and cards white on it, edged by
+ * --ts-border; graphite text; the brand teal darkened for contrast is the accent.
  * The pill is graphite in both themes (D14): see the .pill block at the end. */
 :root {
-  --ts-bg: #ffffff; /* D: white page */
-  --ts-surface: #ffffff; /* D: white sidebar and popups, edged by --ts-border (D13) */
-  --ts-card: #ffffff; /* D: white card on the white page, edged by --ts-border */
+  --ts-bg: #fafafa; /* B: page */
+  --ts-surface: #ffffff; /* B: sidebar and popups, white on the page (D15) */
+  --ts-card: #ffffff; /* B: card, white on the page */
   --ts-hover: #f4f4f5; /* D: neutral hover fill */
-  --ts-text: var(--ts-palette-black-hole);
+  --ts-text: #28292b; /* B: graphite, the mascot's outline */
   --ts-text-muted: #65656d; /* D: neutral grey */
   --ts-accent: var(--ts-accent-text-light); /* D: brand teal darkened, same hue — text on white */
   --ts-accent-fill: var(--ts-accent-fill-light); /* D: = accent, white text on it */
   --ts-on-accent: #ffffff; /* D: white */
   --ts-secondary-fill: var(--ts-palette-moss-green);
   --ts-on-secondary: var(--ts-palette-black-hole);
-  --ts-border: #e4e4e7; /* D: neutral; decorative, no threshold */
+  --ts-border: #e4e4e7; /* B: decorative, no threshold */
   --ts-border-strong: #817f7c; /* D: field and control edge */
   --ts-focus: var(--ts-accent-focus-light); /* D: = accent */
   --ts-recording: #0f8a81; /* D: brand teal darkened; graphics only, never text */
@@ -108,35 +126,35 @@
   --ts-notice: #567140; /* D: darker Moss Green, same hue */
   --ts-error: #a84a3a; /* D: terracotta */
   --ts-pill-surface: #28292b; /* D: graphite, opaque, in both themes (D14) */
-  --ts-pill-border: #494a4c; /* D: = dark --ts-border */
+  --ts-pill-border: #494a4c; /* D: the pill's own edge (D15) */
 }
 
 /* ---- Semantic tokens, dark theme ----
- * Neutral grey since 10/dez/2026 (Victor, D14), sampled from his reference capture (S): page and sidebar one grey,
- * cards a step lighter. Teal fill, focus and recording stay the brand #13a89e; teal, notice and error as text are
- * lightened, same hue, to pass 4.5:1 on the cards. */
+ * Deep graphite since 14/dez/2026 (Victor, D15, revising D14), from his brief (B): page, sidebar a step up, cards
+ * another. Teal fill, focus and recording stay the brand #13a89e; teal as text is a touch lighter, same hue, to pass
+ * 4.5:1 on --ts-hover. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --ts-bg: #28292b; /* S: page */
-    --ts-surface: #28292b; /* S: sidebar = page */
-    --ts-card: #424345; /* S: card, row, selected item */
-    --ts-hover: #464749; /* D: a step above the card; the lightest where muted text still passes */
-    --ts-text: #ffffff; /* S */
-    --ts-text-muted: #b2b5bb; /* S */
-    --ts-accent: var(--ts-accent-text-dark); /* D: brand teal lightened, same hue — text on cards */
+    --ts-bg: #18181b; /* B: page */
+    --ts-surface: #222225; /* B: sidebar and popups */
+    --ts-card: #2c2d30; /* B: card, row, selected item */
+    --ts-hover: #35363a; /* D: above the card; the lightest where muted (4.71:1) and accent text still pass */
+    --ts-text: #f5f5f5; /* B */
+    --ts-text-muted: #a1a1aa; /* B */
+    --ts-accent: var(--ts-accent-text-dark); /* D: brand teal, a touch lighter — text on cards and hover */
     --ts-accent-fill: var(--ts-accent-fill-dark);
     --ts-on-accent: var(--ts-palette-black-hole);
     --ts-secondary-fill: var(--ts-palette-slate-green);
     --ts-on-secondary: var(--ts-palette-alabaster);
-    --ts-border: #494a4c; /* S: divider; decorative, no threshold */
-    --ts-border-strong: #939599; /* D: >= 3:1 on page and card */
+    --ts-border: #37373d; /* B: divider; decorative, no threshold */
+    --ts-border-strong: #939599; /* D: >= 3:1 on page, sidebar, card and hover */
     --ts-focus: var(--ts-accent-focus-dark);
     --ts-recording: var(--ts-palette-teal);
     --ts-working: var(--ts-palette-candle);
     --ts-notice: #a0c480; /* D: Moss Green lightened, same hue */
     --ts-error: #f2a494; /* D: light terracotta */
     --ts-pill-surface: #28292b; /* D: graphite, opaque (D14) */
-    --ts-pill-border: #494a4c;
+    --ts-pill-border: #494a4c; /* D: the pill's own edge, lighter than --ts-border so it shows on #18181b (D15) */
   }
 }
 
@@ -147,11 +165,11 @@
  * query decides, and main's nativeTheme.themeSource makes it follow the choice in every window, the pill
  * included. Same values as the two blocks above; tokens.test.ts fails if they drift. */
 :root[data-theme='light'] {
-  --ts-bg: #ffffff;
+  --ts-bg: #fafafa;
   --ts-surface: #ffffff;
   --ts-card: #ffffff;
   --ts-hover: #f4f4f5;
-  --ts-text: var(--ts-palette-black-hole);
+  --ts-text: #28292b;
   --ts-text-muted: #65656d;
   --ts-accent: var(--ts-accent-text-light);
   --ts-accent-fill: var(--ts-accent-fill-light);
@@ -170,18 +188,18 @@
 }
 
 :root[data-theme='dark'] {
-  --ts-bg: #28292b;
-  --ts-surface: #28292b;
-  --ts-card: #424345;
-  --ts-hover: #464749;
-  --ts-text: #ffffff;
-  --ts-text-muted: #b2b5bb;
+  --ts-bg: #18181b;
+  --ts-surface: #222225;
+  --ts-card: #2c2d30;
+  --ts-hover: #35363a;
+  --ts-text: #f5f5f5;
+  --ts-text-muted: #a1a1aa;
   --ts-accent: var(--ts-accent-text-dark);
   --ts-accent-fill: var(--ts-accent-fill-dark);
   --ts-on-accent: var(--ts-palette-black-hole);
   --ts-secondary-fill: var(--ts-palette-slate-green);
   --ts-on-secondary: var(--ts-palette-alabaster);
-  --ts-border: #494a4c;
+  --ts-border: #37373d;
   --ts-border-strong: #939599;
   --ts-focus: var(--ts-accent-focus-dark);
   --ts-recording: var(--ts-palette-teal);
@@ -200,10 +218,10 @@
  * Every value passes the pairs of FR-DS-17 in both themes — tokens.test.ts fails otherwise (FR-UI-46). */
 :root[data-accent='teal'],
 .swatch[data-accent='teal'] {
-  --ts-accent-text-light: #0d7a72;
-  --ts-accent-fill-light: #0d7a72;
-  --ts-accent-focus-light: #0d7a72;
-  --ts-accent-text-dark: #45ccc0;
+  --ts-accent-text-light: #08766f;
+  --ts-accent-fill-light: #08766f;
+  --ts-accent-focus-light: #08766f;
+  --ts-accent-text-dark: #20b2a7;
   --ts-accent-fill-dark: #13a89e;
   --ts-accent-focus-dark: #13a89e;
 }
@@ -307,6 +325,9 @@
   --ts-space-4: 12px;
   --ts-space-5: 18px;
   --ts-space-6: 24px;
+  --ts-space-4-5: 15px;
+  --ts-space-7: 30px;
+  --ts-space-8: 36px;
   --ts-control-lg: 32px;
   --ts-control-md: 30px;
   --ts-control-sm: 28px;
@@ -318,8 +339,8 @@
  * Declared on the element, these beat the values it would inherit from :root. Same values as the dark theme;
  * tokens.test.ts fails if they drift. */
 .pill {
-  --ts-text: #ffffff;
-  --ts-text-muted: #b2b5bb;
+  --ts-text: #f5f5f5;
+  --ts-text-muted: #a1a1aa;
   --ts-recording: #13a89e;
   --ts-working: #efe9d7;
   --ts-notice: #a0c480;
@@ -336,7 +357,7 @@
 .swatch[data-pill-bg='grafite'] {
   --ts-pill-surface: #28292b;
   --ts-pill-border: #494a4c;
-  --ts-text-muted: #b2b5bb;
+  --ts-text-muted: #a1a1aa;
   --ts-error: #f2a494;
   --ts-notice: #a0c480;
 }
