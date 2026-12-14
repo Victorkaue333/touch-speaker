@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
+import { mainWindowStrings, strings as appTexts } from '../main/strings';
 import { APPEARANCE_VALUES, effectivePillMeter, PILL_BACKGROUNDS, PILL_METER_TO_WHITE, PILL_METERS } from '../shared/appearance';
 import { rendererFunction } from './renderer-source';
 
@@ -127,7 +128,34 @@ describe('Início, the status chip and the sidebar card (docs/DESIGN.md §6.5)',
     assert.deepEqual(at([12, 17]), ['Boa tarde', 'Boa tarde']);
     assert.deepEqual(at([18, 23, 0, 4]), ['Boa noite', 'Boa noite', 'Boa noite', 'Boa noite']);
     assert.match(html, /<p class="section-subtitle" id="home-subtitle"><\/p>/);
-    assert.match(script, /s\.home\.subtitle\.split\('\{tecla\}'\)/);
+    assert.match(script, /byId\('home-subtitle'\)\.textContent = s\.home\.subtitle;/);
+  });
+
+  it('the line under the greeting is short and does not repeat "Como ditar" (polish of 14/dez/2026)', () => {
+    for (const platform of ['win32', 'darwin'] as const) {
+      const s = mainWindowStrings(platform);
+      assert.ok(!s.home.subtitle.includes('{tecla}'));
+      assert.ok(!/segure|solte|cursor/i.test(s.home.subtitle), s.home.subtitle);
+      assert.ok(s.home.subtitle.length <= 50, s.home.subtitle);
+    }
+    assert.ok(appTexts.homeHold('Ctrl direito', 500).startsWith('Segure'), 'how to dictate stays in the card');
+  });
+
+  it('"Configuração": short titles and notes, every row as tall as its tallest card (polish of 14/dez/2026)', () => {
+    const home = mainWindowStrings('win32').home;
+    assert.equal(home.voiceCommandsTitle, 'Pontuação por voz');
+    assert.equal(home.liveCaptionTitle, 'Legenda ao vivo');
+    for (const note of [home.voiceCommandsNote, home.liveCaptionNote, home.restartNote]) assert.ok(note.length <= 32, note);
+    assert.match(html, /id="setup-voice-title" data-text="home\.voiceCommandsTitle"/);
+    assert.match(html, /id="setup-caption-title" data-text="home\.liveCaptionTitle"/);
+    assert.match(css, /\.setup-grid\s*\{[^}]*grid-auto-rows: 1fr;/);
+    assert.match(css, /\.setup-card\s*\{[^}]*align-items: center;[^}]*height: 100%;/);
+    assert.match(script, /view\.restartPending \? s\.home\.restartNote : text/);
+  });
+
+  it('the chip in the ready state is in the accent, dot and word (a pair tested in tokens.test.ts)', () => {
+    assert.match(css, /\.status-chip\[data-state='ready'\]\s*\{\s*color: var\(--ts-accent\);/);
+    assert.match(css, /\.status-chip\[data-state='ready'\]::before\s*\{\s*background: var\(--ts-accent\);/);
   });
 
   it('"Configuração": four cards, each a button named by its title and badge, described by its note', () => {

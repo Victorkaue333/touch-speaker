@@ -257,11 +257,10 @@ function greetingFor(home: HomeHistoryStrings, hour: number): string {
   return home.greetingEvening;
 }
 
-/** The title of Início greets by the hour; the line under it says how to dictate, the hotkey as a key cap. */
-function renderGreeting(s: MainWindowStrings, keyName: string): void {
+/** The title of Início greets by the hour, with a short line under it (how to dictate is in "Pronto para ditar"). */
+function renderGreeting(s: MainWindowStrings): void {
   byId('home-title').textContent = greetingFor(s.home, new Date().getHours());
-  const [before = '', after = ''] = s.home.subtitle.split('{tecla}');
-  byId('home-subtitle').replaceChildren(before, element('kbd', 'kbd kbd-inline', keyName), after);
+  byId('home-subtitle').textContent = s.home.subtitle;
 }
 
 type SetupCard = 'key' | 'history' | 'voice' | 'caption';
@@ -280,7 +279,7 @@ function renderStatus(): void {
   if (!s || !status) return;
   const keyName = s.hotkeyNames[status.hotkey];
   byId('home-hotkey').textContent = keyName;
-  renderGreeting(s, keyName);
+  renderGreeting(s);
   byId('home-howto').replaceChildren(
     ...status.howTo.map((line) => {
       const item = document.createElement('li');
@@ -1757,7 +1756,7 @@ async function loadHome(): Promise<void> {
   const s = texts;
   if (!s) return;
   const request = ++homeRequest;
-  if (currentStatus) renderGreeting(s, s.hotkeyNames[currentStatus.hotkey]);
+  renderGreeting(s);
   // Apart from the cards below, so a failed settings:get never blanks Seu uso.
   void loadSetupSwitches(s, request);
   let stats: HistoryStatsView;
@@ -1792,7 +1791,7 @@ async function loadSetupSwitches(s: MainWindowStrings, request: number): Promise
     return;
   }
   if (request !== homeRequest) return;
-  const note = (text: string) => (view.restartPending ? s.settingsRestartPending : text);
+  const note = (text: string) => (view.restartPending ? s.home.restartNote : text);
   const voice = view.values.voiceCommands;
   renderSetupCard('voice', voice ? 'ok' : 'normal', note(s.home.voiceCommandsNote), voice ? s.status.featureOn : s.status.featureOff);
   const caption = view.values.liveCaption;

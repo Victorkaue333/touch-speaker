@@ -798,12 +798,16 @@ export interface HomeHistoryStrings {
   greetingMorning: string;
   greetingAfternoon: string;
   greetingEvening: string;
-  /** "{tecla}" is replaced by the hotkey, drawn as a key cap. */
+  /** A short line under the greeting; how to dictate lives only in the card "Pronto para ditar". */
   subtitle: string;
   heroReady: string;
   setupTitle: string;
+  voiceCommandsTitle: string;
   voiceCommandsNote: string;
+  liveCaptionTitle: string;
   liveCaptionNote: string;
+  /** The note of a "Configuração" card while a saved change waits for a restart. */
+  restartNote: string;
 }
 
 /** The live state of the main window (14/dez/2026): the header chip, the badges of the cards, the sidebar card. */

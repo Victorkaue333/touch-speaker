@@ -406,7 +406,7 @@ Menu nativo do Windows (`Menu.buildFromTemplate`), refeito a cada mudança de es
 | --- | --- | --- |
 | Estado (desabilitado) — **só com problema** | "Touch Speaker — falta a chave da Groq" · "— teclado indisponível" · "— falta permissão de Acessibilidade" (macOS) | Encabeça o menu, acima do que fazer, só nesses casos; "pronto" e "ouvindo" ficam só na dica do ícone, para o menu não repetir o tooltip (`src/main/tray.ts`, `render`). Muda na hora quando a chave é salva ou removida na janela, sem reiniciar (`setGroqKeyState`) |
 | Atualização — **só com algo a fazer** (spec `atualizacao-automatica`, 14/dez/2026) | "Baixar e instalar a versão X" · "Abrir página de download (versão X)" (macOS) · "Baixando atualização… N%" (desabilitado) · "Reiniciar e atualizar" · "Atualiza assim que o ditado terminar" (desabilitado) | Logo depois do status; some quando não há versão nova, quando a versão foi pulada e sem empacotar. O clique chama o mesmo `UpdateController` da janela, sem abrir a janela nem tirar o foco (`trayUpdateItem`, `src/main/update-controller.ts`; `setUpdateItem`, `src/main/tray.ts`) |
-| Microfone (desabilitado) | "Microfone: padrão do Windows" · "Microfone: definido no config.json" | O segundo quando `microphoneDeviceId` não é `null` (`src/main/tray.ts:61`) |
+| Microfone (desabilitado) | "Microfone: padrão do Windows" (no Mac, "padrão do sistema") · "Microfone: escolhido no app" | O segundo quando `microphoneDeviceId` não é `null` — desde 14/dez/2026 o microfone se escolhe e se testa no card Microfone do Início (spec `microfone-e-atalho`), não mais à mão no `config.json` (`src/main/tray.ts`) |
 | — | separador | — |
 | Abrir a janela | "Abrir Touch Speaker" | Mostra a janela principal com foco: cria se não existe, restaura se está minimizada, traz para a frente se está atrás de outras (`src/main/tray.ts:63`; `src/main/main-window.ts:59-70`) |
 | Abrir pasta | "Abrir pasta de configuração" | Abre `%APPDATA%\Touch Speaker` (`shell.openPath`, `src/main/tray.ts:64`) |
@@ -608,8 +608,9 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
 - **Passe visual de 14/dez/2026** (pedido do Victor, com capturas de um app parecido só como referência de ideia —
   nada de texto, mascote ou cor copiado). Sem canal IPC, campo de `config.json` nem dependência novos:
   - **Saudação no Início:** o título vira "Bom dia" (5h–11h), "Boa tarde" (12h–17h) ou "Boa noite", pela hora local
-    (`greetingFor`), e a linha embaixo diz como ditar — "Segure {tecla}, fale e solte: o texto aparece onde estiver
-    o cursor.", com a tecla desenhada como tecla (`.kbd-inline`). "Início" continua o nome do item na barra lateral.
+    (`greetingFor`), com uma linha curta embaixo — "Dite em qualquer app, sem trocar de janela." (polimento de
+    14/dez/2026: antes ela repetia "Segure {tecla}, fale e solte…", a primeira linha de "Como ditar" no card logo
+    abaixo; o como ditar fica só no card). "Início" continua o nome do item na barra lateral.
   - **Card "Pronto para ditar"** (`#home-state-card`), no lugar dos antigos "Como ditar", "Estado" e "Chave da
     Groq": o `mic` da Lucide num círculo `--ts-hover` em `--ts-accent`; o título é o estado — "Pronto para ditar"
     com o `check` em `--ts-accent`, "Ouvindo…", "Falta a chave da Groq" (aviso) ou "A tecla de ditado não está
@@ -635,18 +636,23 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     segundos que faltam e "Parar". O medidor e a contagem ficam escondidos do leitor de tela; o resultado ("Ouvimos
     você…", "Não ouvimos nada…", "Teste interrompido pelo ditado", falhas do microfone) vai numa região
     `role="status"`. Configurações › Ditado não lista mais o microfone: uma nota aponta para o Início.
-  - **"Configuração"** (rótulo de grupo) com quatro cards 2 × 2 (`.setup-card`), cada um um **botão** com ícone,
+  - **"Configuração"** (rótulo de grupo) com quatro cards 2 × 2 (`.setup-card`), todos da mesma altura por linha
+    (`grid-auto-rows: 1fr`, polimento de 14/dez/2026), com o selo centrado na altura do card; cada um um **botão** com ícone,
     título, nota e um selo (`.badge`, contorno e palavra, nunca só cor): **Chave da Groq** (`key-round`; nota = o
     estado da chave — "Salva no app", "Vinda do .env…", "Falta a chave da Groq", "A chave salva não pôde ser
     lida…"; selo "Pronta" ou "Falta") → Configurações › Geral no campo da chave; **Histórico**
     (`rotate-ccw-clock`; nota = a retenção do `history:stats`; selo "Ligado", "Desligado" ou "Indisponível") →
-    Configurações › Histórico; **Comandos de pontuação** (`pilcrow`) e **Legenda ao vivo** (`captions`), lidos do
-    `settings:get` (selos "Ligada"/"Desligada" e "Ligada"/"Opcional"; com reinício pendente a nota diz "As
-    mudanças valem depois de reiniciar o app", porque o valor mostrado é o salvo) → Configurações › Ditado, no
+    Configurações › Histórico; **Pontuação por voz** (`pilcrow`; nota "Vírgula, ponto e nova linha") e **Legenda ao
+    vivo** (`captions`; nota "Texto aparece enquanto você fala"), lidos do `settings:get` (selos "Ligada"/"Desligada"
+    e "Ligada"/"Opcional"; com reinício pendente a nota diz "Vale depois de reiniciar", porque o valor mostrado é o
+    salvo). Títulos e notas curtos (`home.voiceCommandsTitle`, `home.liveCaptionTitle`; o rótulo do interruptor em
+    Configurações › Ditado continua "Comandos de pontuação") → Configurações › Ditado, no
     interruptor. Nome acessível = título + selo; a nota é a descrição. "Seu uso" e "Ditados recentes" ficam
     embaixo, como antes.
   - **Selo de estado ao vivo** (`#status-chip`, um só, `role="status"` + `aria-live="polite"`), no canto direito da
-    linha do título de toda seção: "Pronto" (ponto `--ts-text-muted`), "Ouvindo" (ponto `--ts-recording`),
+    linha do título de toda seção: "Pronto" (ponto e palavra em `--ts-accent` desde o polimento de 14/dez/2026 —
+    antes cinza, parecia desligado; `--ts-accent` sobre `--ts-bg` é par testado, ≥ 4,5:1 em todo acento e nos dois
+    temas), "Ouvindo" (ponto `--ts-recording`),
     "Colado" com o `check` em `--ts-accent` por 4 s depois de um ditado colado, "Falta a chave" (`--ts-notice`,
     triângulo) e "Tecla com problema" (`--ts-error`, triângulo). Só muda (e só fala) quando o estado muda. "Colado"
     vem do `history:changed` `saved`: a janela lê o `status` da entrada mais nova (nunca o texto) e só o mostra se
@@ -742,7 +748,7 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 
 | Seção | Estado | O que aparece |
 | --- | --- | --- |
-| Início | pronto | Título "Bom dia"/"Boa tarde"/"Boa noite" e a linha "Segure {tecla}, fale e solte…" (14/dez/2026). Card **"Pronto para ditar"**: o estado com o `check`, a linha do microfone ("Microfone: padrão do Windows" ou "Microfone: definido no config.json"), a tecla de ditado num `<kbd>` (ex.: "Ctrl direito") e as três linhas — "Segure {tecla} por {ms} ms ou mais, fale e solte: o texto aparece no cursor.", "Toque rápido em {tecla}: grava com as mãos livres até o próximo toque." e "Esc cancela a gravação." **"Configuração"**: Chave da Groq ("Salva no app" ou "Vinda do .env de desenvolvimento", selo "Pronta"), Histórico, Comandos de pontuação e Legenda ao vivo com seus selos. Selo do cabeçalho: "Pronto" |
+| Início | pronto | Título "Bom dia"/"Boa tarde"/"Boa noite" e a linha curta "Dite em qualquer app, sem trocar de janela." (14/dez/2026). Card **"Pronto para ditar"**: o estado com o `check`, a tecla de ditado num `<kbd>` (ex.: "Ctrl direito") e as três linhas — "Segure {tecla} por {ms} ms ou mais, fale e solte: o texto aparece no cursor.", "Toque rápido em {tecla}: grava com as mãos livres até o próximo toque." e "Esc cancela a gravação.", com "Testar microfone" e "Trocar atalho". Card **Microfone**: o estado ("Pronto", "Sem permissão", "Nenhum microfone", "Microfone escolhido não encontrado — usando o padrão") e a lista para escolher o microfone. **"Configuração"**: Chave da Groq ("Salva no app" ou "Vinda do .env de desenvolvimento", selo "Pronta"), Histórico, Pontuação por voz e Legenda ao vivo com seus selos, os quatro da mesma altura. Selo do cabeçalho: "Pronto", em `--ts-accent` |
 | Início | ouvindo | O card passa a "Ouvindo…" e o selo do cabeçalho a "Ouvindo" enquanto a sessão grava; voltam sozinhos, sem reabrir a janela. Depois de um ditado colado (com o histórico ligado), o selo mostra "Colado" por 4 s |
 | Início | sem chave | Card em aviso: "Falta a chave da Groq" e o botão **"Configurar chave"**, que abre Configurações com o foco no campo da chave. Card "Chave da Groq" de "Configuração" com o selo "Falta"; selo do cabeçalho e card da barra lateral "Falta a chave" |
 | Início | chave ilegível | Como "sem chave", com "A chave salva não pôde ser lida — salve de novo" como nota do card "Chave da Groq" |
@@ -762,7 +768,7 @@ ditado entra sempre por `textContent`, nunca `innerHTML` (ele pode conter qualqu
 | Configurações · chave | `stored` · `env` · `none` · `unreadable` | Card "Chave da Groq": "Estado: …" com o mesmo texto do Início; campo de senha "Chave da Groq", sem preenchimento automático nem corretor; "Salvar chave"; a ajuda "A chave fica cifrada neste computador e só é usada para falar com a Groq."; "Remover chave" só quando o estado é `stored` |
 | Configurações · chave | salvando · salvo · erro | Campo e botão desabilitados enquanto salva; depois, "Chave salva" ou a mensagem do erro — "Chave em formato inválido — confira se colou a chave inteira", "Este computador não permite guardar a chave com segurança" ou "Não foi possível salvar a chave" —, em `role="status"`. O campo é limpo depois de toda resposta, sucesso ou erro (`src/renderer/main-window/main-window.ts:188-206`) |
 | Configurações · chave | confirmar remoção | "Remover chave" vira "Confirmar remoção" + "Cancelar", na própria tela, sem diálogo nativo; o foco vai para "Cancelar"; `Esc` desfaz a confirmação; depois, "Chave removida" (`src/renderer/main-window/main-window.ts:208-251`) |
-| Configurações › Ditado | sem mudanças | Card com os nove campos e os valores do disco: "Tecla de ditado" (lista das 16 teclas pelo nome), "Tempo para segurar (ms)" (dica "200 a 1500"), "Duração máxima da gravação (s)" (dica "10 a 300"), "Idioma (código de duas letras)", "Modelo de transcrição", "Posição da pílula" ("Embaixo, no centro" · "Em cima, no centro"), "Sons" e, desde 13/dez/2026 (spec `pontuacao-por-voz` FR-DICT-30), o interruptor "Comandos de pontuação" (o mesmo desenho de "Iniciar com o Windows", desligado por padrão) com a linha de ajuda "Diga "vírgula", "ponto final", "nova linha"… e o sinal entra no lugar da palavra. Só em português." embaixo; desde 13/dez/2026 (spec `legenda-ao-vivo` FR-DICT-57) o interruptor "Legenda ao vivo" (mesmo desenho, desligado por padrão, vale depois de reiniciar) com a ajuda "Mostra na pílula o que você está falando, nos primeiros 30 segundos. Envia trechos extras do áudio à Groq, com a sua chave."; o microfone em uso só para leitura, com o texto da bandeja; sem botão — cada campo grava no `change` |
+| Configurações › Ditado | sem mudanças | Card com os nove campos e os valores do disco: "Tecla de ditado" (lista das 16 teclas pelo nome), "Tempo para segurar (ms)" (dica "200 a 1500"), "Duração máxima da gravação (s)" (dica "10 a 300"), "Idioma (código de duas letras)", "Modelo de transcrição", "Posição da pílula" ("Embaixo, no centro" · "Em cima, no centro"), "Sons" e, desde 13/dez/2026 (spec `pontuacao-por-voz` FR-DICT-30), o interruptor "Comandos de pontuação" (o mesmo desenho de "Iniciar com o Windows", desligado por padrão) com a linha de ajuda "Diga "vírgula", "ponto final", "nova linha"… e o sinal entra no lugar da palavra. Só em português." embaixo; desde 13/dez/2026 (spec `legenda-ao-vivo` FR-DICT-57) o interruptor "Legenda ao vivo" (mesmo desenho, desligado por padrão, vale depois de reiniciar) com a ajuda "Mostra na pílula o que você está falando, nos primeiros 30 segundos. Envia trechos extras do áudio à Groq, com a sua chave."; no lugar do microfone, a nota "O microfone se escolhe e se testa no Início." (desde 14/dez/2026, spec `microfone-e-atalho`); sem botão — cada campo grava no `change` |
 | Configurações › Ditado | campo inválido | O campo apontado pelo main fica marcado (`aria-invalid`), com "Valor fora do permitido" embaixo; o foco fica onde a pessoa está; nada gravado |
 | Configurações › Ditado | salvo · reinício pendente | "Preferências salvas"; enquanto o disco difere do que o app usa, a faixa "As mudanças valem depois de reiniciar o app" com "Reiniciar agora" |
 | Configurações › Ditado | falha ao gravar | "Não foi possível salvar as configurações"; a tela volta aos valores salvos e o arquivo anterior fica intacto |

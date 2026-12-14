@@ -301,12 +301,16 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       greetingMorning: 'Bom dia',
       greetingAfternoon: 'Boa tarde',
       greetingEvening: 'Boa noite',
-      // {tecla} vira a tecla de ditado, desenhada como tecla.
-      subtitle: 'Segure {tecla}, fale e solte: o texto aparece onde estiver o cursor.',
+      // Curta: o "como ditar" fica só no card "Pronto para ditar" (polimento de 14/dez/2026).
+      subtitle: 'Dite em qualquer app, sem trocar de janela.',
       heroReady: 'Pronto para ditar',
       setupTitle: 'Configuração',
-      voiceCommandsNote: 'Vírgula, ponto final e nova linha ditados',
-      liveCaptionNote: 'A pílula mostra o que você fala, enquanto fala',
+      // Títulos e notas curtos, para os quatro cards terem a mesma altura (polimento de 14/dez/2026).
+      voiceCommandsTitle: 'Pontuação por voz',
+      voiceCommandsNote: 'Vírgula, ponto e nova linha',
+      liveCaptionTitle: 'Legenda ao vivo',
+      liveCaptionNote: 'Texto aparece enquanto você fala',
+      restartNote: 'Vale depois de reiniciar',
     },
     // Estado ao vivo da janela (14/dez/2026): o selo no canto do cabeçalho, os selos dos cards e o card da barra lateral.
     status: {
