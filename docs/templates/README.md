@@ -238,6 +238,10 @@ Os itens dos dois gates e a *Definition of Done* da migração não se repetem a
 | [Aparência personalizável e Configurações em sub-páginas](../spec/features/aparencia-personalizavel.md) | M2 | aprovada (10/dez/2026) · decisões D1–D13 com o aval do Victor; implementação em andamento |
 | [Pontuação e quebra de linha por voz](../spec/features/pontuacao-por-voz.md) | M2 (Fase 2 adiantada, D1) | aprovada (13/dez/2026) · decisões D1–D10 com o aval do Victor; no código em 13/dez/2026, roteiro V-PV-1…10 pendente (PEND-014) |
 | [Legenda ao vivo na pílula](../spec/features/legenda-ao-vivo.md) | M2 (D1; prévia por HTTP, não o streaming da Fase 4) | aprovada (13/dez/2026) · decisões D1–D15 com o aval do Victor, ADR-14 aceita; no código em 13/dez/2026, roteiro V-LV-1…12 pendente (PEND-015) |
+| [Atualização pelo próprio app](../spec/features/atualizacao-automatica.md) | M2 (adianta em parte a Fase 4, D12) | proposta (14/dez/2026) · aguarda o aval do Victor (D1–D16, ADR-15 proposta); FR-PKG-19…39 no SDD 1.10 (PEND-016) |
+| [Dicionário pessoal](../spec/features/dicionario-pessoal.md) | M2 (Fase 2 adiantada, D1) | proposta (14/dez/2026) · aguarda o aval do Victor (D1–D14); FR-VOCAB-02…30 no SDD 1.11 (PEND-017, PEND-018) |
+| [Microfone e atalho no Início](../spec/features/microfone-e-atalho.md) | M2 (D16) | proposta (14/dez/2026) · aguarda o aval do Victor (D1–D16); FR-UI-69…98 e NFR-14…20 no SDD 1.11 (PEND-019) |
+| [Primeira execução guiada](../spec/features/primeira-execucao.md) | M2 | proposta (14/dez/2026) · aguarda o aval do Victor (D1–D9); depende da `microfone-e-atalho`; FR-UI-99…128 no SDD 1.11 (PEND-020) |
 
 ### Specs anteriores a este template
 

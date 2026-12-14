@@ -1,6 +1,6 @@
 # DECISIONS — Touch Speaker
 
-> Última atualização: 13/dez/2026 · Mantenedor: Victor Alves
+> Última atualização: 14/dez/2026 · Mantenedor: Victor Alves
 
 Registro das decisões de arquitetura (ADRs) do projeto. As sete foram aceitas pelo Victor em 17/out/2026, junto com a Fase 1 (commit `bae6eba`), e até a reestruturação da documentação viviam na seção "Decisões-chave" do [`ARCHITECTURE.md`](ARCHITECTURE.md), no formato curto Contexto/Decisão/Consequências; aqui o texto é o mesmo, só redistribuído nos blocos de cada entrada. Mudar uma decisão = ADR nova que substitui a anterior, com aval do Victor; a antiga fica no arquivo, marcada como substituída. Em conflito entre documentos, este arquivo vem primeiro (SDD [§0.1](spec/spec-driven-development.md#01-política-de-prevalência-documental)). O código em `frontend/` é a fonte de fato sobre **o que existe**; a spec aprovada e o SDD são o contrato sobre **o que deve existir**. Divergência é defeito: código errado → corrige-se o código; spec errada → **corrige-se a spec primeiro** e só depois o código, com aval do Victor sempre que o comportamento muda.
 
@@ -24,10 +24,11 @@ Os caminhos citados em **Implementação** são relativos a `frontend/`, e as li
 | ADR-12 | 18/out/2026 | [Fonte Inter embutida no app](#adr-12--fonte-inter-embutida-no-app) | Aceita — Victor Alves |
 | ADR-13 | 18/out/2026 | [Ícones Lucide embutidos](#adr-13--ícones-lucide-embutidos) | Aceita — Victor Alves (10/dez/2026) |
 | ADR-14 | 13/dez/2026 | [Prévia da transcrição durante a fala (legenda ao vivo)](#adr-14--prévia-da-transcrição-durante-a-fala-legenda-ao-vivo) | Aceita — Victor Alves (13/dez/2026) |
+| ADR-15 | 14/dez/2026 | [Atualização pelo próprio app a partir do Release público do GitHub](#adr-15--atualização-pelo-próprio-app-a-partir-do-release-público-do-github) | **Proposta** — aguarda o Victor (spec `atualizacao-automatica`, D1) |
 
-Nenhuma ADR em proposta: a ADR-13, que registra os ícones Lucide já no código (SDD [§27](spec/spec-driven-development.md#27-adrs--decisões-arquiteturais)), foi aceita pelo Victor em 10/dez/2026, com as decisões da spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md) (§17), cujo chevron das linhas também é Lucide. Os números ADR-08 a ADR-11 foram reservados em 18/out/2026 pelas outras specs da M2 (`janela-principal`, `historico` e `distribuicao-windows-macos` — [doc-pai](milestones/M2-app-com-interface.md)) e entram aqui com a implementação de cada uma: a ADR-12 veio primeiro, com a spec `design-system`, a ADR-08 com a `janela-principal` e a ADR-09 com a `historico`. A ADR-11 (`distribuicao-windows-macos`) foi aceita pelo Victor em 18/out/2026, antes da implementação, porque muda uma decisão fixa de produto (as plataformas); a ADR-10, da mesma spec, entrou aceita com a implementação, no mesmo dia.
+A ADR-13, que registra os ícones Lucide já no código (SDD [§27](spec/spec-driven-development.md#27-adrs--decisões-arquiteturais)), foi aceita pelo Victor em 10/dez/2026, com as decisões da spec [`aparencia-personalizavel`](spec/features/aparencia-personalizavel.md) (§17), cujo chevron das linhas também é Lucide. Os números ADR-08 a ADR-11 foram reservados em 18/out/2026 pelas outras specs da M2 (`janela-principal`, `historico` e `distribuicao-windows-macos` — [doc-pai](milestones/M2-app-com-interface.md)) e entram aqui com a implementação de cada uma: a ADR-12 veio primeiro, com a spec `design-system`, a ADR-08 com a `janela-principal` e a ADR-09 com a `historico`. A ADR-11 (`distribuicao-windows-macos`) foi aceita pelo Victor em 18/out/2026, antes da implementação, porque muda uma decisão fixa de produto (as plataformas); a ADR-10, da mesma spec, entrou aceita com a implementação, no mesmo dia.
 
-A ADR-14, da spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), foi aceita pelo Victor em 13/dez/2026 junto com a spec (D10); continua sem nenhuma ADR em proposta.
+A ADR-14, da spec [`legenda-ao-vivo`](spec/features/legenda-ao-vivo.md), foi aceita pelo Victor em 13/dez/2026 junto com a spec (D10). **Em proposta desde 14/dez/2026: a ADR-15**, da spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md) (status `proposta`), que só vira decisão fixa com o aval do Victor.
 
 ---
 
@@ -481,3 +482,31 @@ Substitui a decisão fixa "Windows primeiro; nada de macOS/Linux/mobile antes da
 - `src/renderer/pill.ts:283-295` (repasse em ordem dos pedaços), `pill.html`, `pill.css` (legenda fora da região `aria-live`); `src/main/pill-placement.ts:19` e `pill-window.ts:31` (janela de 160 px com a opção ligada).
 - Testes: TEST-032…037 (SDD §20).
 
+## ADR-15 — Atualização pelo próprio app a partir do Release público do GitHub
+
+14/dez/2026 (spec [`atualizacao-automatica`](spec/features/atualizacao-automatica.md), D1) · **Proposta** — aguarda o aval do Victor · Complementa a [ADR-10](#adr-10--empacotamento-com-electron-builder-sem-bundler-módulos-nativos-sem-recompilar) e a [ADR-11](#adr-11--macos-como-plataforma-suportada-e-distribuição-restrita-antes-da-fase-4), sem substituí-las
+
+**Contexto**
+
+- O app é distribuído por Release público do GitHub desde a M2 (ADR-10, ADR-11, D19 da spec `distribuicao-windows-macos`), mas o app instalado não sabe que saiu versão nova: `publish: null` em `frontend/electron-builder.yml:61` e "Sem `electron-updater`" na ADR-10. O Victor pediu, em 14/dez/2026, que o app instalado reconheça a versão nova publicada e deixe atualizar de dentro dele.
+- O Release já publica o instalador com nome fixo (FR-PKG-16) e o `SHA256SUMS.txt` gerado no mesmo job (`.github/workflows/release.yml:98-121`); a tag é igual à `version` do `package.json` (`:65-67`).
+- Hoje a única saída de rede do app é a Groq (`docs/INTEGRATION.md:173`; Security Guide §4). "Auto-update" está na Fase 4 do PRD, junto com o instalador assinado.
+- Windows sem assinatura (D1 da distribuição) e macOS com assinatura ad-hoc (D2). O Electron e o electron-builder documentam que a atualização automática no macOS exige app assinado (Squirrel.Mac).
+- Avaliado o `electron-updater` 6.8.12 (linha do `electron-builder` 26): funcionaria no Windows, mas é dependência de runtime nova com ~8 pacotes, exige mudar o `publish` e o workflow (`latest.yml`, `.blockmap`), e no macOS ficaria igualmente só no aviso (spec §1.4 e §12).
+
+**Decisão** (proposta)
+
+- O app **empacotado** procura versão nova pela API pública do GitHub (`GET https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest`, sem token), 10 s depois de abrir e a cada 6 h, se o interruptor "Procurar atualizações automaticamente" (`updates.autoCheck`, ligado por padrão) estiver ligado; "Procurar agora" funciona sempre. Sem empacotar, nada.
+- **Verificador próprio, sem dependência nova** (`fetch`, `node:crypto`, `fs`, `child_process`, `shell`): aceita só tag `vN.N.N` maior que a instalada (comparação número a número), arquivos de nome exato com URL **só** do próprio repositório e da própria tag, linha do `SHA256SUMS.txt` com 64 hexadecimais; o que não passa é recusado.
+- Windows: só a pedido, baixa o instalador para `%LOCALAPPDATA%\Touch Speaker\updates\`, confere o SHA-256 contra o `SHA256SUMS.txt` **antes** de executar (apaga se não bater) e de novo logo antes; com a sessão de ditado livre, encerra sessão, hook e histórico, inicia o NSIS com `--updated /S --force-run` e sai (se o instalador não inicia, o app reabre); se a pessoa sair com o instalador pronto, instala ao sair, sem reabrir. Nunca pede elevação.
+- macOS: só avisa e abre a página do último Release no navegador; nunca baixa nem instala.
+- Nada do usuário é enviado ao GitHub; falha da procura automática só vai ao log; o log só leva versões, fases, tempos e códigos.
+- **Nada muda** no `electron-builder.yml` nem no workflow. A ADR-10 continua valendo quanto à dependência ("Sem `electron-updater`"); o parêntese "(sem atualização automática)" da mesma linha é substituído por esta ADR. Instalador assinado, contas e backend continuam na Fase 4; esta ADR adianta para a M2 só a atualização a pedido.
+
+**Consequências**
+
+- Positivas: quem instalou recebe as correções sem o Victor avisar um por um; nenhuma dependência nem mudança de build; a lógica de validação fica pura e testável; a procura pode ser desligada.
+- Negativas: segunda saída de rede do app (o GitHub vê o IP de quem procura, a cada 6 h); sem assinatura, a conta do GitHub do Victor é a única garantia de que a atualização é dele (RISK-065); download sempre inteiro (~107 MB); código próprio de download e execução a manter (RISK-069); o macOS continua manual (RISK-062); não se sabe como o SmartScreen trata o instalador sem assinatura iniciado em silêncio (RISK-061).
+- Alternativas rejeitadas: `electron-updater` (comparação na spec §12); só avisar e abrir o link também no Windows (não atualiza "daqui"); Squirrel.Windows (outro formato de instalador); serviço de atualização de terceiros; download automático sem pedir; notificação do sistema (C2).
+
+**Implementação** — nenhuma ainda (spec em `proposta`). Previstos: `src/main/release-check.ts`, `src/main/update-controller.ts`, `src/main/update-port.ts`, campo `updates` no `config.json`, canal `update:action` e `AppStatus.update`; testes TEST-038…040.
