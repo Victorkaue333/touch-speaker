@@ -227,7 +227,7 @@ idle ──start──► recording ──stop──► transcribing ──texto
 > "reduzir movimento". As barras afinam de 4 para 3 px, com a cor do áudio escolhida pela pessoa (teal por padrão);
 > os glifos de erro e de aviso (FR-DS-08, FR-DS-09) e a linha pontilhada de "Nada ouvido" ficam, ao lado do mascote.
 > Janela, posição, foco, hook, captura e inserção não mudam. O texto perde 42 px de largura: no macOS, a mensagem
-> `mic_denied` passa de duas linhas e perde o fim nas reticências (a decidir com o Victor). Visual em [DESIGN.md §6.1](../../DESIGN.md#61-pílula); testes
+> `mic_denied` passava de duas linhas e foi encurtada em 14/dez/2026 (DESIGN.md §19, fechada). Visual em [DESIGN.md §6.1](../../DESIGN.md#61-pílula); testes
 > em `frontend/src/test/session-pill.test.ts` e `tokens.test.ts`; roteiro V20 abaixo.
 
 > **Revisão de 13/dez/2026 (aval do Victor 13/dez/2026):** em `handsfree`, `recording` também sai sozinho

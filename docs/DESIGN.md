@@ -372,9 +372,9 @@ Altura (desde 14/dez/2026, não conferida na tela): com o selo, a pílula de uma
 ~90 px com duas linhas de legenda ou com a citação de "Colado ✓" — cabe na janela de 120 px (160 com a legenda).
 O mascote não muda a altura (fica fora do fluxo, 32 px dentro do mínimo de 40) e tira 42 px da largura do texto
 (a pílula segue no máximo de 400 px, na janela de 460): o rótulo de erro fica com até 304 px por linha (346 antes).
-Todas as mensagens cabem em duas linhas, menos uma do macOS: `mic_denied` ("Sem permissão para usar o microfone —
-veja Ajustes do Sistema → Privacidade e Segurança → Microfone", ~661 px em Inter 13 px / 500) perde o fim para as
-reticências — divergência registrada no §19, a decidir com o Victor (mensagem mais curta ou três linhas no erro).
+Todas as mensagens cabem em duas linhas. A `mic_denied` do macOS, que passava (~661 px), foi encurtada em
+14/dez/2026 para "Sem permissão do microfone — Ajustes › Privacidade e Segurança › Microfone" (~490 px em Inter
+13 px / 500, medido no Chromium do Electron: duas linhas de 304 px) — divergência fechada no §19.
 Os glifos de erro e de aviso e a linha pontilhada continuam ao lado do mascote: FR-DS-08 e FR-DS-09 pedem os glifos,
 e a cor nunca é o único sinal.
 
@@ -933,7 +933,8 @@ e sem som) e depois leva a `hidden`. Fechar o app durante a gravação vai diret
 A pílula cresce na horizontal entre 120 e 400 px e, com mensagem longa, quebra em até duas linhas, dentro de
 uma janela fixa de 460 × 120 px — 460 × 160 com a legenda ao vivo ligada, §6.1 — (`pill.css`, `.pill` e `.label`; `src/main/pill-window.ts:7-12`). Funciona com
 escala de tela de 100% a 200% (o Electron entrega pixels lógicos); a mensagem mais longa (`mic_denied` no macOS,
-~100 caracteres) deve caber em duas linhas de ~346 px — estimado, não medido; confere-se no Mac (roteiro VDM).
+~490 px) cabe em duas linhas de 304 px — medido no Chromium do Electron com a Inter embutida; confere-se no Mac
+(roteiro VDM).
 Acima de duas linhas, o rótulo termina em reticências. Com duas
 telas, aparece na tela da janela em foco no Windows, e na do mouse no macOS (§6.1). A pílula não tem breakpoint.
 
@@ -1213,11 +1214,13 @@ conferidos pelo `npm test`. Tela nova de verdade começa por spec ([`docs/templa
 
 ## 19. Divergências conhecidas
 
-- **Mensagem `mic_denied` do macOS na pílula com o mascote** (aberta em 14/dez/2026): com o mascote de 32 px, o
-  rótulo de erro tem até 304 px por linha, e "Sem permissão para usar o microfone — veja Ajustes do Sistema →
-  Privacidade e Segurança → Microfone" (~661 px) passa de duas linhas — perde o fim, justamente o caminho, nas
-  reticências. As outras mensagens cabem (a segunda maior tem ~423 px). Saídas a decidir com o Victor: encurtar a
-  mensagem em `strings.ts` ou deixar o erro ir a três linhas (a pílula ficaria com ~80 px, dentro da janela de 120).
+- **Mensagem `mic_denied` do macOS na pílula com o mascote** (aberta e fechada em 14/dez/2026): com o mascote de
+  32 px, o rótulo de erro tem até 304 px por linha, e "Sem permissão para usar o microfone — veja Ajustes do Sistema →
+  Privacidade e Segurança → Microfone" (~661 px) passava de duas linhas e perdia o caminho nas reticências.
+  **Resolvida** encurtando a mensagem em `strings.ts` (pedido do Victor): "Sem permissão do microfone — Ajustes ›
+  Privacidade e Segurança › Microfone", ~490 px, duas linhas medidas no Chromium do Electron com a Inter embutida
+  (cabe em duas linhas até no texto de 16 px). A do Windows ("Sem permissão para usar o microfone", ~236 px) cabe
+  numa linha e não mudou.
 - **Logo × paleta do app** (fechada em 18/out/2026, D12): o acento, o foco e a gravação da pílula passaram ao
   verde-azulado do logo. Sobra uma diferença de propósito: no tema claro o acento é o verde-azulado escurecido
   (`#08766F` desde 14/dez/2026, D15; antes `#0D7A72`), não o `#13A89E` do mascote, porque este fica abaixo de 4,5:1 sobre branco. Os raios de gravação da

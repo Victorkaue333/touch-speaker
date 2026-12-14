@@ -37,7 +37,10 @@ describe('texts per system (FR-MAC-10)', () => {
     assert.equal(stringsFor('darwin').trayMicDefault, 'Microfone: padrão do sistema');
     assert.equal(hotkeyNamesFor('darwin').RightMeta, 'Command direito');
     assert.equal(hotkeyNamesFor('darwin').RightAlt, 'Option direita');
-    assert.match(errorMessagesFor('darwin').mic_denied, /Ajustes do Sistema/);
+    assert.equal(
+      errorMessagesFor('darwin').mic_denied,
+      'Sem permissão do microfone — Ajustes › Privacidade e Segurança › Microfone',
+    );
   });
 
   it('Windows keeps the texts of Fase 1', () => {

@@ -521,9 +521,9 @@ export function errorMessagesFor(platform: NodeJS.Platform): Readonly<Record<Err
     network_error: 'Sem conexão — tente de novo',
     provider_error: 'A Groq falhou — tente de novo',
     audio_too_large: 'Gravação longa demais',
-    // FR-MAC-05: on macOS the way out is a System Settings panel.
+    // FR-MAC-05: on macOS the way out is a System Settings panel. Short enough for two pill lines (~490 px, DESIGN §6.1).
     mic_denied: mac
-      ? 'Sem permissão para usar o microfone — veja Ajustes do Sistema → Privacidade e Segurança → Microfone'
+      ? 'Sem permissão do microfone — Ajustes › Privacidade e Segurança › Microfone'
       : 'Sem permissão para usar o microfone',
     mic_unavailable: 'Microfone indisponível ou em uso',
     recorder_failed: 'Falha ao gravar',

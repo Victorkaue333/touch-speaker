@@ -797,7 +797,7 @@ Um código interno por falha do ditado (`ErrorCode`, `src/main/errors.ts:2-14`).
 | `network_error` | sem rede ou timeout de 20 s | `error` | "Sem conexão — tente de novo" |
 | `provider_error` | Groq `5xx` depois da nova tentativa, outro status de erro, corpo inválido ou exceção inesperada na sessão (`session.ts:232-237`) | `error` | "A Groq falhou — tente de novo" |
 | `audio_too_large` | Groq `413` ou validação local (> 25 MB antes do upload) | `error` | "Gravação longa demais" |
-| `mic_denied` | pílula (`recorder:error`) | `error` | "Sem permissão para usar o microfone" |
+| `mic_denied` | pílula (`recorder:error`) | `error` | "Sem permissão para usar o microfone"; no macOS, "Sem permissão do microfone — Ajustes › Privacidade e Segurança › Microfone" |
 | `mic_unavailable` | pílula (`recorder:error`) | `error` | "Microfone indisponível ou em uso" |
 | `recorder_failed` | pílula (`recorder:error`) ou áudio que não chegou em 5 s depois do `stop` | `error` | "Falha ao gravar" |
 | `no_speech` | filtro anti-lixo ou gravação < 500 ms | `hidden` | *(nada — silêncio é descartado sem aviso; log `session_empty`)* |
