@@ -97,9 +97,9 @@ pelo main, e o fundo da janela principal antes de a página pintar (`backgroundC
 
 | Primitivo | Token | Hex | Papel |
 | --- | --- | --- | --- |
-| Alabaster | `--ts-palette-alabaster` | `#F4F1EB` | texto sobre o destaque secundário no escuro (texto principal do escuro até 10/dez/2026, hoje `#FFFFFF`) |
+| Alabaster | `--ts-palette-alabaster` | `#F4F1EB` | texto sobre o destaque secundário no escuro (texto principal do escuro até 10/dez/2026; `#FFFFFF` até 14/dez/2026, hoje `#F5F5F5`) |
 | Candle | `--ts-palette-candle` | `#EFE9D7` | "transcrevendo" no escuro (desde 18/out/2026, não pinta mais o tema claro) |
-| Black Hole | `--ts-palette-black-hole` | `#222222` | texto no claro; texto sobre o acento no escuro (fundo escuro até 10/dez/2026) |
+| Black Hole | `--ts-palette-black-hole` | `#222222` | texto sobre o acento no escuro e sobre o destaque secundário no claro (texto do claro até 14/dez/2026, hoje `#28292B`) (fundo escuro até 10/dez/2026) |
 | Slate Green | `--ts-palette-slate-green` | `#2D5A4A` | destaque secundário no escuro (acento do claro até 18/out/2026) |
 | Moss Green | `--ts-palette-moss-green` | `#7AA05A` | aviso no escuro; destaque secundário no claro (acento do escuro até 18/out/2026) |
 | Apricot | `--ts-palette-apricot` | `#D78B30` | ponto de gravação da bandeja (a pílula grava em verde-azulado desde 18/out/2026) |

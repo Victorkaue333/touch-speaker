@@ -649,10 +649,10 @@ cima). O menor tamanho em qualquer fator é 12 px (NFR de legibilidade).
 `--ts-space-*`; o máximo de largura do conteúdo (880 px), o popup (280 px), ícones, bordas e a fonte não mudam. O menor
 alvo da Compacta é 24 px (critério 2.5.8 da WCAG 2.2, alvo mínimo de 24 × 24).
 
-| ID | Nome | Alturas de controle (hoje 36 · 34 · 32 · 28) | `--ts-space-1…6` |
+| ID | Nome | Alturas de controle (hoje 36 · 34 · 32 · 28) | `--ts-space-1…6` (desde a D15 da `design-system`, também `-4-5`, `-7`, `-8`) |
 | --- | --- | --- | --- |
-| `confortavel` | Confortável (padrão = hoje) | 36 · 34 · 32 · 28 px | 4 · 8 · 12 · 16 · 24 · 32 px |
-| `compacta` | Compacta | 32 · 30 · 28 · 24 px | 3 · 6 · 9 · 12 · 18 · 24 px |
+| `confortavel` | Confortável (padrão = hoje) | 36 · 34 · 32 · 28 px | 4 · 8 · 12 · 16 · 24 · 32 px (+ 20 · 40 · 48) |
+| `compacta` | Compacta | 32 · 30 · 28 · 24 px | 3 · 6 · 9 · 12 · 18 · 24 px (+ 15 · 30 · 36) |
 
 **Fundo da pílula (D13)** — a pílula continua opaca. Texto (`--ts-text`, branco em todos; `#f5f5f5` desde a D15) e texto secundário (dica e
 cronômetro, `--ts-text-muted`), erro e aviso são texto (≥ 4,5); `--ts-working` ("transcrevendo", `#efe9d7` em todos) é
