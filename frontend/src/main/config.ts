@@ -46,9 +46,10 @@ export interface AppConfig {
   liveCaption: boolean;
   /**
    * Spec atualizacao-automatica §9 (Victor, 14/dez/2026, D7, D15): look for a new Release by itself (on by default,
-   * applies at once) and the version the person skipped. Additive: version stays 1.
+   * applies at once) and the version the person skipped. D19 (Victor, 14/dez/2026): the version already announced by
+   * a system notification and the one the person already saw in the window (absent = none). Additive: version stays 1.
    */
-  updates: { autoCheck: boolean; skippedVersion: string | null };
+  updates: { autoCheck: boolean; skippedVersion: string | null; notifiedVersion: string | null; seenVersion: string | null };
   /**
    * Spec primeira-execucao FR-UI-101 (Victor, 14/dez/2026, D2, D4): the first-run guide was finished or skipped. The
    * default is asymmetric: a config.json created now gets `false` (loadConfig); a config.json without the field —
@@ -79,7 +80,7 @@ export function defaultConfig(platform: NodeJS.Platform): AppConfig {
     appearance: { ...DEFAULT_APPEARANCE },
     voiceCommands: false,
     liveCaption: false,
-    updates: { autoCheck: true, skippedVersion: null },
+    updates: { autoCheck: true, skippedVersion: null, notifiedVersion: null, seenVersion: null },
     onboardingDone: true,
   };
 }
@@ -174,15 +175,18 @@ export function normalizeConfig(raw: unknown, warn: Warn, platform: NodeJS.Platf
     let valid = isRecord(raw.updates);
     if (typeof u.autoCheck === 'boolean') config.updates.autoCheck = u.autoCheck;
     else if (u.autoCheck !== undefined) valid = false;
-    if (u.skippedVersion === null || isPlainVersion(u.skippedVersion)) config.updates.skippedVersion = u.skippedVersion;
-    else if (u.skippedVersion !== undefined) valid = false;
+    for (const key of ['skippedVersion', 'notifiedVersion', 'seenVersion'] as const) {
+      const value = u[key];
+      if (value === null || isPlainVersion(value)) config.updates[key] = value;
+      else if (value !== undefined) valid = false;
+    }
     if (!valid) warn('updates');
   }
 
   return config;
 }
 
-/** `<n>.<n>.<n>`, digits only — the form of updates.skippedVersion. */
+/** `<n>.<n>.<n>`, digits only — the form of updates.skippedVersion, notifiedVersion and seenVersion. */
 function isPlainVersion(value: unknown): value is string {
   return typeof value === 'string' && /^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(value);
 }

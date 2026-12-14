@@ -5,6 +5,7 @@ import {
   ipcMain,
   Menu,
   nativeTheme,
+  Notification,
   safeStorage,
   session as electronSession,
   shell,
@@ -317,6 +318,7 @@ async function main(): Promise<void> {
 
   // The update of the installed app (spec atualizacao-automatica, ADR-15): packaged only (FR-PKG-21). The folder sits
   // next to the history, in the Local profile — never the Roaming one; without it, downloads fail (FR-PKG-39).
+  let updateNotice: Notification | null = null;
   const updatesHome = historyLocation({ platform: process.platform, env: process.env, appData: app.getPath('appData') });
   const updates = new UpdateController({
     port: createUpdatePort({
@@ -328,6 +330,23 @@ async function main(): Promise<void> {
     currentVersion: app.getVersion(),
     autoCheck: config.updates.autoCheck,
     skippedVersion: config.updates.skippedVersion,
+    notifiedVersion: config.updates.notifiedVersion,
+    seenVersion: config.updates.seenVersion,
+    // D19: the system notification of a version found by itself; a click opens the window on Início, where its card is.
+    notify: (version) => {
+      if (!Notification.isSupported()) return false;
+      const notice = new Notification({ title: strings.updateNoticeTitle, body: strings.updateNoticeBody(version) });
+      notice.on('click', () => {
+        mainWindow.show('update_notification');
+        mainWindow.send(Channel.UpdateReveal, null);
+      });
+      notice.on('close', () => {
+        if (updateNotice === notice) updateNotice = null;
+      });
+      updateNotice = notice; // held, so the click still reaches it after a garbage collection
+      notice.show();
+      return true;
+    },
     writer: configWriter,
     log,
     isSessionFree: () => session.phase() === 'idle' && !session.isInserting(),
@@ -345,7 +364,7 @@ async function main(): Promise<void> {
   const renderTrayUpdate = () => {
     const item = trayUpdateItem(updates.view(), strings);
     const action = item?.action ?? null;
-    tray?.setUpdateItem(item && { label: item.label, onClick: action ? () => void updates.run({ action }) : null });
+    tray?.setUpdateItem(item && { label: item.label, onClick: action ? () => void updates.run({ action }) : null, isNew: item.isNew });
   };
 
   // What the main window shows on Início (spec janela-principal §10). Never the key itself (FR-UI-22).

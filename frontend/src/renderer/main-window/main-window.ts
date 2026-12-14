@@ -29,6 +29,9 @@ let currentStatus: AppStatus | null = null;
 let settingsView: SettingsView | null = null;
 let settingsRequest = 0;
 let currentSection: SectionName = 'home';
+let currentSubpage: SubpageName = 'general';
+/** The version already reported as seen (atualizacao-automatica D19), so a repaint never asks twice. */
+let updateSeenSent: string | null = null;
 
 /**
  * An HTML element by id. The HTMLElement base is checked at run time: an inline <svg> is an SVGSVGElement, which
@@ -218,6 +221,7 @@ function showSection(name: SectionName, focusTitle = true): void {
   } else if (name === 'dictionary') {
     void loadDictionary();
   }
+  reportUpdateSeen();
 }
 
 for (const button of navButtons) {
@@ -229,6 +233,7 @@ for (const button of navButtons) {
 
 /** One sub-page of Configurações at a time, the current one in aria-current (aparencia-personalizavel FR-UI-57). */
 function showSubpage(name: SubpageName): void {
+  currentSubpage = name;
   for (const button of subnavButtons) {
     if (button.dataset.subpage === name) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -239,6 +244,7 @@ function showSubpage(name: SubpageName): void {
   }
   cancelRemove();
   cancelRetentionShorten();
+  reportUpdateSeen();
 }
 
 for (const button of subnavButtons) {
@@ -1106,7 +1112,34 @@ function renderUpdate(s: MainWindowStrings, view: UpdateView): void {
   // "Pronta para instalar" is announced once, when it becomes ready (spec §6, accessibility).
   if (view.state === 'ready' && updateShownState !== 'ready') announce(card?.text ?? '');
   updateShownState = view.state;
+
+  // A new version not shown yet (D19): the dot on Configurações and "Nova versão" in the provider card.
+  const dot = byId('nav-update-dot');
+  dot.hidden = !view.unseen;
+  dot.setAttribute('aria-label', s.update.newBadge);
+  const badge = byId('sidebar-update-badge');
+  badge.hidden = !view.unseen;
+  badge.textContent = s.update.newBadge;
+  reportUpdateSeen();
 }
+
+/**
+ * The window shows the version — Início with its card, or Configurações › Geral with its row — in a window that is
+ * visible and focused: main records it as seen and the badges go (D19, FR-PKG-45). The card itself stays.
+ */
+function reportUpdateSeen(): void {
+  const view = currentStatus?.update;
+  if (!view?.unseen || view.latest === updateSeenSent) return;
+  const showing = (currentSection === 'home' && !updateCard.hidden) || (currentSection === 'settings' && currentSubpage === 'general');
+  if (!showing || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+  updateSeenSent = view.latest;
+  void bridge.updateAction({ action: 'seen' }).catch(() => {
+    updateSeenSent = null; // refused: the next repaint tries again
+  });
+}
+
+window.addEventListener('focus', reportUpdateSeen);
+document.addEventListener('visibilitychange', reportUpdateSeen);
 
 async function runUpdate(input: UpdateActionInput): Promise<void> {
   const s = texts;
@@ -2675,6 +2708,10 @@ async function init(): Promise<void> {
     if (currentSection === 'home' || guide?.screen === 'microphone') void loadMicrophone();
   });
   bridge.hotkey.onCapture(onCapture);
+  // A click on the notification of a new version: Início, where its card is (D19). Not over the first-run guide.
+  bridge.onUpdateReveal(() => {
+    if (!guide) showSection('home');
+  });
   texts = await bridge.getStrings();
   applyTexts(texts);
   fillAppearanceOptions(texts);

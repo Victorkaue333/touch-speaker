@@ -43,6 +43,7 @@ const CH = {
   hotkeyCapture: 'hotkey:capture',
   hotkeySet: 'hotkey:set',
   updateAction: 'update:action',
+  updateReveal: 'update:reveal',
   // spec primeira-execucao §10.
   onboardingFinish: 'onboarding:finish',
   openLink: 'app:open-link',
@@ -72,6 +73,10 @@ contextBridge.exposeInMainWorld('touchSpeakerApp', {
   setAppearance: (appearance: unknown) => ipcRenderer.invoke(CH.setAppearance, appearance),
   // Spec atualizacao-automatica §10: the action goes as is; main checks shape, state and system (FR-PKG-34).
   updateAction: (input: unknown) => ipcRenderer.invoke(CH.updateAction, input),
+  // A click on the notification of a new version: show Início, where its card is (atualizacao-automatica D19).
+  onUpdateReveal: (callback: () => void) => {
+    ipcRenderer.on(CH.updateReveal, () => callback());
+  },
   // Spec microfone-e-atalho §10: the test, the microphone of the card and the change of the hotkey. The window
   // never gets media permission nor audio: only the level and the outcome, through main.
   micTest: {

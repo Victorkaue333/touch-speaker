@@ -124,10 +124,12 @@ interface UpdateView {
   error: { phase: UpdateErrorPhase; code: UpdateErrorCode } | null;
   autoCheck: boolean;
   canInstall: boolean;
+  /** A version is offered that the window has not shown yet: the badge of the sidebar and the tray (D19). */
+  unseen: boolean;
 }
 
 type UpdateActionInput =
-  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' }
+  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' | 'seen' }
   | { action: 'set-auto-check'; enabled: boolean };
 type UpdateActionResult = { ok: true } | { ok: false; code: UpdateErrorCode };
 
@@ -158,6 +160,8 @@ interface UpdateStrings {
   autoCheck: string;
   autoCheckHint: string;
   writeFailed: string;
+  /** "Nova versão": the badge of the sidebar until the window shows the version (D19). */
+  newBadge: string;
 }
 
 type ThemeResult = { ok: true; theme: ThemePreference } | { ok: false; code: 'write_failed'; theme: ThemePreference };
@@ -708,6 +712,8 @@ interface TouchSpeakerAppApi {
   setTheme(theme: ThemePreference): Promise<ThemeResult>;
   setAppearance(appearance: Appearance): Promise<AppearanceResult>;
   updateAction(input: UpdateActionInput): Promise<UpdateActionResult>;
+  /** main → window: a click on the notification of a new version (atualizacao-automatica D19). */
+  onUpdateReveal(callback: () => void): void;
   /** Spec historico §10 (+ stats, FR-HIST-22). */
   history: HistoryApi;
   /** Spec microfone-e-atalho §10. */

@@ -64,6 +64,8 @@
             <button type="button" class="nav-item" data-section="settings">
               <svg class="nav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>
               <span class="nav-label" data-text="navSettings"></span>
+              <!-- A new version the window has not shown yet (atualizacao-automatica D19): a dot in the accent, also in the rail. -->
+              <span class="nav-dot" id="nav-update-dot" role="img" hidden></span>
             </button>
           </li>
         </ul>
@@ -73,6 +75,8 @@
           <span class="badge" id="sidebar-status-badge" data-dot></span>
           <!-- The version of the app (microfone-e-atalho FR-UI-98, D14): "Versão 0.1.2", "· desenvolvimento" in npm run dev. -->
           <span class="sidebar-version" id="sidebar-version"></span>
+          <!-- "Nova versão" until the window shows it (atualizacao-automatica D19, FR-PKG-45). -->
+          <span class="badge" id="sidebar-update-badge" data-tone="ok" data-dot hidden></span>
         </div>
       </nav>
 

@@ -101,7 +101,7 @@ export function asLoginItemInput(args: readonly unknown[]): { enabled: boolean }
   return typeof payload.enabled === 'boolean' ? { enabled: payload.enabled } : null;
 }
 
-const UPDATE_ACTIONS = ['check', 'download', 'install', 'open-release', 'skip'] as const;
+const UPDATE_ACTIONS = ['check', 'download', 'install', 'open-release', 'skip', 'seen'] as const;
 
 /**
  * update:action (spec atualizacao-automatica §10, FR-PKG-34) — `{ action }` with one of the five actions, or

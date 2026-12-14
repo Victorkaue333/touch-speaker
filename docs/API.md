@@ -590,16 +590,17 @@ interface UpdateView {
   error: { phase: 'check' | 'download' | 'install'; code: UpdateErrorCode } | null; // só de um pedido da pessoa
   autoCheck: boolean;
   canInstall: boolean;             // false no macOS: só a página do Release
+  unseen: boolean;                 // versão oferecida que a janela ainda não mostrou: o selo (D19)
 }
 type UpdateActionInput =
-  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' }
+  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' | 'seen' }
   | { action: 'set-auto-check'; enabled: boolean };
 type UpdateActionResult = { ok: true } | { ok: false; code: UpdateErrorCode };
 ```
 
 - **`disabled`** sem empacotar (`npm run dev`, `npm start`): nenhuma procura, nenhum botão; toda ação é recusada.
 - **`check`** ("Procurar agora") ignora o interruptor e a versão pulada; mostra `checking` e depois o resultado. A
-  procura automática (10 s depois de abrir e a cada 6 h, contadas do fim da última) não mostra `checking` e, se falha,
+  procura automática (10 s depois de abrir e a cada 30 min, contadas do fim da última — D20; era 6 h) não mostra `checking` e, se falha,
   só registra no log: a tela fica como estava (FR-PKG-31).
 - **`download`** (Windows): `SHA256SUMS.txt`, depois o instalador para `.part`; hash diferente → arquivo apagado,
   `error` `checksum`; igual → `ready`. Repetir depois de um erro de download ou instalação baixa de novo.
@@ -610,11 +611,19 @@ type UpdateActionResult = { ok: true } | { ok: false; code: UpdateErrorCode };
 - **`open-release`** (macOS): abre `https://github.com/Victorkaue333/touch-speaker/releases/latest`, URL fixa no main.
 - **`skip`** grava `updates.skippedVersion`; **`set-auto-check`** grava `updates.autoCheck` e vale na hora — os dois
   pela fila única do `config.json` (`withUpdates`); falha → `write_failed`, e o interruptor volta.
-- **Log** (só metadados): `update_check` (`trigger`, `outcome`, `current`, `latest`, `ms`), `update_download`
+- **`seen`** (D19, FR-PKG-45): a janela visível e em foco mostrou o Início com o card ou Configurações › Geral — grava
+  `updates.seenVersion` e `unseen` vira `false` (o card fica). Sem versão oferecida ou já vista, não grava nada.
+  `download`, `open-release` e `install` também marcam a versão como vista.
+- **Notificação do sistema** (D19, FR-PKG-42…44): só a procura **automática** que acha versão diferente de
+  `updates.notifiedVersion` mostra uma `Notification` ("Nova versão do Touch Speaker" / "A versão X chegou. Clique
+  para ver e atualizar."), uma vez por versão, adiada até a sessão de ditado ficar livre; grava `notifiedVersion`.
+  O clique abre a janela no Início — se ela já está aberta, o main manda **`update:reveal`** (main → janela, sem
+  payload; preload `onUpdateReveal`), e a janela vai ao Início (não sai do guia de primeiros passos).
+- **Log** (só metadados): `update_notified` (`version`, `shown`), `update_seen` (`version`), `update_check` (`trigger`, `outcome`, `current`, `latest`, `ms`), `update_download`
   (`outcome`, `ms`, `bytes`), `update_install` (`mode`, `from`, `to`), `update_failed` (`phase`, `code`, `status`
   HTTP quando houver), `update_skipped` (`version`), `update_auto_check` (`enabled`), `update_open_release`
   (`latest`), `update_config_write_failed` (`name`). Nunca caminho, conteúdo baixado nem texto.
-- **Compatibilidade:** só adiciona — `AppStatus` ganha `update`; o `settings:save` não muda.
+- **Compatibilidade:** só adiciona — `AppStatus` ganha `update` (e, em 14/dez/2026, `update.unseen`); `update:action` ganha `seen`; canal novo `update:reveal`; o `settings:save` não muda.
 
 ### Histórico (`history:*`)
 

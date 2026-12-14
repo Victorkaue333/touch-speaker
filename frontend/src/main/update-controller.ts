@@ -1,10 +1,12 @@
 // The update of the installed app (spec atualizacao-automatica §8, ADR-15): owner of the update state, in memory
-// only. Looks for a newer Release 10 s after opening and every 6 h (with updates.autoCheck), or on "Procurar agora";
+// only. Looks for a newer Release 10 s after opening and every 30 min (D20; with updates.autoCheck), or on "Procurar agora";
 // on Windows downloads only when asked, checks the SHA-256 against SHA256SUMS.txt, and restarts into the installer
 // only with the dictation session free (FR-PKG-28). macOS only points to the Release page (D2). Unpackaged: nothing.
+// A version found by an automatic check is announced once by a system notification, never during a dictation, and
+// stays "unseen" (the badge of the sidebar and the tray) until the window shows it (D19, FR-PKG-42…46).
 // Pure: network, disk and process come through UpdatePort; clock and timers are injectable (TEST-038).
 import type { UpdateActionInput, UpdateActionResult, UpdateErrorCode, UpdateErrorPhase, UpdateStateName, UpdateView } from '../shared/ipc';
-import { type ConfigUpdateResult, type RawConfig, withUpdates } from './config';
+import { type AppConfig, type ConfigUpdateResult, type RawConfig, withUpdates } from './config';
 import type { LogFields, LogPort } from './logger';
 import {
   findChecksum,
@@ -18,7 +20,8 @@ import {
 } from './release-check';
 
 export const FIRST_CHECK_DELAY_MS = 10_000;
-export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+/** 48 requests a day per installed app, far below the 60/h of the GitHub API without a token (D20, RISK-066). */
+export const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 /** NSIS of electron-builder: install over the old one, silently, and open the app again (spec §1.4). */
 export const RESTART_INSTALLER_ARGS: readonly string[] = ['--updated', '/S', '--force-run'];
 /** "Sair" with an installer ready: same, without opening the app again (FR-PKG-29). */
@@ -68,6 +71,11 @@ export interface UpdateControllerDeps {
   /** config.json updates.autoCheck and updates.skippedVersion, read at startup. */
   autoCheck: boolean;
   skippedVersion: string | null;
+  /** config.json updates.notifiedVersion and updates.seenVersion, read at startup (D19); absent = none. */
+  notifiedVersion?: string | null;
+  seenVersion?: string | null;
+  /** Shows the system notification of `version` (D19); false when the system has none. Absent: never notifies. */
+  notify?: (version: string) => boolean;
   writer: { update(mutate: (raw: RawConfig) => RawConfig): Promise<ConfigUpdateResult> };
   log: LogPort;
   /** session.phase() === 'idle' and no paste in progress. */
@@ -83,6 +91,8 @@ export interface UpdateControllerDeps {
   now?: () => number;
   timers?: UpdateTimers;
 }
+
+type RawUpdates = AppConfig['updates'];
 
 interface FoundRelease {
   version: string;
@@ -113,6 +123,10 @@ export class UpdateController {
   private error: { phase: UpdateErrorPhase; code: UpdateErrorCode } | null = null;
   private autoCheck: boolean;
   private skipped: string | null;
+  private notified: string | null;
+  private seen: string | null;
+  /** A version to announce as soon as the session is free (FR-PKG-43). */
+  private pendingNotice: string | null = null;
   private timer: unknown = null;
   private inFlight: Promise<UpdateActionResult> | null = null;
   private readonly now: () => number;
@@ -123,6 +137,8 @@ export class UpdateController {
     this.state = deps.packaged ? 'idle' : 'disabled';
     this.autoCheck = deps.autoCheck;
     this.skipped = deps.skippedVersion;
+    this.notified = deps.notifiedVersion ?? null;
+    this.seen = deps.seenVersion ?? null;
     this.now = deps.now ?? Date.now;
     this.timers = deps.timers ?? realTimers;
     this.canInstall = deps.platform === 'win32';
@@ -144,6 +160,7 @@ export class UpdateController {
       error: this.state === 'error' ? this.error : null,
       autoCheck: this.autoCheck,
       canInstall: this.canInstall,
+      unseen: this.release !== null && this.release.version !== this.seen,
     };
   }
 
@@ -162,6 +179,7 @@ export class UpdateController {
       case 'skip':
         return this.state === 'available';
       case 'set-auto-check':
+      case 'seen':
         return true;
     }
   }
@@ -169,6 +187,9 @@ export class UpdateController {
   /** Runs an action from the window or the tray; an action not allowed now answers `busy` or `unsupported`. */
   run(input: UpdateActionInput): Promise<UpdateActionResult> {
     if (!this.allows(input)) return Promise.resolve(fail(this.state === 'disabled' ? 'unsupported' : 'busy'));
+    // Acting on the version (here or in the tray) is seeing it (FR-PKG-45).
+    // Its own push of the state carries the change, so no extra one here.
+    if (input.action === 'download' || input.action === 'install' || input.action === 'open-release') void this.markSeen(false);
     switch (input.action) {
       case 'check':
         return this.check('manual');
@@ -184,6 +205,8 @@ export class UpdateController {
         return this.skip();
       case 'set-auto-check':
         return this.setAutoCheck(input.enabled);
+      case 'seen':
+        return this.markSeen();
     }
   }
 
@@ -195,6 +218,7 @@ export class UpdateController {
   /** The session changed (after the queued hotkey had its turn): a pending restart goes on if it is free now. */
   onSessionUpdate(): void {
     if (this.state === 'waiting' && this.deps.isSessionFree()) void this.install('restart');
+    this.flushNotice();
   }
 
   // ---- Check (FR-PKG-19…23, 31…33, 35, 38) -------------------------------------------------------
@@ -236,6 +260,7 @@ export class UpdateController {
     const result = this.applyCheck(trigger, outcome, read, started);
     if (this.autoCheck) this.schedule(CHECK_INTERVAL_MS, 'interval');
     this.deps.onChange();
+    this.flushNotice();
     return result;
   }
 
@@ -283,6 +308,8 @@ export class UpdateController {
     this.release = found;
     this.state = 'available';
     this.error = null;
+    // Only what was found by itself is announced: "Procurar agora" is answered in the window (FR-PKG-42).
+    if (this.deps.notify && trigger !== 'manual' && found.version !== this.notified) this.pendingNotice = found.version;
     return ok;
   }
 
@@ -437,6 +464,42 @@ export class UpdateController {
     return ok;
   }
 
+  // ---- Notice and badge (D19, FR-PKG-42…46) ----------------------------------------------------------
+
+  /** Shows the pending notification, once per version, only with the session free and the version still offered. */
+  private flushNotice(): void {
+    const version = this.pendingNotice;
+    if (!version || !this.deps.isSessionFree()) return;
+    this.pendingNotice = null;
+    if (this.state !== 'available' || this.release?.version !== version || this.notified === version) return;
+    // In memory first: a failed write never repeats the notification within this run.
+    this.notified = version;
+    let shown = false;
+    try {
+      shown = this.deps.notify?.(version) ?? false;
+    } catch {
+      shown = false;
+    }
+    this.deps.log.info('update_notified', { version, shown });
+    void this.persist({ notifiedVersion: version });
+  }
+
+  /** The window showed the version (Início card or Geral), or the person acted on it: the badge goes (FR-PKG-45). */
+  private async markSeen(push = true): Promise<UpdateActionResult> {
+    const version = this.release?.version;
+    if (!version || version === this.seen) return ok;
+    this.seen = version;
+    if (push) this.deps.onChange();
+    this.deps.log.info('update_seen', { version });
+    return (await this.persist({ seenVersion: version })) ? ok : fail('write_failed');
+  }
+
+  private async persist(fields: Partial<RawUpdates>): Promise<boolean> {
+    const written = await this.deps.writer.update((raw) => withUpdates(raw, fields));
+    if (!written.ok) this.deps.log.error('update_config_write_failed', { name: written.name });
+    return written.ok;
+  }
+
   // ---- Helpers ---------------------------------------------------------------------------------------
 
   private schedule(ms: number, trigger: CheckTrigger): void {
@@ -456,6 +519,7 @@ export class UpdateController {
   /** Forgets the found release; a downloaded installer of it is deleted. */
   private dropRelease(): void {
     if (this.release) this.deps.port.discardDownload();
+    this.pendingNotice = null;
     this.release = null;
     this.expectedHash = null;
     this.percent = null;
@@ -482,12 +546,19 @@ export interface TrayUpdateTexts {
   trayUpdateDownloading: (percent: number) => string;
   trayUpdateInstall: string;
   trayUpdateWaiting: string;
+  trayUpdateNew: (label: string) => string;
 }
 
 export function trayUpdateItem(
   view: UpdateView,
   t: TrayUpdateTexts,
-): { label: string; action: 'download' | 'install' | 'open-release' | null } | null {
+): { label: string; action: 'download' | 'install' | 'open-release' | null; isNew: boolean } | null {
+  const item = baseTrayItem(view, t);
+  // Not seen in the window yet (D19): "Novo — …" here and a line in the tooltip, until it is.
+  return item && (view.unseen ? { ...item, label: t.trayUpdateNew(item.label), isNew: true } : { ...item, isNew: false });
+}
+
+function baseTrayItem(view: UpdateView, t: TrayUpdateTexts): { label: string; action: 'download' | 'install' | 'open-release' | null } | null {
   switch (view.state) {
     case 'available':
       if (!view.latest) return null;

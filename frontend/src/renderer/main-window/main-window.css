@@ -1342,6 +1342,16 @@ select[aria-invalid='true'] {
   font-size: var(--ts-font-size-xs);
 }
 
+/* A new version the window has not shown yet (atualizacao-automatica D19): an 8 px dot in the accent on Configurações,
+   beside the word "Nova versão" in the provider card — never colour alone. */
+.nav-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ts-accent-fill);
+}
+
 .hero-actions {
   margin-top: var(--ts-space-1);
 }

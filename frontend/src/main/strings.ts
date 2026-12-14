@@ -48,6 +48,13 @@ export function stringsFor(platform: NodeJS.Platform) {
     trayUpdateDownloading: (percent: number) => `Baixando atualização… ${percent}%`,
     trayUpdateInstall: 'Reiniciar e atualizar',
     trayUpdateWaiting: 'Atualiza assim que o ditado terminar',
+    // Versão nova ainda não vista (D19): o item do menu ganha "Novo" e a dica do ícone, a linha de baixo.
+    trayUpdateNew: (label: string) => `Novo — ${label}`,
+    trayUpdateTooltip: 'nova versão disponível',
+    // A notificação do sistema, uma vez por versão (D19).
+    updateNoticeTitle: 'Nova versão do Touch Speaker',
+    updateNoticeBody: (version: string) =>
+      mac ? `A versão ${version} chegou. Clique para ver e baixar.` : `A versão ${version} chegou. Clique para ver e atualizar.`,
     // Main window — "Como ditar" lines with the values in use (spec janela-principal §7, §10).
     homeHold: (key: string, ms: number) => `Segure ${key} por ${ms} ms ou mais, fale e solte: o texto aparece no cursor.`,
     homeTap: (key: string) => `Toque rápido em ${key}: grava com as mãos livres até o próximo toque.`,
@@ -398,6 +405,7 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
       autoCheck: 'Procurar atualizações automaticamente',
       autoCheckHint: 'Consulta a página de versões do Touch Speaker no GitHub. Nada seu é enviado.',
       writeFailed: 'Não foi possível salvar a preferência',
+      newBadge: 'Nova versão',
     },
     // Guia de primeiros passos (spec primeira-execucao §7; textos escritos do zero — ADR-07).
     onboarding: {

@@ -78,6 +78,8 @@ export const Channel = {
   HotkeySet: 'hotkey:set',
   // ---- main ⇄ main window, update (spec atualizacao-automatica §10) ----
   UpdateAction: 'update:action',
+  /** main → window: show where the update is (Início), after a click on its notification (D19, FR-PKG-44). */
+  UpdateReveal: 'update:reveal',
   // ---- main ⇄ main window, first-run guide (spec primeira-execucao §10) ----
   OnboardingFinish: 'onboarding:finish',
   AppOpenLink: 'app:open-link',
@@ -347,10 +349,12 @@ export interface UpdateView {
   autoCheck: boolean;
   /** false on macOS: only the Release page (D2). */
   canInstall: boolean;
+  /** A version is offered that the window has not shown yet: the badge of the sidebar and the tray (D19). */
+  unseen: boolean;
 }
 
 export type UpdateActionInput =
-  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' }
+  | { action: 'check' | 'download' | 'install' | 'open-release' | 'skip' | 'seen' }
   | { action: 'set-auto-check'; enabled: boolean };
 
 export type UpdateActionResult = { ok: true } | { ok: false; code: UpdateErrorCode };
@@ -615,6 +619,8 @@ export interface UpdateStrings {
   autoCheck: string;
   autoCheckHint: string;
   writeFailed: string;
+  /** "Nova versão": the badge of the sidebar until the window shows the version (D19). */
+  newBadge: string;
 }
 
 /** The sub-navigation and group labels of Configurações (spec aparencia-personalizavel FR-UI-57, FR-UI-61, D12). */

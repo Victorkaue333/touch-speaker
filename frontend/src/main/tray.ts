@@ -10,6 +10,8 @@ export type TrayOpenTrigger = 'tray_menu' | 'tray_double_click';
 export interface TrayUpdateItem {
   label: string;
   onClick: (() => void) | null;
+  /** Not seen in the window yet (atualizacao-automatica D19): the tooltip says so too. */
+  isNew: boolean;
 }
 
 export interface TrayOptions {
@@ -78,7 +80,8 @@ export class AppTray {
 
   /** The update item, or null for none (FR-PKG-23, FR-PKG-25…28). */
   setUpdateItem(item: TrayUpdateItem | null): void {
-    if (item?.label === this.updateItem?.label && Boolean(item?.onClick) === Boolean(this.updateItem?.onClick)) return;
+    const same = item?.label === this.updateItem?.label && item?.isNew === this.updateItem?.isNew;
+    if (same && Boolean(item?.onClick) === Boolean(this.updateItem?.onClick)) return;
     this.updateItem = item;
     this.render();
   }
@@ -115,7 +118,7 @@ export class AppTray {
       recording: t.trayRecording,
       ready: t.trayReady,
     }[statusKey];
-    this.tray.setToolTip(status);
+    this.tray.setToolTip(this.updateItem?.isNew ? `${status} · ${t.trayUpdateTooltip}` : status);
     const labels: Record<TrayAction, string> = {
       open_accessibility: t.trayOpenAccessibility,
       retry_hook: t.trayRetry,

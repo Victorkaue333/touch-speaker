@@ -12,8 +12,8 @@ import { rendererFunction } from './renderer-source';
 // the two config.json fields and what the window shows for each state.
 
 describe('update:action (FR-PKG-34, crit. 18)', () => {
-  it('accepts exactly the six forms', () => {
-    for (const action of ['check', 'download', 'install', 'open-release', 'skip'] as const) {
+  it('accepts exactly the seven forms (seen: D19)', () => {
+    for (const action of ['check', 'download', 'install', 'open-release', 'skip', 'seen'] as const) {
       assert.deepEqual(asUpdateActionInput([{ action }]), { action });
     }
     assert.deepEqual(asUpdateActionInput([{ action: 'set-auto-check', enabled: false }]), { action: 'set-auto-check', enabled: false });
@@ -28,6 +28,7 @@ describe('update:action (FR-PKG-34, crit. 18)', () => {
       [{ action: 'set-auto-check' }],
       [{ action: 'set-auto-check', enabled: 'true' }],
       [{ action: 'set-auto-check', enabled: true, extra: 1 }],
+      [{ action: 'seen', version: '0.2.1' }],
       [{ action: 'check' }, { action: 'check' }],
       ['check'],
       [null],
@@ -44,16 +45,36 @@ describe('update:action (FR-PKG-34, crit. 18)', () => {
     assert.match(preload('main-window.ts'), /updateAction: \(input: unknown\) => ipcRenderer\.invoke\(CH\.updateAction, input\)/);
     assert.doesNotMatch(preload('pill.ts'), /update:action/);
   });
+
+  it('update:reveal is main → window only, in the window preload only, with no payload (D19, FR-PKG-44)', () => {
+    const preload = (name: string) => readFileSync(path.join(__dirname, '..', '..', 'src', 'preload', name), 'utf8');
+    assert.equal(Channel.UpdateReveal, 'update:reveal');
+    assert.match(preload('main-window.ts'), /ipcRenderer\.on\(CH\.updateReveal, \(\) => callback\(\)\)/);
+    assert.doesNotMatch(preload('main-window.ts'), /invoke\(CH\.updateReveal/);
+    assert.doesNotMatch(preload('pill.ts'), /update:reveal/);
+  });
 });
 
 describe('config.json updates (FR-PKG-37, FR-PKG-38; §9)', () => {
-  it('defaults: check on, nothing skipped', () => {
-    assert.deepEqual(DEFAULT_CONFIG.updates, { autoCheck: true, skippedVersion: null });
+  it('defaults: check on, nothing skipped, notified or seen', () => {
+    assert.deepEqual(DEFAULT_CONFIG.updates, { autoCheck: true, skippedVersion: null, notifiedVersion: null, seenVersion: null });
+  });
+
+  it('notifiedVersion and seenVersion (D19): N.N.N or null kept, anything else back to null with "updates"', () => {
+    const ok = normalizeConfig({ updates: { notifiedVersion: '0.2.4', seenVersion: '0.2.3' } }, () => assert.fail('unexpected warning'));
+    assert.deepEqual(ok.updates, { autoCheck: true, skippedVersion: null, notifiedVersion: '0.2.4', seenVersion: '0.2.3' });
+    for (const updates of [{ notifiedVersion: 'v0.2.4' }, { seenVersion: 3 }, { seenVersion: '0.2.4 ' }]) {
+      const warnings: string[] = [];
+      const config = normalizeConfig({ updates }, (f) => warnings.push(f));
+      assert.deepEqual(warnings, ['updates'], JSON.stringify(updates));
+      assert.equal(config.updates.notifiedVersion, null);
+      assert.equal(config.updates.seenVersion, null);
+    }
   });
 
   it('valid values are kept; each invalid field falls back to its default with config_invalid_field "updates"', () => {
     const ok = normalizeConfig({ updates: { autoCheck: false, skippedVersion: '0.2.1' } }, () => assert.fail('unexpected warning'));
-    assert.deepEqual(ok.updates, { autoCheck: false, skippedVersion: '0.2.1' });
+    assert.deepEqual(ok.updates, { autoCheck: false, skippedVersion: '0.2.1', notifiedVersion: null, seenVersion: null });
     for (const updates of [
       { autoCheck: 'yes' },
       { skippedVersion: 'v0.2.1' },
@@ -68,7 +89,7 @@ describe('config.json updates (FR-PKG-37, FR-PKG-38; §9)', () => {
       assert.equal(typeof config.updates.autoCheck, 'boolean');
     }
     const half = normalizeConfig({ updates: { autoCheck: false, skippedVersion: 'x' } }, () => undefined);
-    assert.deepEqual(half.updates, { autoCheck: false, skippedVersion: null });
+    assert.deepEqual(half.updates, { autoCheck: false, skippedVersion: null, notifiedVersion: null, seenVersion: null });
   });
 
   it('withUpdates changes only its keys and keeps the rest', () => {
@@ -103,6 +124,7 @@ describe('what the window shows (FR-PKG-22, 23, 25, 26, 36; §7)', () => {
     error: null,
     autoCheck: true,
     canInstall: true,
+    unseen: false,
     ...extra,
   });
 

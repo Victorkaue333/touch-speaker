@@ -163,7 +163,7 @@ a partir do processo main — a segunda só no app empacotado, desde 14/dez/2026
 | Destino | O que vai | Onde |
 | --- | --- | --- |
 | `POST https://api.groq.com/openai/v1/audio/transcriptions` | Áudio da gravação (`audio.webm`) + `model`, `language`, `temperature`, `response_format`; desde 14/dez/2026, com dicionário, o `prompt` com as formas "escrever" dos termos (só na transcrição final, até 400 caracteres); header `Authorization` | `src/main/transcribe/groq.ts:6`, `:54-69` |
-| `GET https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest`; `GET https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/{SHA256SUMS.txt, Touch-Speaker-Setup-win-x64.exe}` (e o redirecionamento HTTPS do GitHub) | Nada do usuário: só o pedido, com `User-Agent: Touch-Speaker`, sem token. A cada 6 h com `updates.autoCheck` ligado (desligável em Configurações › Geral); o instalador só a pedido | `src/main/update-port.ts`, `src/main/release-check.ts` |
+| `GET https://api.github.com/repos/Victorkaue333/touch-speaker/releases/latest`; `GET https://github.com/Victorkaue333/touch-speaker/releases/download/<tag>/{SHA256SUMS.txt, Touch-Speaker-Setup-win-x64.exe}` (e o redirecionamento HTTPS do GitHub) | Nada do usuário: só o pedido, com `User-Agent: Touch-Speaker`, sem token. A cada 30 min (era 6 h até 14/dez/2026) com `updates.autoCheck` ligado (desligável em Configurações › Geral); o instalador só a pedido | `src/main/update-port.ts`, `src/main/release-check.ts` |
 
 - **Atualização (ADR-15):** o instalador baixado só é executado se o SHA-256 bater com o `SHA256SUMS.txt` do mesmo
   Release, conferido no fim do download e de novo logo antes do `spawn`; a URL inicial tem de ser exatamente a do

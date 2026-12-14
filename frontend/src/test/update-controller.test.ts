@@ -173,7 +173,8 @@ describe('cadence and packaged only (FR-PKG-19…21, FR-PKG-37, FR-PKG-39; NFR-1
     assert.deepEqual(h.port.calls, []);
   });
 
-  it('packaged: empties the folder, checks 10 s after opening and then every 6 h from the end of the last check', async () => {
+  it('packaged: empties the folder, checks 10 s after opening and then every 30 min from the end of the last check (D20)', async () => {
+    assert.equal(CHECK_INTERVAL_MS, 30 * 60 * 1000);
     const h = make();
     h.ctl.start();
     assert.deepEqual(h.port.calls, ['clear']);
@@ -241,6 +242,7 @@ describe('check and notice (FR-PKG-22, 23, 31, 32, 38)', () => {
       error: null,
       autoCheck: true,
       canInstall: true,
+      unseen: true,
     });
     assert.deepEqual(h.port.calls, [`json ${LATEST_RELEASE_URL}`]);
   });
@@ -485,18 +487,139 @@ describe('macOS, actions and log (FR-PKG-30, 33, 34)', () => {
 describe('tray item (FR-PKG-23, 25, 26, 28)', () => {
   const t = stringsFor('win32');
   const view = (state: string, extra: object = {}) =>
-    ({ state, current: '0.2.0', latest: '0.2.1', percent: null, error: null, autoCheck: true, canInstall: true, ...extra }) as never;
+    ({ state, current: '0.2.0', latest: '0.2.1', percent: null, error: null, autoCheck: true, canInstall: true, unseen: false, ...extra }) as never;
 
   it('a label per state, clickable only with something to do', () => {
-    assert.deepEqual(trayUpdateItem(view('available'), t), { label: 'Baixar e instalar a versão 0.2.1', action: 'download' });
+    assert.deepEqual(trayUpdateItem(view('available'), t), { label: 'Baixar e instalar a versão 0.2.1', action: 'download', isNew: false });
     assert.deepEqual(trayUpdateItem(view('available', { canInstall: false }), stringsFor('darwin')), {
       label: 'Abrir página de download (versão 0.2.1)',
       action: 'open-release',
+      isNew: false,
     });
-    assert.deepEqual(trayUpdateItem(view('downloading', { percent: 48 }), t), { label: 'Baixando atualização… 48%', action: null });
-    assert.deepEqual(trayUpdateItem(view('ready'), t), { label: 'Reiniciar e atualizar', action: 'install' });
-    assert.deepEqual(trayUpdateItem(view('waiting'), t), { label: 'Atualiza assim que o ditado terminar', action: null });
+    assert.deepEqual(trayUpdateItem(view('downloading', { percent: 48 }), t), { label: 'Baixando atualização… 48%', action: null, isNew: false });
+    assert.deepEqual(trayUpdateItem(view('ready'), t), { label: 'Reiniciar e atualizar', action: 'install', isNew: false });
+    assert.deepEqual(trayUpdateItem(view('waiting'), t), { label: 'Atualiza assim que o ditado terminar', action: null, isNew: false });
     for (const state of ['disabled', 'idle', 'checking', 'up-to-date', 'skipped', 'error']) assert.equal(trayUpdateItem(view(state), t), null);
+  });
+
+  it('not seen yet (D19): "Novo — " before the label, and isNew for the tooltip', () => {
+    assert.deepEqual(trayUpdateItem(view('available', { unseen: true }), t), {
+      label: 'Novo — Baixar e instalar a versão 0.2.1',
+      action: 'download',
+      isNew: true,
+    });
+  });
+});
+
+describe('system notification and "seen" (D19; FR-PKG-42…46; TEST-060)', () => {
+  function noticeHarness(overrides: Partial<UpdateControllerDeps> = {}) {
+    const notices: string[] = [];
+    const h = make({ notify: (version) => (notices.push(version), true), ...overrides });
+    return { ...h, notices };
+  }
+
+  it('a version found by itself is notified once, and notifiedVersion is written', async () => {
+    const h = noticeHarness();
+    await h.ctl.check('startup');
+    assert.deepEqual(h.notices, ['0.2.1']);
+    assert.deepEqual(h.writes.at(-1), { version: 1, updates: { notifiedVersion: '0.2.1' } });
+    assert.deepEqual(h.logs.find((l) => l.event === 'update_notified')?.fields, { version: '0.2.1', shown: true });
+    await h.ctl.check('interval');
+    await h.ctl.check('interval');
+    assert.deepEqual(h.notices, ['0.2.1']);
+  });
+
+  it('a version already notified in an earlier run is not notified again; a newer one is', async () => {
+    const h = noticeHarness({ notifiedVersion: '0.2.1' });
+    await h.ctl.check('startup');
+    assert.deepEqual(h.notices, []);
+    h.port.json = { ok: true, value: releaseJson('0.2.2') };
+    await h.ctl.check('interval');
+    assert.deepEqual(h.notices, ['0.2.2']);
+  });
+
+  it('a failed write never repeats the notification in the same run', async () => {
+    const h = noticeHarness({ writer: { update: () => Promise.resolve({ ok: false, reason: 'write_failed', name: 'EPERM' }) } });
+    await h.ctl.check('startup');
+    await h.ctl.check('interval');
+    assert.deepEqual(h.notices, ['0.2.1']);
+  });
+
+  it('"Procurar agora" never notifies: the person is looking at the window', async () => {
+    const h = noticeHarness();
+    await h.ctl.check('manual');
+    assert.deepEqual(h.notices, []);
+  });
+
+  it('never during a dictation: waits for the session to be free (FR-PKG-43)', async () => {
+    const h = noticeHarness();
+    h.session.free = false;
+    await h.ctl.check('startup');
+    assert.deepEqual(h.notices, []);
+    h.ctl.onSessionUpdate();
+    assert.deepEqual(h.notices, []);
+    h.session.free = true;
+    h.ctl.onSessionUpdate();
+    assert.deepEqual(h.notices, ['0.2.1']);
+    h.ctl.onSessionUpdate();
+    assert.deepEqual(h.notices, ['0.2.1']);
+  });
+
+  it('a pending notice is dropped when the version stops being offered (skipped, or no longer newer)', async () => {
+    const h = noticeHarness();
+    h.session.free = false;
+    await h.ctl.check('startup');
+    await h.ctl.run({ action: 'skip' });
+    h.session.free = true;
+    h.ctl.onSessionUpdate();
+    assert.deepEqual(h.notices, []);
+  });
+
+  it('a skipped version is never notified, nor in the unpackaged app', async () => {
+    const skipped = noticeHarness({ skippedVersion: '0.2.1' });
+    await skipped.ctl.check('startup');
+    assert.deepEqual(skipped.notices, []);
+    const dev = noticeHarness({ packaged: false });
+    dev.ctl.start();
+    await dev.ctl.check('startup');
+    assert.deepEqual(dev.notices, []);
+  });
+
+  it('unseen until the window shows it; "seen" writes seenVersion and the badge goes, the card stays', async () => {
+    const h = noticeHarness();
+    await h.ctl.check('startup');
+    assert.equal(h.ctl.view().unseen, true);
+    assert.equal(h.ctl.allows({ action: 'seen' }), true);
+    assert.deepEqual(await h.ctl.run({ action: 'seen' }), { ok: true });
+    assert.equal(h.ctl.view().unseen, false);
+    assert.equal(h.ctl.view().state, 'available');
+    assert.deepEqual(h.writes.at(-1)?.updates, { notifiedVersion: '0.2.1', seenVersion: '0.2.1' });
+    const writes = h.writes.length;
+    await h.ctl.run({ action: 'seen' });
+    assert.equal(h.writes.length, writes, 'seen twice writes once');
+  });
+
+  it('a version seen in an earlier run starts seen; a newer one is unseen again', async () => {
+    const h = noticeHarness({ seenVersion: '0.2.1' });
+    await h.ctl.check('startup');
+    assert.equal(h.ctl.view().unseen, false);
+    h.port.json = { ok: true, value: releaseJson('0.2.2') };
+    await h.ctl.check('interval');
+    assert.equal(h.ctl.view().unseen, true);
+  });
+
+  it('acting on the version (download, here or in the tray) is seeing it', async () => {
+    const h = noticeHarness();
+    await h.ctl.check('startup');
+    await h.ctl.run({ action: 'download' });
+    assert.equal(h.ctl.view().unseen, false);
+  });
+
+  it('nothing offered: unseen is false and "seen" changes nothing', async () => {
+    const h = noticeHarness();
+    assert.equal(h.ctl.view().unseen, false);
+    assert.deepEqual(await h.ctl.run({ action: 'seen' }), { ok: true });
+    assert.deepEqual(h.writes, []);
   });
 });
 

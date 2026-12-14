@@ -12,7 +12,14 @@ import type { Logger } from './logger';
 import { isMainWindowSender } from './main-window-ipc';
 import { mainWindowStrings } from './strings';
 
-export type MainWindowTrigger = 'tray_menu' | 'tray_double_click' | 'second_instance' | 'first_run' | 'onboarding_resume';
+export type MainWindowTrigger =
+  | 'tray_menu'
+  | 'tray_double_click'
+  | 'second_instance'
+  | 'first_run'
+  | 'onboarding_resume'
+  /** A click on the notification of a new version (atualizacao-automatica D19). */
+  | 'update_notification';
 /** `onboarding` starts the guide at the welcome; `onboarding-resume` at the first step still to do (FR-UI-106). */
 export type MainWindowSection = 'home' | 'onboarding' | 'onboarding-resume';
 
