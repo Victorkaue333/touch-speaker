@@ -26,6 +26,19 @@ const CH = {
   historyChanged: 'history:changed',
   setTheme: 'theme:set',
   setAppearance: 'appearance:set',
+  // spec microfone-e-atalho §10.
+  micTestStart: 'mic-test:start',
+  micTestStop: 'mic-test:stop',
+  micTestLevel: 'mic-test:level',
+  micTestEnd: 'mic-test:end',
+  microphoneGet: 'microphone:get',
+  microphoneSet: 'microphone:set',
+  microphoneChanged: 'microphone:changed',
+  microphoneOpenSettings: 'microphone:open-settings',
+  hotkeyCaptureStart: 'hotkey:capture-start',
+  hotkeyCaptureCancel: 'hotkey:capture-cancel',
+  hotkeyCapture: 'hotkey:capture',
+  hotkeySet: 'hotkey:set',
   updateAction: 'update:action',
 } as const;
 
@@ -49,6 +62,34 @@ contextBridge.exposeInMainWorld('touchSpeakerApp', {
   setAppearance: (appearance: unknown) => ipcRenderer.invoke(CH.setAppearance, appearance),
   // Spec atualizacao-automatica §10: the action goes as is; main checks shape, state and system (FR-PKG-34).
   updateAction: (input: unknown) => ipcRenderer.invoke(CH.updateAction, input),
+  // Spec microfone-e-atalho §10: the test, the microphone of the card and the change of the hotkey. The window
+  // never gets media permission nor audio: only the level and the outcome, through main.
+  micTest: {
+    start: () => ipcRenderer.invoke(CH.micTestStart),
+    stop: (testId: unknown) => ipcRenderer.invoke(CH.micTestStop, { testId }),
+    onLevel: (callback: (payload: unknown) => void) => {
+      ipcRenderer.on(CH.micTestLevel, (_event, payload: unknown) => callback(payload));
+    },
+    onEnd: (callback: (payload: unknown) => void) => {
+      ipcRenderer.on(CH.micTestEnd, (_event, payload: unknown) => callback(payload));
+    },
+  },
+  microphone: {
+    get: () => ipcRenderer.invoke(CH.microphoneGet),
+    set: (deviceId: unknown) => ipcRenderer.invoke(CH.microphoneSet, { deviceId }),
+    onChanged: (callback: () => void) => {
+      ipcRenderer.on(CH.microphoneChanged, () => callback());
+    },
+    openSettings: () => ipcRenderer.send(CH.microphoneOpenSettings),
+  },
+  hotkey: {
+    captureStart: () => ipcRenderer.invoke(CH.hotkeyCaptureStart),
+    captureCancel: () => ipcRenderer.invoke(CH.hotkeyCaptureCancel),
+    onCapture: (callback: (payload: unknown) => void) => {
+      ipcRenderer.on(CH.hotkeyCapture, (_event, payload: unknown) => callback(payload));
+    },
+    set: (hotkey: unknown, via: unknown) => ipcRenderer.invoke(CH.hotkeySet, { hotkey, via }),
+  },
   // Payloads are validated in main (src/main/history/ipc.ts); nothing here decides anything.
   history: {
     list: (input: unknown) => ipcRenderer.invoke(CH.historyList, input),

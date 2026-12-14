@@ -611,9 +611,28 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
   - **Card "Pronto para ditar"** (`#home-state-card`), no lugar dos antigos "Como ditar", "Estado" e "Chave da
     Groq": o `mic` da Lucide num círculo `--ts-hover` em `--ts-accent`; o título é o estado — "Pronto para ditar"
     com o `check` em `--ts-accent`, "Ouvindo…", "Falta a chave da Groq" (aviso) ou "A tecla de ditado não está
-    funcionando — reinicie o app" (erro), com a borda, o glifo e a cor do item abaixo —, a linha do microfone, a
+    funcionando — reinicie o app" (erro), com a borda, o glifo e a cor do item abaixo —, a
     tecla de ditado num `<kbd>` à direita e as três linhas de "Como ditar" (segurar, tocar, `Esc`). "Configurar
-    chave" continua no card quando falta a chave.
+    chave" continua no card quando falta a chave. Desde 14/dez/2026 (spec `microfone-e-atalho`) a linha do microfone
+    saiu (o card Microfone diz o estado) e o card ganhou dois botões contornados, **"Testar microfone"** e **"Trocar
+    atalho"** (`.hero-actions`), desabilitados enquanto a sessão não está parada; sem o hook, "Trocar atalho" fica
+    desabilitado com o motivo numa nota abaixo.
+  - **Modo de troca da tecla** (14/dez/2026), dentro do card, sob os botões (`.capture`): caixa com borda de 1 px
+    `--ts-border-strong`, raio `--ts-radius-md` e fundo `--ts-surface`. Mostra "Aperte a tecla nova (Esc cancela)"
+    numa região `aria-live="polite"`, a contagem dos 10 s (escondida do leitor de tela) e "Cancelar"; uma tecla não
+    aceita troca o texto pela lista das teclas aceitas; a aceita mostra o nome com "Usar esta tecla" (primário) e
+    "Cancelar", e, para Caps Lock e Alt direito/Option, um aviso em `--ts-notice` (`.capture-warning`) do que a tecla
+    também faz. Não há cor nova: tudo dos tokens.
+  - **Card "Microfone"** (14/dez/2026, `#mic-card`, largura total logo abaixo do card Estado): título e selo
+    (`.badge`) "Pronto", "Sem permissão", "Nenhum microfone" ou "Microfone escolhido não encontrado" (aviso/erro com
+    contorno e palavra, nunca só cor), uma nota com o caminho e, sem permissão, "Abrir configurações de
+    privacidade"; a lista customizável "Microfone em uso" (o mesmo `<select>` com `selectedcontent` e o chevron) com
+    "Padrão do sistema" e os microfones pelo nome; durante o teste, o **medidor** (`.meter`): trilho de 8 px
+    `--ts-border` em pílula, preenchimento `--ts-accent-fill` que cresce da esquerda por `transform: scaleX()` (o
+    nível × 6, como o medidor da pílula), com transição de `--ts-duration-enter`, parada no movimento reduzido; ao lado, os
+    segundos que faltam e "Parar". O medidor e a contagem ficam escondidos do leitor de tela; o resultado ("Ouvimos
+    você…", "Não ouvimos nada…", "Teste interrompido pelo ditado", falhas do microfone) vai numa região
+    `role="status"`. Configurações › Ditado não lista mais o microfone: uma nota aponta para o Início.
   - **"Configuração"** (rótulo de grupo) com quatro cards 2 × 2 (`.setup-card`), cada um um **botão** com ícone,
     título, nota e um selo (`.badge`, contorno e palavra, nunca só cor): **Chave da Groq** (`key-round`; nota = o
     estado da chave — "Salva no app", "Vinda do .env…", "Falta a chave da Groq", "A chave salva não pôde ser
@@ -633,7 +652,9 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     erro do ditado: a janela não recebe esses estados (moram na sessão). Verde = o acento: não há token de
     sucesso, e o verde de `--ts-notice` aqui quer dizer aviso.
   - **Card do provedor** no pé da barra lateral (`.sidebar-status`), depois de Configurações: "Groq · nuvem" e o
-    selo "Pronto" ou "Falta a chave"; some no trilho de ícones.
+    selo "Pronto" ou "Falta a chave"; some no trilho de ícones. Desde 14/dez/2026 (spec `microfone-e-atalho`,
+    FR-UI-98), uma última linha no mesmo card, em 12 px `--ts-text-muted` (`.sidebar-version`): "Versão 0.1.2" e,
+    com o app não empacotado (`npm run dev`), "Versão 0.1.2 · desenvolvimento"; some junto no trilho.
   - **Histórico em mestre-detalhe** com a janela a partir de 900 px de largura (`matchMedia`) e entradas na tela: o
     script põe `data-split` na seção, o corpo deixa de rolar e as duas colunas (2fr / 3fr) rolam cada uma. À
     esquerda, cada linha é um **botão** (`.entry-pick`) com hora, duração, aviso de colagem e duas linhas do texto;

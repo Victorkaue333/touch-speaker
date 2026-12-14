@@ -17,6 +17,11 @@ import {
   type AppStatus,
   Channel,
   type GroqKeyResult,
+  type HotkeyCaptureStartResult,
+  type HotkeySetResult,
+  type MicrophoneSetResult,
+  type MicrophoneView,
+  type MicTestStartResult,
   type RecorderErrorCode,
   type RecorderErrorPayload,
   type RecorderResultPayload,
@@ -24,7 +29,7 @@ import {
   type SettingsView,
   type ThemeResult,
 } from '../shared/ipc';
-import { ConfigWriter, loadConfig } from './config';
+import { ConfigWriter, loadConfig, withHotkey, withMicrophone } from './config';
 import { CredentialStore } from './credentials';
 import { asHistoryClearInput, asHistoryIdInput, asHistoryListInput, asRetentionInput } from './history/ipc';
 import { historyLocation } from './history/paths';
@@ -32,15 +37,19 @@ import { HistoryService, openHistory } from './history/service';
 import { DEFAULT_HOTKEY_TIMING, HotkeyController } from './hotkey';
 import { TextInserter } from './insert/inserter';
 import type { PasteDriver } from './insert/paste-driver';
-import { startKeyboardHook } from './keyboard';
+import { type KeyboardHook, startKeyboardHook } from './keyboard';
 import { asRecorderChunk, LiveCaptionController } from './live-caption';
-import { HOTKEY_CODES, hotkeysFor } from './keys';
+import { HOTKEY_CODES, hotkeysFor, isHotkeyName } from './keys';
+import { HotkeyCapture } from './hotkey-capture';
+import { asMicTestStopInput, MicTestArbiter } from './mic-test';
+import { asMicrophoneSetInput, DeviceLister, microphoneStatus } from './mic-status';
 import { Logger } from './logger';
 import { LoginItem } from './login-item';
 import { MainWindow } from './main-window';
 import {
   asAppearanceInput,
   asGroqKeyInput,
+  asHotkeySetInput,
   asLoginItemInput,
   asSettingsInput,
   asThemeInput,
@@ -101,9 +110,9 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 function asStarted(p: unknown): RecorderStartedPayload | null {
-  return isRecord(p) && typeof p.sessionId === 'string' && typeof p.startedAt === 'number'
-    ? { sessionId: p.sessionId, startedAt: p.startedAt }
-    : null;
+  if (!isRecord(p) || typeof p.sessionId !== 'string' || typeof p.startedAt !== 'number') return null;
+  // microfone-e-atalho D3: the chosen microphone was gone and the pill recorded with the default.
+  return { sessionId: p.sessionId, startedAt: p.startedAt, ...(p.fallback === true ? { fallback: true } : {}) };
 }
 
 function toArrayBuffer(v: unknown): ArrayBuffer | null {
@@ -249,7 +258,16 @@ async function main(): Promise<void> {
   // Spec legenda-ao-vivo (ADR-14): only with the option on, read at startup (D15).
   const liveCaption = config.liveCaption ? new LiveCaptionController({ transcriber, language: config.language, log }) : undefined;
 
-  const mainWindow = new MainWindow({ distDir, allowDevTools: !app.isPackaged, log });
+  const mainWindow = new MainWindow({
+    distDir,
+    allowDevTools: !app.isPackaged,
+    log,
+    // microfone-e-atalho FR-UI-78, FR-UI-92: the change mode ends on blur, hide or close; the test on hide or close.
+    onAway: (reason) => {
+      hotkeyCapture.cancel(reason === 'blur' ? 'blur' : 'closed');
+      if (reason !== 'blur') micTest.interrupt('window');
+    },
+  });
   const settings = new SettingsStore({ dir: userData, inUse: config, writer: configWriter });
   const loginItem = new LoginItem(app);
 
@@ -314,6 +332,8 @@ async function main(): Promise<void> {
     return {
       groqKey: credentials.state(),
       encryptionAvailable: safeStorage.isEncryptionAvailable(),
+      version: app.getVersion(),
+      packaged: app.isPackaged,
       keyboardHook,
       recording,
       hotkey: config.hotkey,
@@ -364,6 +384,8 @@ async function main(): Promise<void> {
       recording = value;
       tray?.setRecording(value);
       pushStatus();
+      // microfone-e-atalho D12: mic-test:stop reaches the pill before this dictation's recorder:start (same queue).
+      if (value) micTest.interrupt('dictation');
     },
   });
 
@@ -373,10 +395,48 @@ async function main(): Promise<void> {
     now: Date.now,
   });
 
+  // ---- Microphone test, microphone choice and hotkey change (spec microfone-e-atalho) -------------------
+  // The test runs in the hidden pill and only its level comes back (D1, FR-UI-75); the list of microphones comes
+  // from the pill too (RISK-079). The change mode of the hotkey is opened by the window and timed here (RISK-078).
+  const isIdle = () => session.phase() === 'idle' && !session.isInserting();
+  const micTest = new MicTestArbiter({
+    isIdle,
+    toPill: (channel, payload) => pill.send(channel, payload),
+    toWindow: (channel, payload) => mainWindow.send(channel, payload),
+    log,
+  });
+  const microphones = new DeviceLister({ toPill: (channel, payload) => pill.send(channel, payload) });
+  let keyboard: KeyboardHook | null = null;
+  const hotkeyCapture = new HotkeyCapture({
+    emit: (event) => mainWindow.send(Channel.HotkeyCapture, event),
+    done: (outcome, notAllowed) => {
+      keyboard?.setCapture(null);
+      log.info('hotkey_capture', { outcome, not_allowed: notAllowed });
+    },
+  });
+  let devicesChangedAt = 0;
+
   const fromPill = (event: IpcMainEvent) => event.sender === pill.webContents;
   ipcMain.on(Channel.RecorderStarted, (event, payload: unknown) => {
     const p = fromPill(event) ? asStarted(payload) : null;
-    if (p) session.onRecorderStarted(p);
+    if (!p) return;
+    if (p.fallback) log.warn('microphone_fallback', { at: 'dictation' });
+    session.onRecorderStarted(p);
+  });
+  ipcMain.on(Channel.MicTestLevel, (event, payload: unknown) => {
+    if (fromPill(event)) micTest.onLevel(payload);
+  });
+  ipcMain.on(Channel.MicTestEnd, (event, payload: unknown) => {
+    if (fromPill(event) && !micTest.onEnd(payload) && micTest.active()) log.warn('ipc_rejected', { channel: Channel.MicTestEnd });
+  });
+  ipcMain.on(Channel.MicDevicesResult, (event, payload: unknown) => {
+    if (fromPill(event) && !microphones.onResult(payload)) log.warn('ipc_rejected', { channel: Channel.MicDevicesResult });
+  });
+  // devicechange: at most one per second reaches the window, which asks for the list again (FR-UI-83).
+  ipcMain.on(Channel.MicDevicesChanged, (event) => {
+    if (!fromPill(event) || Date.now() - devicesChangedAt < 1000) return;
+    devicesChangedAt = Date.now();
+    mainWindow.send(Channel.MicrophoneChanged, null);
   });
   ipcMain.on(Channel.RecorderResult, (event, payload: unknown) => {
     const p = fromPill(event) ? asResult(payload) : null;
@@ -407,7 +467,8 @@ async function main(): Promise<void> {
       if (trigger === 'startup') log.warn('accessibility_missing', { at: 'startup' });
     } else {
       try {
-        stopKeyboard = startKeyboardHook(HOTKEY_CODES[config.hotkey], hotkey);
+        keyboard = startKeyboardHook(HOTKEY_CODES[config.hotkey], hotkey, profile.platform);
+        stopKeyboard = keyboard.stop;
         hookState = 'ok';
       } catch (err) {
         log.error('keyboard_hook_unavailable', { name: err instanceof Error ? err.name : 'unknown' });
@@ -480,7 +541,7 @@ async function main(): Promise<void> {
       values,
       restartPending,
       hotkeys: hotkeysFor(profile.platform),
-      microphone: config.microphoneDeviceId !== null ? 'custom' : 'default',
+      hotkey: config.hotkey,
       loginItem: loginItem.read(),
     };
   });
@@ -531,6 +592,101 @@ async function main(): Promise<void> {
     if (result.ok) log.info('login_item_changed', { enabled: result.enabled });
     else if (result.code === 'login_item_failed') log.error('login_item_failed', { name: name ?? 'unknown' });
     return result;
+  });
+
+  // ---- Microphone test and choice (spec microfone-e-atalho §10, FR-UI-71…86) ------------------------------
+  handleWindow(Channel.MicTestStart, async (args): Promise<MicTestStartResult> => {
+    if (!isEmptyPayload(args)) return rejected(Channel.MicTestStart);
+    if (!isIdle() || micTest.active()) return { ok: false, code: 'busy' };
+    // FR-UI-77: macOS asks first, with the system's own dialog; the test only goes on if it is granted.
+    if (profile.platform === 'darwin' && permissions.microphone() === 'not-determined' && !(await permissions.requestMicrophone())) {
+      log.info('mic_test', { outcome: 'mic_denied', custom: config.microphoneDeviceId !== null });
+      return { ok: false, code: 'mic_denied' };
+    }
+    if (pill.webContents.isDestroyed()) return { ok: false, code: 'pill_unavailable' };
+    return micTest.start(config.microphoneDeviceId);
+  });
+
+  handleWindow(Channel.MicTestStop, (args) => {
+    const input = asMicTestStopInput(args);
+    if (!input) return rejected(Channel.MicTestStop);
+    micTest.stop(input.testId);
+  });
+
+  handleWindow(Channel.MicrophoneGet, async (args): Promise<MicrophoneView> => {
+    if (!isEmptyPayload(args)) return rejected(Channel.MicrophoneGet);
+    const devices = await microphones.list();
+    const chosenId = config.microphoneDeviceId;
+    return {
+      status: microphoneStatus(permissions.microphone(), devices, chosenId, micTest.deniedByTest()),
+      chosenId,
+      devices: devices ?? [],
+    };
+  });
+
+  // Recorded through the single queue; the next dictation and test use it, without a restart (FR-UI-81).
+  handleWindow(Channel.MicrophoneSet, async (args): Promise<MicrophoneSetResult> => {
+    const input = asMicrophoneSetInput(args);
+    if (!input) return rejected(Channel.MicrophoneSet);
+    if (!isIdle()) return { ok: false, code: 'busy' };
+    const written = await configWriter.update((raw) => withMicrophone(raw, input.deviceId));
+    if (!written.ok) {
+      log.error('microphone_write_failed', { name: written.name });
+      return { ok: false, code: 'write_failed' };
+    }
+    config.microphoneDeviceId = input.deviceId;
+    tray?.setCustomMicrophone(input.deviceId !== null);
+    log.info('microphone_set', { custom: input.deviceId !== null });
+    pushStatus();
+    return { ok: true };
+  });
+
+  // Always the fixed panel of this system (SETTINGS_URLS), never a URL from the window (FR-UI-84).
+  ipcMain.on(Channel.MicrophoneOpenSettings, (event, ...args: unknown[]) => {
+    if (!mainWindow.isSender(event) || !isEmptyPayload(args)) {
+      log.warn('ipc_rejected', { channel: Channel.MicrophoneOpenSettings });
+      return;
+    }
+    void permissions.openSettings('microphone');
+  });
+
+  // ---- Hotkey change (spec microfone-e-atalho §10, FR-UI-87…97) ----------------------------------------
+  handleWindow(Channel.HotkeyCaptureStart, (args): HotkeyCaptureStartResult => {
+    if (!isEmptyPayload(args)) return rejected(Channel.HotkeyCaptureStart);
+    if (!keyboard) return { ok: false, code: 'hook_unavailable' };
+    if (!isIdle()) return { ok: false, code: 'busy' };
+    hotkey?.reset();
+    hotkeyCapture.begin(config.hotkey);
+    keyboard.setCapture((kind) => hotkeyCapture.onKey(kind));
+    return { ok: true, timeoutMs: hotkeyCapture.timeoutMs() };
+  });
+
+  handleWindow(Channel.HotkeyCaptureCancel, (args) => {
+    if (!isEmptyPayload(args)) return rejected(Channel.HotkeyCaptureCancel);
+    hotkeyCapture.cancel('escape');
+  });
+
+  // Written first, applied after: a failed write never changes the key in use (FR-UI-94).
+  handleWindow(Channel.HotkeySet, async (args): Promise<HotkeySetResult> => {
+    const input = asHotkeySetInput(args);
+    if (!input) return rejected(Channel.HotkeySet);
+    if (!isHotkeyName(input.hotkey, profile.platform)) return { ok: false, code: 'invalid_hotkey', hotkey: config.hotkey };
+    if (!isIdle() || hotkeyCapture.active()) return { ok: false, code: 'busy', hotkey: config.hotkey };
+    const next = input.hotkey;
+    if (next === config.hotkey) return { ok: true, hotkey: next };
+    const written = await configWriter.update((raw) => withHotkey(raw, next));
+    if (!written.ok) {
+      log.error('hotkey_write_failed', { name: written.name });
+      return { ok: false, code: 'write_failed', hotkey: config.hotkey };
+    }
+    // shortcut: a dictation started during the few ms of the write keeps the old key until it ends — the
+    // reset only clears the press state, and the session itself is untouched (RISK-083).
+    config.hotkey = next;
+    keyboard?.setHotkeyCode(HOTKEY_CODES[next]);
+    hotkey?.reset();
+    log.info('hotkey_changed', { hotkey: next, via: input.via });
+    pushStatus();
+    return { ok: true, hotkey: next };
   });
 
   // ---- Theme (spec janela-principal FR-UI-40): config.json `theme` through the same queue, then themeSource.

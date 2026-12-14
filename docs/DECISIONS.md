@@ -85,6 +85,8 @@ Victor trabalha com JS/React; o app precisa de UI flutuante, bandeja e acesso a 
 - `src/main/hotkey.ts:33` — `DEFAULT_HOTKEY_TIMING`: `shortcutWindowMs 1000`, `repeatGapMs 1500`; `:35-104` — `HotkeyController` (lógica pura, TEST-001).
 - `src/main/index.ts:228-234` — se o hook não carregar, o app abre mesmo assim e registra `keyboard_hook_unavailable`; a janela principal mostra "A tecla de ditado não está funcionando" no Início (spec `janela-principal`, FR-UI-13).
 
+**Nota de 14/dez/2026 — modo de troca (spec [`microfone-e-atalho`](spec/features/microfone-e-atalho.md), D6/D9/D11, aval do Victor).** Sem ADR nova: o hook continua o mesmo, e a BR-007 ganha uma exceção limitada. Depois de um clique em "Trocar atalho", por até 10 s (prazo no main), o hook reduz cada tecla a um nome da lista branca da plataforma (`hotkeysFor`), `Esc` ou "não aceita" (`captureKind` em `src/main/keys.ts`), sem identificar a não aceita; nesse modo nada chega ao `HotkeyController`. `blur`, `hide`, `minimize` e `closed` da janela encerram o modo. A tecla escolhida vale na hora: `KeyboardHook.setHotkeyCode` troca o código e `HotkeyController.reset()` zera o estado, sem reiniciar o app. A tecla que encerrou a captura é engolida até o `keyup`, para a auto-repetição não começar um ditado.
+
 ## ADR-03 — Inserção por clipboard + Ctrl+V via `SendInput`
 
 17/out/2026 (commit `bae6eba`) · Aceita — Victor Alves

@@ -103,6 +103,30 @@ function pickMimeType(): string {
   return MediaRecorder.isTypeSupported(preferred) ? preferred : 'audio/webm';
 }
 
+/**
+ * Opens the microphone with the constraints of the dictation. The chosen one gone (unplugged, new id): the system
+ * default instead, and `fallback` says so (spec microfone-e-atalho D3, FR-UI-82). Used by dictation and test alike.
+ */
+async function openMicrophone(deviceId: string | null): Promise<{ stream: MediaStream; fallback: boolean }> {
+  const open = (id: string | null) =>
+    navigator.mediaDevices.getUserMedia({
+      audio: {
+        ...(id ? { deviceId: { exact: id } } : {}),
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+  try {
+    return { stream: await open(deviceId), fallback: false };
+  } catch (err) {
+    const name = err instanceof DOMException ? err.name : '';
+    if (!deviceId || (name !== 'OverconstrainedError' && name !== 'NotFoundError')) throw err;
+    return { stream: await open(null), fallback: true };
+  }
+}
+
 function errorCodeFor(err: unknown): RecorderErrorCode {
   const name = err instanceof DOMException ? err.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'mic_denied';
@@ -231,6 +255,8 @@ function finishRecording(rec: Recording): void {
 }
 
 async function beginRecording(payload: RecorderStartPayload): Promise<void> {
+  // A test still open gives the microphone back before the dictation opens it (RISK-082).
+  stopMicTest();
   if (current) {
     current.cancelled = true;
     releaseRecording(current);
@@ -255,16 +281,9 @@ async function beginRecording(payload: RecorderStartPayload): Promise<void> {
   if (payload.sounds) sound.start();
 
   let stream: MediaStream;
+  let fallback = false;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        ...(payload.deviceId ? { deviceId: { exact: payload.deviceId } } : {}),
-        channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
-    });
+    ({ stream, fallback } = await openMicrophone(payload.deviceId));
   } catch (err) {
     if (current === rec) current = null;
     api.error({ sessionId: rec.sessionId, code: errorCodeFor(err) });
@@ -306,7 +325,7 @@ async function beginRecording(payload: RecorderStartPayload): Promise<void> {
   }
 
   startMeter(rec, stream);
-  api.started({ sessionId: rec.sessionId, startedAt: Date.now() });
+  api.started({ sessionId: rec.sessionId, startedAt: Date.now(), ...(fallback ? { fallback: true } : {}) });
   if (rec.stopRequested) finishRecording(rec);
 }
 
@@ -327,6 +346,110 @@ api.onCancel(({ sessionId }) => {
   if (rec.recorder && rec.recorder.state !== 'inactive') rec.recorder.stop();
   releaseRecording(rec);
   current = null;
+});
+
+// ---- Microphone test (spec microfone-e-atalho FR-UI-71…75, D1) -----------------------------------------------
+// The pill stays hidden and silent: no MediaRecorder, no sound, nothing kept. Only the RMS of the samples (a number
+// 0–1) goes to main every 50 ms; the stream stops and the AudioContext closes on stop, at the end of the time, or
+// when a dictation starts. Never console.* a device name or id here: the pill's console goes to the log.
+
+interface MicTest {
+  testId: string;
+  stream: MediaStream | null;
+  context: AudioContext | null;
+  frame: number | null;
+  stopTimer: number | null;
+  ended: boolean;
+}
+
+const LEVEL_INTERVAL_MS = 50;
+let micTest: MicTest | null = null;
+
+function stopMicTest(): void {
+  const test = micTest;
+  if (!test) return;
+  micTest = null;
+  test.ended = true;
+  if (test.frame !== null) clearInterval(test.frame);
+  if (test.stopTimer !== null) clearTimeout(test.stopTimer);
+  test.stream?.getTracks().forEach((track) => track.stop());
+  test.stream = null;
+  void test.context?.close();
+  test.context = null;
+  api.micTestEnd({ testId: test.testId, outcome: 'stopped' });
+}
+
+async function startMicTest(payload: { testId: string; deviceId: string | null; durationMs: number }): Promise<void> {
+  stopMicTest();
+  if (current) {
+    // A dictation is on: the test never takes the microphone from it.
+    api.micTestEnd({ testId: payload.testId, outcome: 'mic_unavailable' });
+    return;
+  }
+  const test: MicTest = { testId: payload.testId, stream: null, context: null, frame: null, stopTimer: null, ended: false };
+  micTest = test;
+  let stream: MediaStream;
+  try {
+    ({ stream } = await openMicrophone(payload.deviceId));
+  } catch (err) {
+    if (micTest === test) micTest = null;
+    if (test.ended) return;
+    const code = errorCodeFor(err);
+    api.micTestEnd({ testId: test.testId, outcome: code === 'mic_denied' ? 'mic_denied' : 'mic_unavailable' });
+    return;
+  }
+  if (test.ended) {
+    // Stopped while the microphone was opening: give it back at once.
+    stream.getTracks().forEach((track) => track.stop());
+    return;
+  }
+  test.stream = stream;
+  const context = new AudioContext();
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 512;
+  context.createMediaStreamSource(stream).connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  test.context = context;
+  test.frame = window.setInterval(() => {
+    analyser.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const v of samples) sum += v * v;
+    api.micTestLevel({ testId: test.testId, level: Math.min(1, Math.sqrt(sum / samples.length)) });
+  }, LEVEL_INTERVAL_MS);
+  // Main ends it at 5 s; this is the pill's own limit, should that message be lost.
+  test.stopTimer = window.setTimeout(stopMicTest, payload.durationMs + 500);
+}
+
+api.onMicTestStart((payload) => void startMicTest(payload));
+api.onMicTestStop(({ testId }) => {
+  if (micTest?.testId === testId) stopMicTest();
+});
+
+// ---- Microphones of the card (spec microfone-e-atalho FR-UI-80, FR-UI-83) ----------------------------------------
+// Listed here, where they are opened: the Chromium id of a microphone is per origin (RISK-079). Chromium's virtual
+// entries ("default", "communications") stay out — "Padrão do sistema" is the null choice.
+
+api.onDevicesRequest(({ requestId }) => {
+  void navigator.mediaDevices
+    .enumerateDevices()
+    .then((all) =>
+      all
+        .filter((d) => d.kind === 'audioinput' && d.deviceId !== '' && d.deviceId !== 'default' && d.deviceId !== 'communications')
+        .slice(0, 32)
+        .map((d) => ({ id: d.deviceId.slice(0, 512), label: d.label.slice(0, 256) })),
+    )
+    .catch(() => [])
+    .then((devices) => api.devicesResult({ requestId, devices }));
+});
+
+let devicesChangedTimer: number | null = null;
+navigator.mediaDevices.addEventListener('devicechange', () => {
+  // At most one a second (main also limits it).
+  if (devicesChangedTimer !== null) return;
+  devicesChangedTimer = window.setTimeout(() => {
+    devicesChangedTimer = null;
+    api.devicesChanged();
+  }, 1000);
 });
 
 // ---- View --------------------------------------------------------------------------------------------

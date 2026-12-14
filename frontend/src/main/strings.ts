@@ -2,7 +2,7 @@
 // own: the pill gets its texts in pill:state, the main window through app:get-strings (FR-UI-10).
 import type { MainWindowStrings, PillPosition, TranscriptionModel } from '../shared/ipc';
 import type { ErrorCode } from './errors';
-import type { HotkeyName } from './keys';
+import { type HotkeyName, hotkeysFor } from './keys';
 
 // Texts that differ per system (spec distribuicao-windows-macos FR-MAC-10): on macOS nothing says "Windows" or
 // "Ctrl+V", the paste shortcut is ⌘V, the tray is the menu bar and the keys have their Mac names.
@@ -38,7 +38,7 @@ export function stringsFor(platform: NodeJS.Platform) {
     trayOpenMicrophone: 'Abrir Ajustes de Microfone…',
     trayRelaunch: 'Reabrir o Touch Speaker',
     trayMicDefault: mac ? 'Microfone: padrão do sistema' : 'Microfone: padrão do Windows',
-    trayMicCustom: 'Microfone: definido no config.json',
+    trayMicCustom: 'Microfone: escolhido no app',
     trayOpenWindow: 'Abrir Touch Speaker',
     trayOpenConfig: 'Abrir pasta de configuração',
     trayQuit: 'Sair',
@@ -86,6 +86,14 @@ export function hotkeyNamesFor(platform: NodeJS.Platform): Readonly<Record<Hotke
 /** The hotkey names on the system the app runs on. */
 export const hotkeyNames: Readonly<Record<HotkeyName, string>> = hotkeyNamesFor(process.platform);
 
+/** "Ctrl direito, Alt direito, Shift direito, Caps Lock, F13–F24": the keys `platform` accepts (microfone-e-atalho FR-UI-89). */
+export function hotkeyListText(platform: NodeJS.Platform): string {
+  const names = hotkeyNamesFor(platform);
+  const keys = hotkeysFor(platform);
+  const plain = keys.filter((k) => !/^F\d+$/.test(k)).map((k) => names[k]);
+  return [...plain, 'F13–F24'].join(', ');
+}
+
 const pillPositions: Readonly<Record<PillPosition, string>> = {
   'bottom-center': 'Embaixo, no centro',
   'top-center': 'Em cima, no centro',
@@ -114,7 +122,7 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
     homeHotkey: 'Tecla de ditado',
     homeState: 'Estado',
     homeKey: 'Chave da Groq',
-    stateReady: 'Pronto',
+    stateReady: 'Pronto para ditar',
     stateListening: 'Ouvindo…',
     stateNoKey: 'Falta a chave da Groq',
     stateHookDown: 'A tecla de ditado não está funcionando — reinicie o app',
@@ -136,7 +144,6 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
     settingsRestartPending: 'As mudanças valem depois de reiniciar o app',
     settingsRestartNow: 'Reiniciar agora',
     fieldLabels: {
-      hotkey: 'Tecla de ditado',
       holdThresholdMs: 'Tempo para segurar (ms)',
       maxRecordingMs: 'Duração máxima da gravação (s)',
       language: 'Idioma (código de duas letras)',
@@ -156,6 +163,55 @@ export function mainWindowStrings(platform: NodeJS.Platform = process.platform):
     models: { ...models },
     micDefault: texts.trayMicDefault,
     micCustom: texts.trayMicCustom,
+    // Início · card Microfone e teste (spec microfone-e-atalho §7, FR-UI-71…86).
+    mic: {
+      title: 'Microfone',
+      test: 'Testar microfone',
+      stop: 'Parar',
+      testAgain: 'Testar de novo',
+      secondsLeft: '{s} s',
+      heard: 'Ouvimos você — o microfone está captando',
+      silent: 'Não ouvimos nada. Confira se o microfone está ligado e sem mudo',
+      interrupted: 'Teste interrompido pelo ditado',
+      denied: errorMessagesFor(platform).mic_denied,
+      unavailable: errorMessagesFor(platform).mic_unavailable,
+      busy: 'Espere o ditado terminar para testar',
+      ready: 'Pronto',
+      noPermission: 'Sem permissão',
+      noPermissionNote: 'O sistema não deixa o Touch Speaker usar o microfone.',
+      noDevice: 'Nenhum microfone',
+      noDeviceNote: 'Conecte um microfone e tente de novo.',
+      chosenMissing: 'Microfone escolhido não encontrado — usando o padrão',
+      systemDefault: 'Padrão do sistema',
+      choose: 'Microfone em uso',
+      openPrivacy: 'Abrir configurações de privacidade',
+      saveFailed: 'Não foi possível salvar o microfone',
+      settingsNote: 'O microfone se escolhe e se testa no Início.',
+    },
+    // Início · Trocar atalho (spec microfone-e-atalho §7, FR-UI-87…95; D6–D8).
+    hotkeyChange: {
+      change: 'Trocar atalho',
+      press: 'Aperte a tecla nova (Esc cancela)',
+      secondsLeft: '{s} s',
+      notAllowed: `Essa tecla não pode ser a tecla de ditado. Use uma destas: ${hotkeyListText(platform)}`,
+      captured: 'Nova tecla: {tecla}',
+      use: 'Usar esta tecla',
+      cancel: 'Cancelar',
+      close: 'Fechar',
+      same: 'Essa já é a tecla de ditado',
+      warnCapsLock: 'Caps Lock também liga e desliga as maiúsculas.',
+      warnAltGr:
+        platform === 'darwin'
+          ? 'A Option direita também digita acentos e símbolos.'
+          : 'No teclado ABNT2, o Alt direito é o AltGr: ele também digita /, ? e °.',
+      changed: 'Tecla trocada para {tecla} — já vale',
+      saveFailed: 'Não deu para salvar a tecla. A tecla continua {tecla}.',
+      busy: 'Espere o ditado terminar para trocar a tecla',
+      hookDown: 'A tecla de ditado não está funcionando',
+    },
+    // Rodapé da barra lateral (FR-UI-98, D14): "{v}" é a versão.
+    sidebarVersion: 'Versão {v}',
+    sidebarVersionDev: 'desenvolvimento',
     loginItem: platform === 'darwin' ? 'Abrir ao iniciar sessão' : 'Iniciar com o Windows',
     loginItemDevOnly: 'Disponível no app instalado',
     loginItemFailed: 'Não foi possível mudar o início automático',

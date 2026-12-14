@@ -40,7 +40,7 @@ interface TouchSpeakerPillApi {
   onStop(callback: (payload: { sessionId: string }) => void): void;
   onCancel(callback: (payload: { sessionId: string }) => void): void;
   onState(callback: (payload: PillState) => void): void;
-  started(payload: { sessionId: string; startedAt: number }): void;
+  started(payload: { sessionId: string; startedAt: number; fallback?: boolean }): void;
   result(payload: {
     sessionId: string;
     audio: ArrayBuffer;
@@ -51,6 +51,14 @@ interface TouchSpeakerPillApi {
   }): void;
   error(payload: { sessionId: string; code: RecorderErrorCode; detail?: string }): void;
   chunk(payload: { sessionId: string; seq: number; mimeType: string; data: ArrayBuffer }): void;
+  // spec microfone-e-atalho §10: the test only sends the level (RMS 0–1) and how it ended; the list, ids and names.
+  onMicTestStart(callback: (payload: { testId: string; deviceId: string | null; durationMs: number }) => void): void;
+  onMicTestStop(callback: (payload: { testId: string }) => void): void;
+  micTestLevel(payload: { testId: string; level: number }): void;
+  micTestEnd(payload: { testId: string; outcome: 'stopped' | 'mic_denied' | 'mic_unavailable' }): void;
+  onDevicesRequest(callback: (payload: { requestId: string }) => void): void;
+  devicesResult(payload: { requestId: string; devices: { id: string; label: string }[] }): void;
+  devicesChanged(): void;
 }
 
 interface Window {

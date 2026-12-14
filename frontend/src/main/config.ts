@@ -212,6 +212,16 @@ export function withTheme(raw: RawConfig, theme: ThemePreference): RawConfig {
   return { ...raw, theme };
 }
 
+/** The single-field rewrite of the hotkey (microfone-e-atalho FR-UI-93, hotkey:set): only `hotkey` changes. */
+export function withHotkey(raw: RawConfig, hotkey: HotkeyName): RawConfig {
+  return { ...raw, hotkey };
+}
+
+/** The single-field rewrite of the microphone (microfone-e-atalho FR-UI-81): `null` is the system default. */
+export function withMicrophone(raw: RawConfig, microphoneDeviceId: string | null): RawConfig {
+  return { ...raw, microphoneDeviceId };
+}
+
 export interface LoadedConfig {
   config: AppConfig;
   /** config.json did not exist and was created now: the first-run signal (spec janela-principal FR-UI-35). */

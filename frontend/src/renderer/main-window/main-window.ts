@@ -13,7 +13,6 @@ type Tone = 'normal' | 'ok' | 'warning' | 'error';
 const SECTIONS: readonly SectionName[] = ['home', 'history', 'dictionary', 'settings'];
 const SUBPAGES: readonly SubpageName[] = ['general', 'dictation', 'history', 'appearance'];
 const FIELD_IDS: Readonly<Record<keyof EditableSettings, string>> = {
-  hotkey: 'f-hotkey',
   holdThresholdMs: 'f-hold',
   maxRecordingMs: 'f-max',
   language: 'f-language',
@@ -69,7 +68,8 @@ const restartBanner = byId<HTMLDivElement>('restart-banner');
 const loginSwitch = byId<HTMLInputElement>('login-switch');
 const loginNote = byId<HTMLParagraphElement>('login-note');
 const loginStatus = byId<HTMLParagraphElement>('login-status');
-const hotkeySelect = byId<HTMLSelectElement>(FIELD_IDS.hotkey);
+// The hotkey is outside settings:save: it goes through hotkey:set and applies at once (microfone-e-atalho FR-UI-93, 97).
+const hotkeySelect = byId<HTMLSelectElement>('f-hotkey');
 const holdInput = byId<HTMLInputElement>(FIELD_IDS.holdThresholdMs);
 const maxInput = byId<HTMLInputElement>(FIELD_IDS.maxRecordingMs);
 const languageInput = byId<HTMLInputElement>(FIELD_IDS.language);
@@ -187,6 +187,7 @@ function keyText(s: MainWindowStrings, state: GroqKeyState): string {
  * landed; false only at start, which never takes the focus (init).
  */
 function showSection(name: SectionName, focusTitle = true): void {
+  if (name !== 'home') leaveHome();
   currentSection = name;
   for (const button of navButtons) {
     if (button.dataset.section === name) button.setAttribute('aria-current', 'page');
@@ -207,6 +208,7 @@ function showSection(name: SectionName, focusTitle = true): void {
     void loadRetention();
   } else if (name === 'home') {
     void loadHome();
+    void loadMicrophone();
   } else if (name === 'history') {
     void loadHistory('fresh');
   }
@@ -300,7 +302,10 @@ function renderStatus(): void {
     setTone(stateCard, 'ok');
     byId('home-state').textContent = s.home.heroReady;
   }
-  byId('home-mic').textContent = status.microphone === 'custom' ? s.micCustom : s.micDefault;
+  renderHeroActions(s, status);
+  // The version at the foot of the sidebar (microfone-e-atalho FR-UI-98, D14).
+  const version = s.sidebarVersion.split('{v}').join(status.version);
+  byId('sidebar-version').textContent = status.packaged ? version : `${version} · ${s.sidebarVersionDev}`;
   byId('home-configure').hidden = !noKey;
 
   // Configuração · Chave da Groq (the four key states stay as its note) and the provider card of the sidebar.
@@ -495,7 +500,6 @@ function markInvalid(s: MainWindowStrings, field: keyof EditableSettings): void 
 
 /** The eight values of config.json on screen (the screen shows seconds; the contract and config.json are in ms). */
 function fillPreferences(values: EditableSettings): void {
-  hotkeySelect.value = values.hotkey;
   holdInput.value = String(values.holdThresholdMs);
   maxInput.value = String(values.maxRecordingMs / 1000);
   languageInput.value = values.language;
@@ -512,7 +516,9 @@ function fillSettings(s: MainWindowStrings, view: SettingsView): void {
   fillOptions(modelSelect, Object.entries(s.models));
   fillOptions(pillSelect, Object.entries(s.pillPositions));
   fillPreferences(view.values);
-  byId('prefs-mic').textContent = view.microphone === 'custom' ? s.micCustom : s.micDefault;
+  hotkeySelect.value = view.hotkey;
+  hotkeyError('');
+  byId('prefs-mic').textContent = s.mic.settingsNote;
   restartBanner.hidden = !view.restartPending;
   clearFieldErrors();
   setMessage(prefsStatus, '');
@@ -549,6 +555,11 @@ function prefsKey(values: EditableSettings): string {
 let prefsRequest = 0;
 
 // A choice in a list, the checkbox, or leaving a text or number field (or Enter): the `change` event (D6).
+// The hotkey list has its own channel (hotkey:set, microfone-e-atalho D10): it never reaches settings:save.
+hotkeySelect.addEventListener('change', (event) => {
+  event.stopPropagation();
+  void saveHotkey(hotkeySelect.value as HotkeyName, 'select');
+});
 byId<HTMLFormElement>('prefs-form').addEventListener('change', () => void savePreferences());
 byId<HTMLFormElement>('prefs-form').addEventListener('submit', (event) => event.preventDefault());
 
@@ -556,7 +567,6 @@ async function savePreferences(): Promise<void> {
   const s = texts;
   if (!s) return;
   const input: EditableSettings = {
-    hotkey: hotkeySelect.value as HotkeyName,
     holdThresholdMs: holdInput.valueAsNumber,
     maxRecordingMs: Math.round(maxInput.valueAsNumber * 1000),
     language: languageInput.value,
@@ -601,6 +611,315 @@ function revertPreferences(s: MainWindowStrings): void {
 }
 
 byId('restart-now').addEventListener('click', () => bridge.relaunch());
+
+// ---- Início · Testar microfone, card Microfone, Trocar atalho (spec microfone-e-atalho §7) -------------------
+// The window never opens the microphone: main runs the test in the hidden pill and sends only the level and the end.
+// The change mode is timed by main too (RISK-078); here it is only drawn. Nothing of it is kept between openings.
+
+const micTestButton = byId<HTMLButtonElement>('mic-test');
+const hotkeyChangeButton = byId<HTMLButtonElement>('hotkey-change');
+const micSelect = byId<HTMLSelectElement>('mic-select');
+const micResult = byId<HTMLParagraphElement>('mic-result');
+const captureBox = byId('capture');
+const captureText = byId<HTMLParagraphElement>('capture-text');
+const captureWarning = byId<HTMLParagraphElement>('capture-warning');
+const captureUse = byId<HTMLButtonElement>('capture-use');
+const captureCancel = byId<HTMLButtonElement>('capture-cancel');
+
+/** The test running now (its id, the end time) or null. */
+let micTestRun: { testId: string; endsAt: number; timer: number } | null = null;
+/** The change mode: waiting for a key, or a key captured waiting for "Usar esta tecla". */
+let capture: { phase: 'waiting'; endsAt: number; timer: number } | { phase: 'captured'; hotkey: HotkeyName } | null = null;
+let micRequest = 0;
+let hotkeySaving = false;
+
+function secondsLeft(template: string, endsAt: number): string {
+  return template.split('{s}').join(String(Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))));
+}
+
+/** FR-UI-70, FR-UI-95: both buttons wait for the session; "Trocar atalho" also for the hook, with the reason. */
+function renderHeroActions(s: MainWindowStrings, status: AppStatus): void {
+  micTestButton.disabled = status.recording || micTestRun !== null;
+  hotkeyChangeButton.disabled = status.recording || !status.keyboardHook || capture !== null || hotkeySaving;
+  const note = byId('hotkey-change-note');
+  note.hidden = status.keyboardHook;
+  note.textContent = status.keyboardHook ? '' : s.hotkeyChange.hookDown;
+  // A dictation interrupts the test in main (D12); the change mode never coexists with one.
+  if (status.recording && capture?.phase === 'waiting') void bridge.hotkey.captureCancel();
+}
+
+// ---- Microfone -----
+
+function micStatusText(s: MainWindowStrings, status: MicrophoneStatus): { badge: string; tone: Tone; note: string } {
+  switch (status) {
+    case 'no_permission':
+      return { badge: s.mic.noPermission, tone: 'error', note: s.mic.noPermissionNote };
+    case 'no_device':
+      return { badge: s.mic.noDevice, tone: 'warning', note: s.mic.noDeviceNote };
+    case 'chosen_missing':
+      return { badge: s.mic.ready, tone: 'warning', note: s.mic.chosenMissing };
+    case 'ready':
+      return { badge: s.mic.ready, tone: 'ok', note: '' };
+  }
+}
+
+function renderMicrophone(s: MainWindowStrings, view: MicrophoneView): void {
+  const shown = micStatusText(s, view.status);
+  const badge = byId('mic-badge');
+  badge.textContent = shown.badge;
+  setTone(badge, shown.tone);
+  const note = byId('mic-note');
+  note.textContent = shown.note;
+  note.hidden = shown.note === '';
+  byId('mic-privacy').hidden = view.status !== 'no_permission';
+  byId('mic-field').hidden = view.status === 'no_permission' || view.status === 'no_device';
+  const entries: [string, string][] = [['', s.mic.systemDefault], ...view.devices.map((d): [string, string] => [d.id, d.label || d.id.slice(0, 8)])];
+  // A chosen microphone that is gone still shows, so the list says what config.json has (FR-UI-82).
+  if (view.chosenId !== null && !view.devices.some((d) => d.id === view.chosenId)) entries.push([view.chosenId, s.mic.chosenMissing]);
+  fillOptions(micSelect, entries);
+  micSelect.value = view.chosenId ?? '';
+}
+
+/** Início and every devicechange ask main again (FR-UI-83); only the latest answer counts. */
+async function loadMicrophone(): Promise<void> {
+  const s = texts;
+  if (!s) return;
+  const request = ++micRequest;
+  try {
+    const view = await bridge.microphone.get();
+    if (request === micRequest) renderMicrophone(s, view);
+  } catch {
+    console.error('microphone_get_failed');
+  }
+}
+
+micSelect.addEventListener('change', () => void saveMicrophone());
+
+async function saveMicrophone(): Promise<void> {
+  const s = texts;
+  if (!s) return;
+  const value = micSelect.value;
+  micSelect.disabled = true;
+  try {
+    const result = await bridge.microphone.set(value === '' ? null : value);
+    if (!result.ok) setMessage(micResult, result.code === 'busy' ? s.mic.busy : s.mic.saveFailed, 'error');
+    else setMessage(micResult, '');
+  } catch {
+    setMessage(micResult, s.mic.saveFailed, 'error');
+  } finally {
+    micSelect.disabled = false;
+    void loadMicrophone();
+  }
+}
+
+byId('mic-privacy').addEventListener('click', () => bridge.microphone.openSettings());
+
+// ---- Testar microfone -----
+
+function setMeter(level: number): void {
+  // RMS of speech sits around 0.02–0.2: ×6 fills the bar like the pill's meter does.
+  byId('mic-meter').style.transform = `scaleX(${Math.min(1, level * 6).toFixed(3)})`;
+}
+
+function endMicTestView(): void {
+  if (micTestRun) clearInterval(micTestRun.timer);
+  micTestRun = null;
+  byId('mic-test-row').hidden = true;
+  setMeter(0);
+  if (texts && currentStatus) renderHeroActions(texts, currentStatus);
+}
+
+micTestButton.addEventListener('click', () => void startMicTest());
+
+async function startMicTest(): Promise<void> {
+  const s = texts;
+  if (!s || micTestRun) return;
+  micTestButton.disabled = true;
+  setMessage(micResult, '');
+  let result: MicTestStartResult;
+  try {
+    result = await bridge.micTest.start();
+  } catch {
+    result = { ok: false, code: 'pill_unavailable' };
+  }
+  if (!result.ok) {
+    if (result.code === 'mic_denied') {
+      setMessage(micResult, s.mic.denied, 'error');
+      void loadMicrophone();
+    } else {
+      setMessage(micResult, result.code === 'busy' ? s.mic.busy : s.mic.unavailable, 'error');
+    }
+    if (currentStatus) renderHeroActions(s, currentStatus);
+    return;
+  }
+  const endsAt = Date.now() + result.durationMs;
+  const count = byId('mic-count');
+  count.textContent = secondsLeft(s.mic.secondsLeft, endsAt);
+  const timer = window.setInterval(() => (count.textContent = secondsLeft(s.mic.secondsLeft, endsAt)), 250);
+  micTestRun = { testId: result.testId, endsAt, timer };
+  byId('mic-test-row').hidden = false;
+  if (currentStatus) renderHeroActions(s, currentStatus);
+}
+
+byId('mic-stop').addEventListener('click', () => {
+  if (micTestRun) void bridge.micTest.stop(micTestRun.testId);
+});
+
+function onMicLevel(payload: { testId: string; level: number }): void {
+  if (micTestRun?.testId === payload.testId) setMeter(payload.level);
+}
+
+function onMicEnd(payload: { testId: string; outcome: MicTestOutcome }): void {
+  const s = texts;
+  if (!s || micTestRun?.testId !== payload.testId) return;
+  endMicTestView();
+  const text = {
+    heard: s.mic.heard,
+    silent: s.mic.silent,
+    interrupted: s.mic.interrupted,
+    mic_denied: s.mic.denied,
+    mic_unavailable: s.mic.unavailable,
+  }[payload.outcome];
+  setMessage(micResult, text, payload.outcome === 'heard' || payload.outcome === 'interrupted' ? 'normal' : 'error');
+  micTestButton.textContent = s.mic.testAgain;
+  // mic_denied puts the card in "Sem permissão" whatever the system says (FR-UI-85).
+  if (payload.outcome === 'mic_denied') void loadMicrophone();
+}
+
+/** Leaving Início ends the test (FR-UI-78) and the change mode. */
+function leaveHome(): void {
+  if (micTestRun) void bridge.micTest.stop(micTestRun.testId);
+  endMicTestView();
+  if (capture?.phase === 'waiting') void bridge.hotkey.captureCancel();
+  closeCapture();
+}
+
+// ---- Trocar atalho -----
+
+function closeCapture(): void {
+  if (capture?.phase === 'waiting') clearInterval(capture.timer);
+  capture = null;
+  captureBox.hidden = true;
+  captureWarning.hidden = true;
+  captureUse.hidden = true;
+  if (texts && currentStatus) renderHeroActions(texts, currentStatus);
+}
+
+function showCaptureText(text: string): void {
+  captureBox.hidden = false;
+  captureText.textContent = text;
+}
+
+hotkeyChangeButton.addEventListener('click', () => void startCapture());
+
+async function startCapture(): Promise<void> {
+  const s = texts;
+  if (!s || capture) return;
+  hotkeyChangeButton.disabled = true;
+  let result: HotkeyCaptureStartResult;
+  try {
+    result = await bridge.hotkey.captureStart();
+  } catch {
+    result = { ok: false, code: 'hook_unavailable' };
+  }
+  if (!result.ok) {
+    showCaptureText(result.code === 'busy' ? s.hotkeyChange.busy : s.hotkeyChange.hookDown);
+    captureCancel.textContent = s.hotkeyChange.close;
+    if (currentStatus) renderHeroActions(s, currentStatus);
+    return;
+  }
+  const endsAt = Date.now() + result.timeoutMs;
+  const count = byId('capture-count');
+  count.textContent = secondsLeft(s.hotkeyChange.secondsLeft, endsAt);
+  const timer = window.setInterval(() => (count.textContent = secondsLeft(s.hotkeyChange.secondsLeft, endsAt)), 250);
+  capture = { phase: 'waiting', endsAt, timer };
+  captureWarning.hidden = true;
+  captureUse.hidden = true;
+  captureCancel.textContent = s.hotkeyChange.cancel;
+  showCaptureText(s.hotkeyChange.press);
+  captureCancel.focus();
+  if (currentStatus) renderHeroActions(s, currentStatus);
+}
+
+function onCapture(event: HotkeyCaptureEvent): void {
+  const s = texts;
+  if (!s || capture?.phase !== 'waiting') return;
+  if (event.outcome === 'not_allowed') {
+    // The mode goes on (FR-UI-89); the same text again is not spoken twice by the live region.
+    showCaptureText(s.hotkeyChange.notAllowed);
+    return;
+  }
+  clearInterval(capture.timer);
+  byId('capture-count').textContent = '';
+  if (event.outcome === 'cancelled') {
+    closeCapture();
+    hotkeyChangeButton.focus();
+    return;
+  }
+  const name = s.hotkeyNames[event.hotkey];
+  if (event.same) {
+    capture = null;
+    showCaptureText(s.hotkeyChange.same);
+    captureCancel.textContent = s.hotkeyChange.close;
+    captureCancel.focus();
+    return;
+  }
+  capture = { phase: 'captured', hotkey: event.hotkey };
+  showCaptureText(s.hotkeyChange.captured.split('{tecla}').join(name));
+  const warning = event.warning === 'caps_lock' ? s.hotkeyChange.warnCapsLock : event.warning === 'alt_gr' ? s.hotkeyChange.warnAltGr : '';
+  captureWarning.textContent = warning;
+  captureWarning.hidden = warning === '';
+  captureUse.hidden = false;
+  captureCancel.textContent = s.hotkeyChange.cancel;
+  captureUse.focus();
+}
+
+captureCancel.addEventListener('click', () => {
+  if (capture?.phase === 'waiting') void bridge.hotkey.captureCancel();
+  closeCapture();
+  hotkeyChangeButton.focus();
+});
+
+captureUse.addEventListener('click', () => {
+  if (capture?.phase === 'captured') void saveHotkey(capture.hotkey, 'capture');
+});
+
+function hotkeyError(text: string): void {
+  const error = byId('e-hotkey');
+  error.textContent = text;
+  error.hidden = text === '';
+  if (text) hotkeySelect.setAttribute('aria-invalid', 'true');
+  else hotkeySelect.removeAttribute('aria-invalid');
+}
+
+/** hotkey:set from the capture or from the list of Configurações; the new key is in use as soon as it answers. */
+async function saveHotkey(hotkey: HotkeyName, via: 'capture' | 'select'): Promise<void> {
+  const s = texts;
+  if (!s || hotkeySaving) return;
+  hotkeySaving = true;
+  captureUse.disabled = true;
+  let result: HotkeySetResult;
+  try {
+    result = await bridge.hotkey.set(hotkey, via);
+  } catch {
+    result = { ok: false, code: 'write_failed', hotkey: currentStatus?.hotkey ?? hotkey };
+  }
+  hotkeySaving = false;
+  captureUse.disabled = false;
+  const keyName = s.hotkeyNames[result.hotkey];
+  const failure = result.ok ? '' : result.code === 'busy' ? s.hotkeyChange.busy : s.hotkeyChange.saveFailed.split('{tecla}').join(keyName);
+  hotkeySelect.value = result.hotkey;
+  if (via === 'select') {
+    hotkeyError(failure);
+    setMessage(prefsStatus, result.ok ? s.settingsSaved : '');
+  } else {
+    closeCapture();
+    showCaptureText(result.ok ? s.hotkeyChange.changed.split('{tecla}').join(keyName) : failure);
+    captureCancel.textContent = s.hotkeyChange.close;
+    captureCancel.focus();
+  }
+  if (currentStatus) renderHeroActions(s, currentStatus);
+}
 
 // ---- Configurações · iniciar com o sistema (FR-UI-36, FR-UI-37) ------------------------------------
 
@@ -1772,6 +2091,12 @@ async function init(): Promise<void> {
     if (payload?.reason === 'saved') void notePasted();
     reloadVisible();
   });
+  bridge.micTest.onLevel(onMicLevel);
+  bridge.micTest.onEnd(onMicEnd);
+  bridge.microphone.onChanged(() => {
+    if (currentSection === 'home') void loadMicrophone();
+  });
+  bridge.hotkey.onCapture(onCapture);
   texts = await bridge.getStrings();
   applyTexts(texts);
   fillAppearanceOptions(texts);

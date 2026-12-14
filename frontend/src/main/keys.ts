@@ -43,3 +43,15 @@ export function isHotkeyName(value: unknown, platform: NodeJS.Platform = process
   const only = ONLY_ON[value as HotkeyName];
   return only === undefined || only === platform;
 }
+
+/** What a key is in the change mode of the hotkey (spec microfone-e-atalho FR-UI-88). */
+export type CaptureKind = HotkeyName | 'escape' | 'not_allowed';
+
+/**
+ * The only place that looks at a key code in the change mode: a hotkey of `platform` by name, Escape, or
+ * "not allowed" — any other key stays unidentified (BR-007 as revised, guardrail of CLAUDE.md with its exception).
+ */
+export function captureKind(keycode: number, platform: NodeJS.Platform): CaptureKind {
+  if (keycode === ESCAPE_KEYCODE) return 'escape';
+  return hotkeysFor(platform).find((name) => HOTKEY_CODES[name] === keycode) ?? 'not_allowed';
+}

@@ -1,7 +1,8 @@
-// The preferences of the Configurações screen (spec janela-principal FR-UI-26…31): nine config.json fields
-// (the seven of janela-principal plus voiceCommands, spec pontuacao-por-voz FR-DICT-30, and liveCaption, spec
+// The preferences of the Configurações screen (spec janela-principal FR-UI-26…31): eight config.json fields
+// (six of janela-principal plus voiceCommands, spec pontuacao-por-voz FR-DICT-30, and liveCaption, spec
 // legenda-ao-vivo FR-DICT-57), read from disk each time the screen shows, validated with the same rules as
-// normalizeConfig, written through the single config.json queue (ConfigWriter) changing only those nine fields. What the app uses does not change until a restart (FR-DICT-13, FR-UI-31).
+// normalizeConfig, written through the single config.json queue (ConfigWriter) changing only those eight fields. What the app uses does not change until a restart (FR-DICT-13, FR-UI-31).
+// The hotkey left this list: hotkey:set writes it and it applies at once (spec microfone-e-atalho FR-UI-97, D10).
 // No `electron` import (TEST-008).
 import {
   EDITABLE_SETTINGS_KEYS,
@@ -16,7 +17,6 @@ import { type AppConfig, type ConfigWriter, normalizeConfig, type RawConfig, rea
 /** The editable view of a config. */
 export function toEditable(config: AppConfig): EditableSettings {
   return {
-    hotkey: config.hotkey,
     holdThresholdMs: config.holdThresholdMs,
     maxRecordingMs: config.maxRecordingMs,
     language: config.language,
@@ -30,7 +30,6 @@ export function toEditable(config: AppConfig): EditableSettings {
 
 /** normalizeConfig warns with the config.json field; the screen names its own field. */
 const FIELD_FOR_WARNING: Readonly<Record<string, keyof EditableSettings>> = {
-  hotkey: 'hotkey',
   holdThresholdMs: 'holdThresholdMs',
   maxRecordingMs: 'maxRecordingMs',
   language: 'language',
@@ -42,8 +41,7 @@ const FIELD_FOR_WARNING: Readonly<Record<string, keyof EditableSettings>> = {
 };
 
 /** settings:save as it arrives from the screen: the right shape and types, values not yet checked. */
-export type SettingsInput = Omit<EditableSettings, 'hotkey' | 'model' | 'pillPosition'> & {
-  hotkey: string;
+export type SettingsInput = Omit<EditableSettings, 'model' | 'pillPosition'> & {
   model: string;
   pillPosition: string;
 };
@@ -55,7 +53,6 @@ export function validateSettings(input: SettingsInput, platform: NodeJS.Platform
   const warned: string[] = [];
   const config = normalizeConfig(
     {
-      hotkey: input.hotkey,
       holdThresholdMs: input.holdThresholdMs,
       maxRecordingMs: input.maxRecordingMs,
       language: input.language,
@@ -69,7 +66,7 @@ export function validateSettings(input: SettingsInput, platform: NodeJS.Platform
     platform,
   );
   const first = warned[0];
-  if (first !== undefined) return { ok: false, field: FIELD_FOR_WARNING[first] ?? 'hotkey' };
+  if (first !== undefined) return { ok: false, field: FIELD_FOR_WARNING[first] ?? 'holdThresholdMs' };
   return { ok: true, values: toEditable(config) };
 }
 
@@ -86,8 +83,8 @@ function asRecord(value: unknown): RawConfig {
 }
 
 /**
- * Puts the nine fields into the raw config.json, keeping everything else as it was: version,
- * transcription.provider, microphoneDeviceId, history.retentionDays (written only by spec historico), fields
+ * Puts the eight fields into the raw config.json, keeping everything else as it was: version, hotkey (written
+ * only by hotkey:set), transcription.provider, microphoneDeviceId, history.retentionDays (written only by spec historico), fields
  * of sister specs and unknown fields (FR-UI-29).
  */
 export function mergeSettings(raw: RawConfig, values: EditableSettings): RawConfig {
@@ -95,7 +92,6 @@ export function mergeSettings(raw: RawConfig, values: EditableSettings): RawConf
   const pill = asRecord(raw.pill);
   return {
     ...raw,
-    hotkey: values.hotkey,
     holdThresholdMs: values.holdThresholdMs,
     maxRecordingMs: values.maxRecordingMs,
     language: values.language,

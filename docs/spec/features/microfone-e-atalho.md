@@ -1,15 +1,16 @@
 # Microfone e atalho no Início — spec
 
-> Criado: 14/dez/2026 · Autor: agente de IA (pesquisa e redação), para revisão do Victor · Status: **proposta** | aprovada | implementada
+> Criado: 14/dez/2026 · Autor: agente de IA (pesquisa e redação), para revisão do Victor · Status: proposta | **aprovada** (aval do Victor em 14/dez/2026, com as recomendações marcadas) | implementada
+> Implementação: T1–T7 no código em 14/dez/2026; falta o roteiro V-MIC (T8, PEND-019) para passar a `implementada`
 > Origem: pedido do Victor de 14/dez/2026, transmitido pela orquestração (paráfrase, não a frase original): no card
 > "Pronto para ditar" do Início, os botões "Testar microfone" e "Trocar atalho"; um card de status "Microfone" no
 > Início; a versão do app no rodapé da barra lateral. Inspiração declarada: um app parecido (Arara, licença MIT) —
 > **só a ideia**; nada de código, texto, ícone ou cor dele entra aqui.
-> Fase: M2 — pedido dentro da milestone aberta (D16) · Requisitos: FR-UI-69…98 (área `UI`, registrados no SDD 1.11 como
-> proposta — §"IDs registrados no SDD") · NFR-14…20
+> Fase: M2 — pedido dentro da milestone aberta (D16) · Requisitos: FR-UI-69…98 (área `UI`, registrados no SDD 1.11 e
+> aceitos com a spec em 14/dez/2026 — §"IDs registrados no SDD") · NFR-14…20
 > Contrato: SDD (`docs/spec/spec-driven-development.md`) · Decisões relacionadas: ADR-01, **ADR-02** (exceção pedida,
 > §0), ADR-07, ADR-11; BR-007 e BR-015 revistas; decisão Q3 e FR-UI-27 da spec
-> [`janela-principal`](janela-principal.md) revogadas se a D2 for aceita
+> [`janela-principal`](janela-principal.md) revogadas (D2 aceita)
 > Milestone: M2 — [`M2-app-com-interface`](../../milestones/M2-app-com-interface.md) (D16)
 
 Hoje a pessoa só descobre que o microfone está mudo, errado ou bloqueado **depois** de ditar: a pílula mostra
@@ -791,7 +792,7 @@ outras seções; não há ramo de erro).
 | TEST-050 | `frontend/src/test/mic-test.test.ts` | `MicTestArbiter`: um por vez, `busy` fora de `idle`, prazo 5 s + folga 2 s → `mic_unavailable`, `interrupt('dictation')` manda `stop` antes do `recorder:start`, `testId` velho descartado, nível fora de 0–1 ou não finito rejeitado, limite de 25/s, decisão `heard`/`silent` (D5) |
 | TEST-051 | `frontend/src/test/mic-status.test.ts` | precedência do FR-UI-83 em todas as combinações; validação de `mic-devices:result` (32 itens, tamanhos, só `audioinput`, sem `default`/`communications`) |
 | TEST-052 | ampliação de `frontend/src/test/config.test.ts` e `settings.test.ts` (TEST-004, TEST-008) | `withHotkey` e `withMicrophone` só trocam o próprio campo e preservam desconhecidos; `settings:save` com oito chaves exatas (com `hotkey` → rejeitado); `restartPending` não considera mais a tecla |
-| TEST-053 | ampliação de `frontend/src/test/main-window-ipc.test.ts` (TEST-009) | validadores de `mic-test:*`, `microphone:*`, `hotkey:*`; `AppStatus.version`/`packaged`; o preload da janela expõe só os canais listados; os textos novos existem em `strings.ts` |
+| TEST-053 | `frontend/src/test/mic-hotkey-ipc.test.ts` (arquivo próprio, ao lado do `main-window-ipc.test.ts`, que só mudou para as oito chaves) | validadores de `mic-test:*`, `microphone:*`, `hotkey:*`; `AppStatus.version`/`packaged`; o preload da janela expõe só os canais listados; os textos novos existem em `strings.ts` |
 | Roteiro V-MIC-1…16 | §14.1 | o que só se vê com microfone, teclado e tela reais |
 
 ### 14.1 Roteiro manual V-MIC
@@ -838,27 +839,40 @@ do `touch-speaker`.
 
 ## 16. Impacto na documentação (mesmo PR)
 
-- [ ] `docs/CHANGELOG.md` — o quê e o porquê (teste antes de ditar; escolha de microfone; tecla na hora).
-- [ ] SDD — os IDs da seção final; BR-007 e BR-015 revistas; FR-DICT-13 e FR-UI-26/27/29/31 com a exceção da tecla e
+- [x] `docs/CHANGELOG.md` — o quê e o porquê (teste antes de ditar; escolha de microfone; tecla na hora).
+- [x] SDD — os IDs da seção final; BR-007 e BR-015 revistas; FR-DICT-13 e FR-UI-26/27/29/31 com a exceção da tecla e
       o fim do só-leitura do microfone; §2.3 sem a linha "Escolha de microfone"; FR-SET-01 completo; eventos de log
       (§23); PEND do roteiro.
-- [ ] `docs/DECISIONS.md` — **nenhuma ADR nova**; nota na ADR-02 sobre o modo de troca (exceção limitada, com o aval).
-- [ ] `docs/API.md` — canais do §10, `AppStatus`, `settings:save` com oito chaves, `recorder:started.fallback`.
-- [ ] `docs/DATABASE.md` — escritores de `hotkey` e `microphoneDeviceId`.
-- [ ] `docs/Security-Guide.md` — §5 (a pílula também abre o microfone no teste, até 5 s), §7 (modo de troca do hook),
+- [x] `docs/DECISIONS.md` — **nenhuma ADR nova**; nota na ADR-02 sobre o modo de troca (exceção limitada, com o aval).
+- [x] `docs/API.md` — canais do §10, `AppStatus`, `settings:save` com oito chaves, `recorder:started.fallback`.
+- [x] `docs/DATABASE.md` — escritores de `hotkey` e `microphoneDeviceId`.
+- [x] `docs/Security-Guide.md` — §5 (a pílula também abre o microfone no teste, até 5 s), §7 (modo de troca do hook),
       §12 (eventos de log novos).
-- [ ] `docs/DESIGN.md` — cards Estado e Microfone, medidor, modo de troca, rodapé de versão.
-- [ ] `docs/ARCHITECTURE.md` — módulos novos e o fluxo do teste.
-- [ ] `README.md` — "Como trocar a tecla" (agora pelo Início, valendo na hora) e escolha de microfone.
-- [ ] `CLAUDE.md` — o guardrail "nunca identificar teclas além da configurada e do `Esc`" ganha a exceção do modo de
+- [x] `docs/DESIGN.md` — cards Estado e Microfone, medidor, modo de troca, rodapé de versão.
+- [x] `docs/ARCHITECTURE.md` — módulos novos e o fluxo do teste.
+- [x] `README.md` — "Como trocar a tecla" (agora pelo Início, valendo na hora) e escolha de microfone.
+- [x] `CLAUDE.md` — o guardrail "nunca identificar teclas além da configurada e do `Esc`" ganha a exceção do modo de
       troca (é decisão fixa — só com o aval do Victor); tabela de componentes e "Estado atual".
-- [ ] Spec `janela-principal` — nota de revisão em Q3, FR-UI-14, FR-UI-27 e D4 apontando para esta spec.
+- [x] Spec `janela-principal` — nota de revisão em Q3, FR-UI-14, FR-UI-27 e D4 apontando para esta spec.
+
+### 16.1 Notas da implementação (14/dez/2026)
+
+- **Bandeja:** o menu não tem linha da tecla (só o estado, e só com problema — FR-PKG-15 revista em 10/dez/2026); da
+  FR-UI-93 a bandeja só ganha a linha do microfone (FR-UI-86). A tecla nova aparece no Início e em "Como ditar".
+- **Card Microfone:** fica em largura total logo abaixo do card Estado (`card-wide`), e não ao lado dele; a linha do
+  microfone saiu do card Estado (o card Microfone diz o estado).
+- **Sessão:** o `session.ts` não mudou. O teste é interrompido em `onRecordingChange(true)` (no `index.ts`), que roda
+  antes do `recorder:start` na mesma fila de IPC, e o `microphone_fallback` é registrado no `recorder:started`.
+- **Seletor de Configurações:** escuta o próprio `change` e chama `hotkey:set`; o `change` não sobe ao formulário das
+  preferências (`settings:save` com oito chaves).
 
 ---
 
 ## 17. Decisões em aberto
 
-Recomendação marcada com **→**. Todas esperam o Victor.
+Recomendação marcada com **→**. **Todas aceitas pelo Victor em 14/dez/2026** ("termine de subir o que eu lhe pedi, as
+outras specs que você montou"), com as recomendações marcadas — inclusive a exceção controlada ao guardrail da tecla
+(D6: modo de troca só depois de um clique, até 10 s, só teclas da lista de `hotkeysFor`).
 
 | # | Questão | Opções | Decide |
 | --- | --- | --- | --- |
@@ -894,29 +908,29 @@ roteiro V-MIC pronto para o Victor.
 
 Subtarefas:
 
-1. T1 — Contrato: canais do §10 em `shared/ipc.ts`, `AppStatus` com `version`/`packaged`, `EditableSettings` sem
+1. [x] T1 — Contrato: canais do §10 em `shared/ipc.ts`, `AppStatus` com `version`/`packaged`, `EditableSettings` sem
    `hotkey`, `SettingsView.hotkey`; `docs/API.md` (FR-UI-97, 98 e o contrato de todos).
-2. T2 — Puras e testes: `captureKind` em `keys.ts`, `HotkeyCapture`, `MicTestArbiter`, `microphoneStatus`,
+2. [x] T2 — Puras e testes: `captureKind` em `keys.ts`, `HotkeyCapture`, `MicTestArbiter`, `microphoneStatus`,
    `withHotkey`, `withMicrophone`, validadores (TEST-048, 050, 051, 052, 053) (FR-UI-79, 83, 88, 89, 90, 92, 94, 96).
-3. T3 — Hook e tecla na hora: `keyboard.ts` com `setHotkeyCode` e desvio do modo de troca; `HotkeyController.reset()`;
+3. [x] T3 — Hook e tecla na hora: `keyboard.ts` com `setHotkeyCode` e desvio do modo de troca; `HotkeyController.reset()`;
    `hotkey:capture-*` e `hotkey:set` no `index.ts`; `howTo`, bandeja e `app:status` atualizados; `settings:save` com
    oito chaves (TEST-049) (FR-UI-87…97).
-4. T4 — Pílula: teste de microfone escondido reusando o medidor, sem `MediaRecorder` nem som; lista de dispositivos e
+4. [x] T4 — Pílula: teste de microfone escondido reusando o medidor, sem `MediaRecorder` nem som; lista de dispositivos e
    `devicechange`; queda para o padrão no ditado com `recorder:started.fallback`; encerrar teste antes de gravar
    (FR-UI-71…75, 80, 82).
-5. T5 — Main do microfone: árbitro ligado à sessão (`interrupt` antes do `recorder:start`), pedido de Microfone no
+5. [x] T5 — Main do microfone: árbitro ligado à sessão (`interrupt` antes do `recorder:start`), pedido de Microfone no
    macOS, `microphone:get`/`set`/`changed`/`open-settings`, bandeja, eventos de log (FR-UI-74, 76, 77, 81, 83…86).
-6. T6 — Janela: card Estado com os botões e "Pronto para ditar", card Microfone (estado, lista, medidor, resultado),
+6. [x] T6 — Janela: card Estado com os botões e "Pronto para ditar", card Microfone (estado, lista, medidor, resultado),
    modo de troca inline com avisos, seletor de Configurações por `hotkey:set`, rodapé de versão; `aria-live` e
    tokens; textos em `strings.ts` (FR-UI-69, 70, 72, 73, 78, 84, 87, 89…91, 95, 98).
-7. T7 — Documentação afetada (§16), incluindo o registro dos IDs no SDD e a nota no `CLAUDE.md` com o aval.
-8. T8 — Testes + self-review: `npm run typecheck`, `npm test`; roteiro V-MIC-1…16 com o Victor (PEND-019).
+7. [x] T7 — Documentação afetada (§16), incluindo o registro dos IDs no SDD e a nota no `CLAUDE.md` com o aval.
+8. [ ] T8 — Testes + self-review (typecheck e testes feitos em 14/dez/2026; falta o roteiro): `npm run typecheck`, `npm test`; roteiro V-MIC-1…16 com o Victor (PEND-019).
 
 ---
 
 ## IDs registrados no SDD
 
-Registrados no SDD 1.11 (14/dez/2026) como **proposta**, na mesma passada da `dicionario-pessoal` e da
+Registrados no SDD 1.11 (14/dez/2026) como **proposta** e aceitos com a spec no mesmo dia, na mesma passada da `dicionario-pessoal` e da
 `primeira-execucao` (que cita estes IDs), sem colidir com elas nem com a `atualizacao-automatica`. A numeração
 provisória desta spec seguia a mesma ordem (o requisito N provisório é o FR-UI-(68+N); o NFR N, o NFR-(13+N)). Tudo
 em `FR-UI-`, como na `janela-principal`, cujos FR de Configurações já cobrem parte do FR-SET-01: a janela fica numa

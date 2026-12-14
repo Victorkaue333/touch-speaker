@@ -19,7 +19,6 @@ import type { EditableSettings } from '../shared/ipc';
 // TEST-008 — spec docs/spec/features/janela-principal.md §14 (FR-UI-26…31, FR-UI-35).
 
 const VALID: EditableSettings = {
-  hotkey: 'RightAlt',
   holdThresholdMs: 700,
   maxRecordingMs: 120_000,
   language: 'en',
@@ -36,7 +35,6 @@ describe('validateSettings — the rules of normalizeConfig (FR-UI-28)', () => {
   });
 
   const cases: [keyof EditableSettings, Partial<SettingsInput>][] = [
-    ['hotkey', { hotkey: 'LeftCtrl' }],
     ['holdThresholdMs', { holdThresholdMs: 100 }],
     ['holdThresholdMs', { holdThresholdMs: 9999 }],
     ['holdThresholdMs', { holdThresholdMs: 500.5 }],
@@ -63,7 +61,7 @@ describe('validateSettings — the rules of normalizeConfig (FR-UI-28)', () => {
 });
 
 describe('mergeSettings (FR-UI-29)', () => {
-  it('changes only the nine fields and keeps everything else', () => {
+  it('changes only the eight fields and keeps everything else — the hotkey too (microfone-e-atalho FR-UI-97)', () => {
     const raw = {
       version: 1,
       hotkey: 'RightCtrl',
@@ -75,7 +73,7 @@ describe('mergeSettings (FR-UI-29)', () => {
     };
     assert.deepEqual(mergeSettings(raw, VALID), {
       version: 1,
-      hotkey: 'RightAlt',
+      hotkey: 'RightCtrl',
       holdThresholdMs: 700,
       maxRecordingMs: 120_000,
       language: 'en',
@@ -126,7 +124,7 @@ describe('SettingsStore and the config.json queue (FR-UI-26…31)', () => {
     write({ ...DEFAULT_CONFIG, holdThresholdMs: 9999, hotkey: 'F13' });
     const read = store().read();
     assert.equal(read.values.holdThresholdMs, 500);
-    assert.equal(read.values.hotkey, 'F13');
+    assert.ok(!Object.hasOwn(read.values, 'hotkey'));
     assert.equal(readConfigQuietly(dir).holdThresholdMs, 500);
   });
 
@@ -134,7 +132,7 @@ describe('SettingsStore and the config.json queue (FR-UI-26…31)', () => {
     write(DEFAULT_CONFIG);
     const s = store();
     assert.equal(s.read().restartPending, false);
-    const saved = await s.save({ ...toEditable(inUse()), hotkey: 'RightAlt' });
+    const saved = await s.save({ ...toEditable(inUse()), holdThresholdMs: 700 });
     assert.deepEqual(saved.result, { ok: true, restartPending: true });
     assert.equal(s.read().restartPending, true);
     const back = await s.save(toEditable(inUse()));
@@ -152,7 +150,7 @@ describe('SettingsStore and the config.json queue (FR-UI-26…31)', () => {
     assert.equal(json.microphoneDeviceId, 'device-123');
     assert.deepEqual(json.history, { retentionDays: null });
     assert.equal(json.x, 1);
-    assert.equal(json.hotkey, 'RightAlt');
+    assert.equal(json.hotkey, DEFAULT_CONFIG.hotkey);
     assert.deepEqual(json.transcription, { provider: 'groq', model: 'whisper-large-v3' });
     assert.deepEqual(json.pill, { position: 'top-center' });
     assert.ok(!fs.existsSync(`${file()}.tmp`));
@@ -238,7 +236,7 @@ describe('SettingsStore and the config.json queue (FR-UI-26…31)', () => {
     assert.equal(outcome.kind, 'saved');
     const json = readJson();
     assert.equal(json.version, 1);
-    assert.equal(json.hotkey, 'RightAlt');
+    assert.equal(json.holdThresholdMs, 700);
     assert.equal(json.microphoneDeviceId, null);
   });
 
@@ -253,6 +251,11 @@ describe('SettingsStore and the config.json queue (FR-UI-26…31)', () => {
     assert.equal(p.kind, 'saved');
     const json = readJson();
     assert.deepEqual(json.history, { retentionDays: null });
-    assert.equal(json.hotkey, 'RightAlt');
+    assert.equal(json.holdThresholdMs, 700);
+  });
+
+  it('restartPending never counts the hotkey: it applies at once (microfone-e-atalho FR-UI-97)', () => {
+    write({ ...DEFAULT_CONFIG, hotkey: 'F13' });
+    assert.equal(store().read().restartPending, false);
   });
 });

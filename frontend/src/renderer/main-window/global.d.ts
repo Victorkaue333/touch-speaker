@@ -49,6 +49,9 @@ type AppearanceResult = { ok: true; appearance: Appearance } | { ok: false; code
 interface AppStatus {
   groqKey: GroqKeyState;
   encryptionAvailable: boolean;
+  /** app.getVersion() and app.isPackaged (microfone-e-atalho FR-UI-98). */
+  version: string;
+  packaged: boolean;
   keyboardHook: boolean;
   recording: boolean;
   hotkey: HotkeyName;
@@ -144,7 +147,6 @@ interface ThemeStrings {
 }
 
 interface EditableSettings {
-  hotkey: HotkeyName;
   holdThresholdMs: number;
   maxRecordingMs: number;
   language: string;
@@ -164,7 +166,8 @@ interface SettingsView {
   values: EditableSettings;
   restartPending: boolean;
   hotkeys: HotkeyName[];
-  microphone: MicrophoneSource;
+  /** In use (microfone-e-atalho FR-UI-93). */
+  hotkey: HotkeyName;
   loginItem: LoginItemView;
 }
 
@@ -225,6 +228,10 @@ interface MainWindowStrings {
   models: Record<TranscriptionModel, string>;
   micDefault: string;
   micCustom: string;
+  mic: MicStrings;
+  hotkeyChange: HotkeyChangeStrings;
+  sidebarVersion: string;
+  sidebarVersionDev: string;
   loginItem: string;
   loginItemDevOnly: string;
   loginItemFailed: string;
@@ -244,6 +251,99 @@ interface MainWindowStrings {
   settingsPages: SettingsPagesStrings;
   appearance: AppearanceStrings;
   update: UpdateStrings;
+}
+
+// ---- Microphone test, microphone choice and hotkey change (spec microfone-e-atalho §10) ----
+
+interface MicStrings {
+  title: string;
+  test: string;
+  stop: string;
+  testAgain: string;
+  secondsLeft: string;
+  heard: string;
+  silent: string;
+  interrupted: string;
+  denied: string;
+  unavailable: string;
+  busy: string;
+  ready: string;
+  noPermission: string;
+  noPermissionNote: string;
+  noDevice: string;
+  noDeviceNote: string;
+  chosenMissing: string;
+  systemDefault: string;
+  choose: string;
+  openPrivacy: string;
+  saveFailed: string;
+  settingsNote: string;
+}
+
+interface HotkeyChangeStrings {
+  change: string;
+  press: string;
+  secondsLeft: string;
+  notAllowed: string;
+  captured: string;
+  use: string;
+  cancel: string;
+  close: string;
+  same: string;
+  warnCapsLock: string;
+  warnAltGr: string;
+  changed: string;
+  saveFailed: string;
+  busy: string;
+  hookDown: string;
+}
+
+type MicTestOutcome = 'heard' | 'silent' | 'interrupted' | 'mic_denied' | 'mic_unavailable';
+type MicTestStartResult =
+  | { ok: true; testId: string; durationMs: number }
+  | { ok: false; code: 'busy' | 'mic_denied' | 'pill_unavailable' };
+type MicrophoneStatus = 'ready' | 'no_permission' | 'no_device' | 'chosen_missing';
+
+interface MicDevice {
+  id: string;
+  label: string;
+}
+
+interface MicrophoneView {
+  status: MicrophoneStatus;
+  chosenId: string | null;
+  devices: MicDevice[];
+}
+
+type MicrophoneSetResult = { ok: true } | { ok: false; code: 'busy' | 'write_failed' };
+type HotkeyCaptureStartResult = { ok: true; timeoutMs: number } | { ok: false; code: 'busy' | 'hook_unavailable' };
+type HotkeyCaptureEvent =
+  | { outcome: 'key'; hotkey: HotkeyName; same: boolean; warning: 'caps_lock' | 'alt_gr' | null }
+  | { outcome: 'not_allowed' }
+  | { outcome: 'cancelled'; reason: 'escape' | 'timeout' | 'blur' | 'closed' };
+type HotkeySetResult =
+  | { ok: true; hotkey: HotkeyName }
+  | { ok: false; code: 'busy' | 'invalid_hotkey' | 'write_failed'; hotkey: HotkeyName };
+
+interface MicTestApi {
+  start(): Promise<MicTestStartResult>;
+  stop(testId: string): Promise<void>;
+  onLevel(callback: (payload: { testId: string; level: number }) => void): void;
+  onEnd(callback: (payload: { testId: string; outcome: MicTestOutcome }) => void): void;
+}
+
+interface MicrophoneApi {
+  get(): Promise<MicrophoneView>;
+  set(deviceId: string | null): Promise<MicrophoneSetResult>;
+  onChanged(callback: () => void): void;
+  openSettings(): void;
+}
+
+interface HotkeyApi {
+  captureStart(): Promise<HotkeyCaptureStartResult>;
+  captureCancel(): Promise<void>;
+  onCapture(callback: (event: HotkeyCaptureEvent) => void): void;
+  set(hotkey: HotkeyName, via: 'capture' | 'select'): Promise<HotkeySetResult>;
 }
 
 interface SettingsPagesStrings {
@@ -459,6 +559,10 @@ interface TouchSpeakerAppApi {
   updateAction(input: UpdateActionInput): Promise<UpdateActionResult>;
   /** Spec historico §10 (+ stats, FR-HIST-22). */
   history: HistoryApi;
+  /** Spec microfone-e-atalho §10. */
+  micTest: MicTestApi;
+  microphone: MicrophoneApi;
+  hotkey: HotkeyApi;
 }
 
 interface Window {

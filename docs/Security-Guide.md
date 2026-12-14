@@ -196,6 +196,7 @@ Não há papéis de usuário. A pergunta de toda mudança aqui é "**este proces
 | --- | --- | --- |
 | `session.setPermissionRequestHandler` | Concede `media` **só** à janela da pílula e **só** para áudio; qualquer outro pedido — inclusive da janela principal — é negado | `src/main/index.ts:147-151` |
 | `session.setPermissionCheckHandler` | Responde "sim" só para `media` vindo da pílula | `src/main/index.ts:152` |
+| `MicTestArbiter` | Desde 14/dez/2026 (spec [`microfone-e-atalho`](spec/features/microfone-e-atalho.md), BR-015 revista): o "Testar microfone" do Início abre o microfone **na pílula**, escondida, sem `MediaRecorder` nem som, por até 5 s, e só com a sessão parada; a janela principal continua sem permissão de mídia e só recebe o nível (um número de 0 a 1) e o desfecho. A tecla de ditado encerra o teste antes de o ditado abrir o microfone | `src/main/mic-test.ts`, `src/renderer/pill.ts` (seção do teste) |
 | `fromPill` | IPC dos canais da pílula só é aceito se o remetente for a pílula | `src/main/index.ts:249` |
 | `MainWindow.isSender` | IPC dos canais da janela principal só é aceito do `webContents` da janela aberta agora, do quadro principal, com o `index.html` do app (§7) | `src/main/main-window.ts:53-57`, `src/main/main-window-ipc.ts:114-129`, `src/main/index.ts:292-296`, `:406` |
 | `LoginItem` (`app.isPackaged`) | O item de login do sistema só é lido e gravado com o app empacotado; sem empacotar, `login-item:set` responde `unavailable` sem tocar no registro (RISK-029) | `src/main/login-item.ts:28-30`, `:43-44` |
@@ -275,6 +276,13 @@ O que garante que o texto certo chega ao lugar certo, uma vez, e que o clipboard
   tecla" (`other`) — **ali mesmo**, antes de chamar qualquer outra coisa (`src/main/keyboard.ts:14-18`,
   BR-007). O código da tecla não sai de `keyboard.ts`. Vale também enquanto a pessoa digita na janela principal
   (inclusive a chave): o hook não distingue o que se digita ali.
+- **Exceção do modo de troca** (14/dez/2026, spec [`microfone-e-atalho`](spec/features/microfone-e-atalho.md), D6/D11, com o aval do Victor): depois de um clique
+  em "Trocar atalho", e só até 10 s (prazo no main, `src/main/hotkey-capture.ts`), o hook reduz cada tecla a um
+  nome da lista branca da plataforma (`hotkeysFor`), `Esc` ou "não aceita" (`captureKind`, `src/main/keys.ts`); a
+  não aceita nunca é identificada — o main só conta quantas foram, e o log só leva o total (`not_allowed`). Nesse
+  modo nada chega ao `HotkeyController`. `Esc`, o prazo, `blur`/`hide`/`minimize`/`closed` da janela e a saída
+  do app encerram o modo (RISK-078). A tecla nova só é gravada com a sessão parada e por um nome da lista
+  (`hotkey:set`, `isHotkeyName`).
 - O módulo nativo é carregado dentro de `startKeyboardHook` (`src/main/keyboard.ts:11-13`): binário ausente ou
   quebrado cai no `try` do main, que registra `keyboard_hook_unavailable` e abre o app sem a tecla
   (`src/main/index.ts:264-270`); o Início da janela mostra "A tecla de ditado não está funcionando — reinicie o
@@ -490,7 +498,10 @@ repara sozinho (RISK-035).
 - **Podem conter:** horários, durações, tamanhos, latências, códigos de erro, versão do app, nome da tecla
   configurada, os 8 primeiros caracteres do `sessionId` (`src/main/session.ts:57`), o estado da chave da Groq
   (`stored`, `env`, `none`, `unreadable`), nomes de campos do `config.json`, o gatilho que abriu a janela
-  principal e o nome do canal IPC recusado; do histórico, só contagens (`entries`, `purged`, `count`), tempos
+  principal e o nome do canal IPC recusado; do microfone e da tecla (desde 14/dez/2026, spec `microfone-e-atalho`),
+  só o desfecho do teste (`mic_test.outcome`), se o microfone é o escolhido (`custom`, booleano), o desfecho do
+  modo de troca com a contagem de teclas não aceitas (`hotkey_capture`) e o nome da tecla nova com a origem
+  (`hotkey_changed`) — nunca o nível, o nome ou o id do microfone; do histórico, só contagens (`entries`, `purged`, `count`), tempos
   (`write_ms`, `open_ms`), a versão do schema, a retenção em dias (`retention_days`) e o nome do erro —
   `SQLITE_<código>` para erro do SQLite, o errno (`ENOENT`, `EPERM`…) ou um nome fixo (`no_localappdata`,
   `unsupported_platform`, `schema_too_new`, `migrations_missing`); do tema, a escolha (`system`, `light`, `dark`).

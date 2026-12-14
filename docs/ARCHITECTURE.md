@@ -117,7 +117,10 @@ O fluxo principal, de ponta a ponta: a pessoa está num campo de texto em qualqu
 | Componente | Processo | Arquivo | Responsabilidade |
 | --- | --- | --- | --- |
 | `HotkeyController` | main | `main/hotkey.ts` | Recebe eventos do `uiohook-napi`, filtra auto-repetição, decide segurar vs. toque (limite 500 ms) e emite `start` / `stop` / `cancel` |
-| Ponte do teclado | main | `main/keyboard.ts` | Liga o `uiohook-napi` ao `HotkeyController`, reduzindo cada tecla a `hotkey`, `escape` ou `other` |
+| Ponte do teclado | main | `main/keyboard.ts` | Liga o `uiohook-napi` (por uma porta `HookPort`, falsa nos testes) ao `HotkeyController`, reduzindo cada tecla a `hotkey`, `escape` ou `other`. Desde 14/dez/2026 ([`microfone-e-atalho`](spec/features/microfone-e-atalho.md)): `setHotkeyCode` troca a tecla na hora, e `setCapture` liga o modo de troca, em que cada tecla vira só um nome de `hotkeysFor`, `escape` ou `not_allowed` (`captureKind`, `main/keys.ts`) e nada chega ao `HotkeyController` |
+| `HotkeyCapture` | main | `main/hotkey-capture.ts` | Desde 14/dez/2026: o modo de troca da tecla — um por vez, prazo de 10 s no main, `Esc`, `blur`/`closed` da janela; conta as teclas não aceitas sem identificá-las (puro, TEST-048) |
+| `MicTestArbiter` | main | `main/mic-test.ts` | Desde 14/dez/2026: o teste de microfone — um por vez, só com a sessão parada, 5 s com folga de 2 s, valida e limita o nível que vem da pílula (≤ 25/s), decide `heard`/`silent` e manda o `stop` à pílula antes do `recorder:start` quando a tecla de ditado chega (puro, TEST-050) |
+| `microphoneStatus` · `DeviceLister` | main | `main/mic-status.ts` | Desde 14/dez/2026: estado do card Microfone pela precedência sem permissão › nenhum › escolhido ausente › pronto, e o pedido da lista de microfones à pílula com prazo de 2 s; os nomes nunca vão ao log (puro, TEST-051) |
 | `SessionController` | main | `main/session.ts` | Máquina de estados da sessão de ditado (`idle → recording → transcribing → inserting → idle`; erro e aviso como mensagem na pílula). Um único dono do estado. Depois do `dictation_done` (ou do `session_exception` com texto), entrega a entrada à `HistoryPort` opcional (TEST-014) |
 | `Recorder` | renderer (pílula) | `renderer/pill.ts` | Abre o microfone no `start`, grava `audio/webm;codecs=opus`, mede nível, fecha o microfone no `stop` e devolve o áudio por IPC |
 | `Transcriber` | main | `main/transcribe/` | Interface com um adapter por provedor. Fase 1: `GroqTranscriber`, que lê a chave a cada chamada (`getApiKey`). Aplica os filtros anti-lixo (FR-DICT-08) |
@@ -297,6 +300,9 @@ frontend/
       keys.ts               códigos de tecla do libuiohook
       hotkey.ts             HotkeyController (lógica pura, testada)
       keyboard.ts           ponte uiohook-napi → HotkeyController (carrega o módulo nativo ao iniciar o hook)
+      hotkey-capture.ts     modo de troca da tecla, prazo de 10 s (puro, testado)
+      mic-test.ts           MicTestArbiter: teste de microfone pela pílula escondida (puro, testado)
+      mic-status.ts         estado do card Microfone e lista de microfones (puro, testado)
       session.ts            SessionController (dono único do estado; entrega o ditado à HistoryPort)
       pill-window.ts        janela da pílula
       tray.ts · icon.ts     bandeja (segue o modo do Windows pelo nativeTheme) e ícones da bandeja e da janela

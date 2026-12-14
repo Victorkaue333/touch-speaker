@@ -1237,6 +1237,92 @@ select[aria-invalid='true'] {
   color: var(--ts-error);
 }
 
+/* Microfone e atalho (spec microfone-e-atalho, 14/dez/2026): the version under the provider card, the two buttons and
+   the key capture in the hero, the card Microfone and its level meter. Tokens only. */
+.sidebar-version {
+  flex-basis: 100%;
+  font-size: var(--ts-font-size-xs);
+}
+
+.hero-actions {
+  margin-top: var(--ts-space-1);
+}
+
+.capture {
+  display: grid;
+  gap: var(--ts-space-2);
+  padding: var(--ts-space-3) var(--ts-space-4);
+  border: 1px solid var(--ts-border-strong);
+  border-radius: var(--ts-radius-md);
+  background: var(--ts-surface);
+}
+
+.capture-text {
+  margin: 0;
+  font-weight: var(--ts-font-weight-medium);
+}
+
+.capture-warning {
+  margin: 0;
+  color: var(--ts-notice);
+  font-size: var(--ts-font-size-sm);
+}
+
+.capture-actions {
+  justify-content: flex-end;
+}
+
+.capture-actions .muted {
+  margin-right: auto;
+}
+
+.mic-card {
+  display: grid;
+  gap: var(--ts-space-3);
+}
+
+.mic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ts-space-2);
+}
+
+.mic-head .card-title {
+  margin: 0;
+}
+
+.mic-privacy {
+  justify-self: start;
+}
+
+.mic-test-row {
+  gap: var(--ts-space-3);
+}
+
+/* The level of the test: a bar that grows from the left; the value is never read aloud (aria-hidden in the HTML). */
+.meter {
+  flex: 1 1 160px;
+  max-width: 280px;
+  height: var(--ts-space-2);
+  overflow: hidden;
+  border-radius: var(--ts-radius-pill);
+  background: var(--ts-border);
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--ts-accent-fill);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--ts-duration-enter) linear;
+}
+
+.mic-result:empty {
+  display: none;
+}
+
 /* A key cap: the text colour on the page background, a strong edge and a deeper bottom edge. */
 .kbd {
   display: inline-flex;

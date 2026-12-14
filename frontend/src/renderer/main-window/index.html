@@ -83,6 +83,8 @@
         <div class="sidebar-status">
           <span class="sidebar-status-name" data-text="status.provider"></span>
           <span class="badge" id="sidebar-status-badge"></span>
+          <!-- The version of the app (microfone-e-atalho FR-UI-98, D14): "Versão 0.1.2", "· desenvolvimento" in npm run dev. -->
+          <span class="sidebar-version" id="sidebar-version"></span>
         </div>
       </nav>
 
@@ -125,7 +127,6 @@
                       <svg class="glyph glyph-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
                       <span id="home-state"></span>
                     </h2>
-                    <p class="muted" id="home-mic"></p>
                   </div>
                   <div class="hero-key">
                     <p class="muted" id="home-hotkey-label" data-text="homeHotkey"></p>
@@ -134,6 +135,43 @@
                 </div>
                 <ul class="howto" id="home-howto"></ul>
                 <button type="button" class="button button-primary" id="home-configure" data-text="keyConfigure" hidden></button>
+                <!-- Testar microfone and Trocar atalho (spec microfone-e-atalho FR-UI-69, 70, 87…95): disabled while dictating.
+                     The change mode runs here, inline: the instruction, the 10 s count, the captured key and its warning. -->
+                <div class="row hero-actions" id="hero-actions">
+                  <button type="button" class="button button-outline" id="mic-test" data-text="mic.test"></button>
+                  <button type="button" class="button button-outline" id="hotkey-change" data-text="hotkeyChange.change" aria-describedby="hotkey-change-note"></button>
+                </div>
+                <p class="muted" id="hotkey-change-note" hidden></p>
+                <div class="capture" id="capture" hidden>
+                  <p class="capture-text" id="capture-text" role="status" aria-live="polite"></p>
+                  <p class="capture-warning" id="capture-warning" hidden></p>
+                  <div class="row capture-actions">
+                    <span class="muted" id="capture-count" aria-hidden="true"></span>
+                    <button type="button" class="button button-primary" id="capture-use" data-text="hotkeyChange.use" hidden></button>
+                    <button type="button" class="button button-ghost" id="capture-cancel" data-text="hotkeyChange.cancel"></button>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Microfone (spec microfone-e-atalho FR-UI-72, 73, 76, 80…85, D13): the state, the list of microphones (from
+                   the pill), the meter of the test (aria-hidden: never read 20 times a second) and its result. -->
+              <article class="card card-wide mic-card" id="mic-card" aria-labelledby="mic-title">
+                <div class="mic-head">
+                  <h2 class="card-title" id="mic-title" data-text="mic.title"></h2>
+                  <span class="badge" id="mic-badge"></span>
+                </div>
+                <p class="muted" id="mic-note" hidden></p>
+                <button type="button" class="button button-outline mic-privacy" id="mic-privacy" data-text="mic.openPrivacy" hidden></button>
+                <div class="field mic-field" id="mic-field">
+                  <label for="mic-select" data-text="mic.choose"></label>
+                  <select id="mic-select"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
+                </div>
+                <div class="row mic-test-row" id="mic-test-row" hidden>
+                  <div class="meter" aria-hidden="true"><span class="meter-fill" id="mic-meter"></span></div>
+                  <span class="muted" id="mic-count" aria-hidden="true"></span>
+                  <button type="button" class="button button-outline button-sm" id="mic-stop" data-text="mic.stop"></button>
+                </div>
+                <p class="message mic-result" id="mic-result" role="status" aria-live="polite"></p>
               </article>
 
               <!-- Configuração: four status cards, each a button to its place in Configurações. Only data the window
@@ -411,7 +449,7 @@
               <h2 class="group-label" id="group-dictation" data-text="settingsPages.dictation"></h2>
               <form class="card card-rows" id="prefs-form" novalidate aria-labelledby="group-dictation">
                 <div class="field">
-                  <label for="f-hotkey" data-label="hotkey"></label>
+                  <label for="f-hotkey" data-text="homeHotkey"></label>
                   <select id="f-hotkey" data-field="hotkey" aria-describedby="e-hotkey"><button type="button" class="select-trigger"><selectedcontent></selectedcontent><svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg></button></select>
                   <span class="field-error" id="e-hotkey" hidden></span>
                 </div>

@@ -143,10 +143,17 @@ describe('the colours of the pill in pill:state (FR-UI-65)', () => {
     session.shutdown();
   });
 
-  it('the colours ride on pill:state: the only channel added to the pill since is recorder:chunk (legenda-ao-vivo)', () => {
+  it('the colours ride on pill:state: since then only recorder:chunk (legenda-ao-vivo) and the mic-test/mic-devices channels (microfone-e-atalho)', () => {
     const preload = readFileSync(path.join(__dirname, '..', '..', 'src', 'preload', 'pill.ts'), 'utf8');
     const channels = [...preload.matchAll(/'([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]).sort();
     assert.deepEqual(channels, [
+      'mic-devices:changed',
+      'mic-devices:request',
+      'mic-devices:result',
+      'mic-test:end',
+      'mic-test:level',
+      'mic-test:start',
+      'mic-test:stop',
       'pill:state',
       'recorder:cancel',
       'recorder:chunk',

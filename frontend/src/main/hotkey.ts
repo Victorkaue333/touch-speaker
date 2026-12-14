@@ -49,6 +49,16 @@ export class HotkeyController {
     return this.down;
   }
 
+  /**
+   * Forgets any press: called when the change mode opens and when another key becomes the hotkey (spec
+   * microfone-e-atalho RISK-083), both only with the session idle.
+   */
+  reset(): void {
+    this.down = false;
+    this.queued = false;
+    this.startedByThisPress = false;
+  }
+
   onKeyDown(kind: KeyKind): void {
     if (this.host.isInserting()) return;
     const now = this.opts.now();

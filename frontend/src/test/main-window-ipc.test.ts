@@ -21,7 +21,6 @@ import { Channel, EDITABLE_SETTINGS_KEYS } from '../shared/ipc';
 // FR-UI-36, FR-UI-37), RISK-027 (the contract written in two places).
 
 const SETTINGS = {
-  hotkey: 'RightCtrl',
   holdThresholdMs: 500,
   maxRecordingMs: 300_000,
   language: 'pt',
@@ -64,7 +63,7 @@ describe('asGroqKeyInput (FR-UI-19, FR-UI-33)', () => {
 });
 
 describe('asSettingsInput (FR-UI-33, §10)', () => {
-  it('accepts exactly the nine fields with their types; ranges are checked later', () => {
+  it('accepts exactly the eight fields with their types; ranges are checked later', () => {
     assert.deepEqual(asSettingsInput([SETTINGS]), SETTINGS);
     assert.deepEqual(asSettingsInput([{ ...SETTINGS, holdThresholdMs: 100 }]), { ...SETTINGS, holdThresholdMs: 100 });
   });
@@ -73,7 +72,7 @@ describe('asSettingsInput (FR-UI-33, §10)', () => {
     const { sounds: _sounds, ...missing } = SETTINGS;
     // pontuacao-por-voz crit. 16: the seven keys of an older screen (no voiceCommands) are dropped too.
     const { voiceCommands: _voiceCommands, ...seven } = SETTINGS;
-    // legenda-ao-vivo (TEST-035): the eight keys of the screen before it (no liveCaption) are dropped too.
+    // legenda-ao-vivo (TEST-035): the keys of the screen before it (no liveCaption) are dropped too.
     const { liveCaption: _liveCaption, ...eight } = SETTINGS;
     for (const payload of [
       missing,
@@ -88,7 +87,8 @@ describe('asSettingsInput (FR-UI-33, §10)', () => {
       { ...SETTINGS, history: { retentionDays: 30 } },
       { ...SETTINGS, holdThresholdMs: '500' },
       { ...SETTINGS, sounds: 'true' },
-      { ...SETTINGS, hotkey: 3613 },
+      // microfone-e-atalho FR-UI-97 (crit. 25): the hotkey goes through hotkey:set only.
+      { ...SETTINGS, hotkey: 'RightAlt' },
       { ...SETTINGS, language: 'p'.repeat(65) },
       [SETTINGS],
       null,
@@ -99,7 +99,7 @@ describe('asSettingsInput (FR-UI-33, §10)', () => {
     assert.equal(asSettingsInput([SETTINGS, SETTINGS]), null);
   });
 
-  it('the nine keys are the ones of the contract', () => {
+  it('the eight keys are the ones of the contract', () => {
     assert.deepEqual([...EDITABLE_SETTINGS_KEYS].sort(), Object.keys(SETTINGS).sort());
   });
 });
@@ -255,13 +255,15 @@ describe('contract and texts of the main window (FR-UI-10, FR-UI-25, RISK-027)',
   const channelsIn = (source: string) => [...source.matchAll(/'([a-z-]+:[a-z-]+)'/g)].map((m) => m[1]).sort();
 
   it('the preload of the window uses exactly the window channels of shared/ipc.ts', () => {
-    const windowChannels = Object.values(Channel).filter((c) => !c.startsWith('recorder:') && !c.startsWith('pill:'));
+    // mic-devices:* only run between main and the pill (microfone-e-atalho §10); mic-test:* exist on both sides.
+    const windowChannels = Object.values(Channel).filter((c) => !c.startsWith('recorder:') && !c.startsWith('pill:') && !c.startsWith('mic-devices:'));
     assert.deepEqual(channelsIn(preloadSource('main-window.ts')), [...windowChannels].sort());
   });
 
   it("the pill's preload exposes nothing of the window", () => {
     for (const channel of channelsIn(preloadSource('pill.ts'))) {
-      assert.ok(channel?.startsWith('recorder:') || channel?.startsWith('pill:'), channel);
+      const own = ['recorder:', 'pill:', 'mic-test:', 'mic-devices:'];
+      assert.ok(own.some((prefix) => channel?.startsWith(prefix)), channel);
     }
   });
 

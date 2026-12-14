@@ -56,7 +56,7 @@ Se o aviso não tiver **Executar assim mesmo**, o Controle Inteligente de Aplica
    - **macOS 15 ou mais novo:** tente abrir uma vez e feche o aviso; vá em **Ajustes do Sistema → Privacidade e Segurança**, role até a mensagem sobre o Touch Speaker e clique em **Abrir Mesmo Assim**; confirme com a sua senha.
 3. **Acessibilidade.** Na primeira abertura o macOS pede: clique em **Abrir Ajustes do Sistema** → **Privacidade e Segurança → Acessibilidade** → ligue o **Touch Speaker**. Depois, clique no ícone do Touch Speaker na **barra de menus** (no alto da tela) → **Tentar de novo**; se não funcionar, **Reabrir o Touch Speaker**. É essa permissão que deixa o app ouvir a tecla de ditado e colar o texto.
 4. **Microfone.** No primeiro ditado (ou logo depois da Acessibilidade) o macOS pergunta: **Permitir**. Se negou sem querer: Ajustes do Sistema → Privacidade e Segurança → **Microfone** → ligue o Touch Speaker.
-5. A tecla de ditado no Mac é o **Command direito** (⌘, à direita da barra de espaço); dá para trocar em Configurações.
+5. A tecla de ditado no Mac é o **Command direito** (⌘, à direita da barra de espaço); dá para trocar no Início, em **Trocar atalho**, ou em Configurações.
 
 O Touch Speaker fica só na barra de menus, sem ícone no Dock. Em campos de senha e no Terminal com "Entrada Segura de Teclado", o macOS esconde as teclas dos outros apps: ali a tecla de ditado pode não responder e o texto fica no clipboard — cole com ⌘V.
 
@@ -80,7 +80,7 @@ A pílula aparece enquanto você fala, sem tirar o foco do app em que você est�
 
 ![Pílula do Touch Speaker gravando: ponto e barras de nível, o texto "Ouvindo…", a dica "toque de novo para terminar" e o cronômetro 0:01](docs/assets/app/pilula.png)
 
-A janela principal abre pela bandeja. No **Início** ficam a tecla de ditado, o estado e o seu uso; no **Histórico**, os ditados guardados neste computador; em **Configurações** você cola a chave da Groq (não precisa de `.env`):
+A janela principal abre pela bandeja. No **Início** ficam a tecla de ditado, o estado, o seu uso, **Testar microfone**, **Trocar atalho** e o card **Microfone**; no **Histórico**, os ditados guardados neste computador; em **Configurações** você cola a chave da Groq (não precisa de `.env`):
 
 ![Início da janela do Touch Speaker no tema escuro: como ditar com Ctrl direito, estado "Pronto", chave da Groq "Salva no app" e o card "Seu uso"](docs/assets/app/inicio.png)
 
@@ -378,7 +378,9 @@ Abra o Bloco de Notas, clique dentro, **segure o Ctrl direito**, fale "teste de 
 
 ### 6️⃣ Configuração (opcional)
 
-Em **Configurações**, na janela do Touch Speaker: a tecla de ditado (`RightCtrl`, `RightAlt`, `RightShift`, `CapsLock`, `F13`–`F24`), o tempo para segurar, a duração máxima da gravação, o idioma, o modelo, a posição da pílula, os sons, os comandos de pontuação e a legenda ao vivo. **Salvar preferências** grava em `%APPDATA%\Touch Speaker\config.json` (criado na primeira execução) e as mudanças valem depois de reiniciar — o botão **Reiniciar agora** faz isso. O microfone aparece só para leitura; para escolher outro, ainda é editando o `microphoneDeviceId` do `config.json` à mão. "Iniciar com o Windows" só funciona no app instalado. Campos e limites em [`docs/DATABASE.md`](docs/DATABASE.md#configjson).
+**Tecla e microfone, pelo Início** (desde 14/dez/2026): **Trocar atalho** → aperte a tecla nova (Ctrl direito, Alt direito, Shift direito, Caps Lock ou F13–F24; no Mac também o Command direito; `Esc` cancela) → **Usar esta tecla**: ela vale na hora, sem reiniciar. O seletor de tecla de Configurações › Ditado faz o mesmo e também vale na hora. No card **Microfone**, escolha o microfone na lista (vale no próximo ditado) e use **Testar microfone** para ver o nível por 5 s — nada é gravado nem enviado. Se o microfone escolhido for desconectado, o ditado usa o padrão do sistema e o card avisa.
+
+Em **Configurações**, na janela do Touch Speaker: a tecla de ditado (`RightCtrl`, `RightAlt`, `RightShift`, `CapsLock`, `F13`–`F24`, valendo na hora), o tempo para segurar, a duração máxima da gravação, o idioma, o modelo, a posição da pílula, os sons, os comandos de pontuação e a legenda ao vivo. **Salvar preferências** grava em `%APPDATA%\Touch Speaker\config.json` (criado na primeira execução) e as mudanças (menos a tecla) valem depois de reiniciar — o botão **Reiniciar agora** faz isso. O microfone se escolhe no Início. "Iniciar com o Windows" só funciona no app instalado. Campos e limites em [`docs/DATABASE.md`](docs/DATABASE.md#configjson).
 
 ### 7️⃣ Histórico, Início e tema
 

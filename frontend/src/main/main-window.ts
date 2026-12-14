@@ -24,6 +24,8 @@ export interface MainWindowOptions {
   distDir: string;
   allowDevTools: boolean;
   log: Logger;
+  /** The window lost the focus, was hidden (or minimized) or closed (spec microfone-e-atalho FR-UI-78, FR-UI-92). */
+  onAway?: (reason: 'blur' | 'hidden' | 'closed') => void;
 }
 
 /** The part of an IPC event the sender check reads. */
@@ -124,7 +126,11 @@ export class MainWindow {
       this.opts.log.error('main_window_renderer_gone', { reason: details.reason });
       if (!win.isDestroyed()) win.destroy();
     });
+    win.on('blur', () => this.opts.onAway?.('blur'));
+    win.on('hide', () => this.opts.onAway?.('hidden'));
+    win.on('minimize', () => this.opts.onAway?.('hidden'));
     win.on('closed', () => {
+      this.opts.onAway?.('closed');
       nativeTheme.off('updated', this.onThemeUpdated);
       if (this.win === win) this.win = null;
       this.opts.log.info('main_window_closed');

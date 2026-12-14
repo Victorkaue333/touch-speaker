@@ -12,6 +12,14 @@ const CH = {
   result: 'recorder:result',
   error: 'recorder:error',
   chunk: 'recorder:chunk',
+  // spec microfone-e-atalho §10: the microphone test and the list of microphones.
+  micTestStart: 'mic-test:start',
+  micTestStop: 'mic-test:stop',
+  micTestLevel: 'mic-test:level',
+  micTestEnd: 'mic-test:end',
+  devicesRequest: 'mic-devices:request',
+  devicesResult: 'mic-devices:result',
+  devicesChanged: 'mic-devices:changed',
 } as const;
 
 type Listener = (payload: unknown) => void;
@@ -29,4 +37,11 @@ contextBridge.exposeInMainWorld('touchSpeaker', {
   result: (payload: unknown) => ipcRenderer.send(CH.result, payload),
   error: (payload: unknown) => ipcRenderer.send(CH.error, payload),
   chunk: (payload: unknown) => ipcRenderer.send(CH.chunk, payload),
+  onMicTestStart: subscribe(CH.micTestStart),
+  onMicTestStop: subscribe(CH.micTestStop),
+  micTestLevel: (payload: unknown) => ipcRenderer.send(CH.micTestLevel, payload),
+  micTestEnd: (payload: unknown) => ipcRenderer.send(CH.micTestEnd, payload),
+  onDevicesRequest: subscribe(CH.devicesRequest),
+  devicesResult: (payload: unknown) => ipcRenderer.send(CH.devicesResult, payload),
+  devicesChanged: () => ipcRenderer.send(CH.devicesChanged),
 });

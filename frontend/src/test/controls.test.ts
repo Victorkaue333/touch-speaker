@@ -25,7 +25,7 @@ describe('customizable selects (docs/DESIGN.md §6.5)', () => {
   it('every select of index.html starts with the trigger: selectedcontent and the Lucide chevron-down', () => {
     const selects = [...html.matchAll(/<select\b[^>]*>([\s\S]*?)<\/select>/g)].map((m) => m[1] ?? '');
     // Ditado: tecla, modelo, posição da pílula; Aparência: the six of aparencia-personalizavel FR-UI-62.
-    assert.equal(selects.length, 9);
+    assert.equal(selects.length, 10); // + mic-select (microfone-e-atalho)
     for (const inner of selects) {
       assert.match(inner, /^<button type="button" class="select-trigger"><selectedcontent><\/selectedcontent><svg class="select-chevron"/);
       assert.ok(inner.includes('<path d="m6 9 6 6 6-6" />'), 'chevron-down of Lucide 1.52.0');
@@ -110,7 +110,9 @@ describe('main window UX fixes (docs/DESIGN.md §6.5)', () => {
     assert.match(script, /setTone\(stateCard, 'ok'\);\s*byId\('home-state'\)\.textContent = s\.home\.heroReady;/);
     assert.equal([...html.matchAll(/class="glyph glyph-ok"/g)].length, 1);
     const hero = html.slice(html.indexOf('id="home-state-card"'), html.indexOf('</article>', html.indexOf('id="home-state-card"')));
-    for (const id of ['home-state', 'home-mic', 'home-hotkey', 'home-howto', 'home-configure']) assert.ok(hero.includes(`id="${id}"`), id);
+    // microfone-e-atalho (14/dez/2026): the microphone line left for the card Microfone; the two buttons came in.
+    for (const id of ['home-state', 'home-hotkey', 'home-howto', 'home-configure', 'mic-test', 'hotkey-change', 'capture']) assert.ok(hero.includes(`id="${id}"`), id);
+    assert.ok(!hero.includes('id="home-mic"'));
     assert.match(hero, /<kbd class="kbd" id="home-hotkey" aria-describedby="home-hotkey-label"><\/kbd>/);
   });
 });

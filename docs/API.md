@@ -108,6 +108,8 @@ Enviados pelo main com `webContents.send` (`src/main/pill-window.ts:63-65`); a p
 | `recorder:stop` | main | fim da fala: soltou a tecla depois de `holdThresholdMs`, segundo toque em mãos livres ou limite de `maxRecordingMs` | [`recorder:stop` e `recorder:cancel`](#recorderstop-e-recordercancel) |
 | `recorder:cancel` | main | `Esc`, atalho detectado (outra tecla logo depois da de ditado) ou saída do app com gravação aberta | [`recorder:stop` e `recorder:cancel`](#recorderstop-e-recordercancel) |
 | `pill:state` | main | toda mudança de estado visível da sessão | [`pill:state`](#pillstate) |
+| `mic-test:start` · `mic-test:stop` | main | "Testar microfone" no Início, e o fim dele (desde 14/dez/2026) | [Microfone e tecla](#microfone-e-tecla-mic-test-microphone-hotkey) |
+| `mic-devices:request` | main | o card Microfone pede a lista de microfones (desde 14/dez/2026) | [Microfone e tecla](#microfone-e-tecla-mic-test-microphone-hotkey) |
 
 ### IPC pílula → main
 
@@ -119,6 +121,8 @@ Enviados pela pílula com `ipcRenderer.send`, pelas funções do preload (`src/p
 | `recorder:result` | pílula | depois do `stop`, com o áudio completo | [`recorder:result`](#recorderresult) |
 | `recorder:error` | pílula | falha ao abrir o microfone ou ao gravar | [`recorder:error`](#recordererror) |
 | `recorder:chunk` | pílula | só com a legenda ao vivo ligada: cada pedaço de 1 s do `MediaRecorder`, em ordem, enquanto grava (desde 13/dez/2026) | [`recorder:chunk`](#recorderchunk) |
+| `mic-test:level` · `mic-test:end` | pílula | nível do teste a cada 50 ms (RMS 0–1) e o fim do teste pela pílula (desde 14/dez/2026) | [Microfone e tecla](#microfone-e-tecla-mic-test-microphone-hotkey) |
+| `mic-devices:result` · `mic-devices:changed` | pílula | a lista pedida; a lista do sistema mudou (`devicechange`, no máximo 1/s) | [Microfone e tecla](#microfone-e-tecla-mic-test-microphone-hotkey) |
 
 ### IPC main ⇄ janela principal
 
@@ -128,9 +132,9 @@ Canais da [spec `janela-principal`](spec/features/janela-principal.md#10-contrat
 | --- | --- | --- | --- |
 | `app:get-strings` | janela → main (`invoke`) | nenhum → `MainWindowStrings` | janela; nenhum argumento |
 | `app:get-status` | janela → main (`invoke`) | nenhum → `AppStatus` | janela; nenhum argumento |
-| `app:status` | main → janela (`send`) | `AppStatus` | só o main envia: quando a chave muda (salvar ou remover) e quando a gravação começa ou termina; só se a janela existir (`src/main/index.ts:221`, `:236-240`, `:297-300`; `src/main/main-window.ts:73-75`). Trocar o tema não reenvia o `app:status`: a janela que pediu já está no tema novo |
+| `app:status` | main → janela (`send`) | `AppStatus` | só o main envia: quando a chave muda (salvar ou remover), quando a tecla muda (`hotkey:set`, desde 14/dez/2026) e quando a gravação começa ou termina; só se a janela existir (`src/main/index.ts:221`, `:236-240`, `:297-300`; `src/main/main-window.ts:73-75`). Trocar o tema não reenvia o `app:status`: a janela que pediu já está no tema novo |
 | `settings:get` | janela → main (`invoke`) | nenhum → `SettingsView` | janela; nenhum argumento |
-| `settings:save` | janela → main (`invoke`) | `EditableSettings` → `SettingsResult` | janela; objeto simples com **exatamente** as 9 chaves (`voiceCommands` booleano desde 13/dez/2026, spec `pontuacao-por-voz` FR-DICT-30; `liveCaption` booleano desde 13/dez/2026, spec `legenda-ao-vivo` FR-DICT-57; um payload com as 8 de antes é recusado), nos tipos certos, strings de até 64 caracteres (senão `ipc_rejected`); valor fora da faixa → `invalid_field` |
+| `settings:save` | janela → main (`invoke`) | `EditableSettings` → `SettingsResult` | janela; objeto simples com **exatamente** as 8 chaves desde 14/dez/2026 (`hotkey` saiu para o `hotkey:set`, [spec `microfone-e-atalho`](spec/features/microfone-e-atalho.md) FR-UI-97; um payload com `hotkey` é recusado; antes eram 9: `voiceCommands` booleano desde 13/dez/2026, spec `pontuacao-por-voz` FR-DICT-30; `liveCaption` booleano desde 13/dez/2026, spec `legenda-ao-vivo` FR-DICT-57; ), nos tipos certos, strings de até 64 caracteres (senão `ipc_rejected`); valor fora da faixa → `invalid_field` |
 | `groq-key:set` | janela → main (`invoke`) | `{ key: string }` → `GroqKeyResult` | janela; só `key`, string (senão `ipc_rejected`); depois de aparar as pontas, 1 a 512 caracteres, sem espaço (`\s`) nem caractere de controle (`\p{Cc}`) no meio (senão `invalid_format`) |
 | `groq-key:remove` | janela → main (`invoke`) | nenhum → `GroqKeyResult` | janela; nenhum argumento |
 | `login-item:set` | janela → main (`invoke`) | `{ enabled: boolean }` → `LoginItemResult` | janela; só `enabled`, booleano (senão `ipc_rejected`); app não empacotado → `unavailable` sem tocar no sistema |
@@ -327,7 +331,7 @@ Os textos (`message`, `hint`) vêm prontos do main; o renderer não tem strings 
 
 ### `recorder:started`
 
-pílula → main. `{ sessionId: string, startedAt: number }`, com `startedAt` em ms desde a época (`Date.now()`, `src/renderer/pill.ts:169`). Mandado quando o microfone abriu e o `MediaRecorder` já está gravando. O main só registra no log a latência de abertura (`recorder_started` com `latency_ms`, `src/main/session.ts:163-166`) — medida em 17/out/2026: 75–270 ms (NFR-02). Validação: `sessionId` string e `startedAt` número (`asStarted`, `src/main/index.ts:82-86`).
+pílula → main. `{ sessionId: string, startedAt: number, fallback?: boolean }`, com `startedAt` em ms desde a época (`Date.now()`, `src/renderer/pill.ts:169`). Mandado quando o microfone abriu e o `MediaRecorder` já está gravando. O main só registra no log a latência de abertura (`recorder_started` com `latency_ms`, `src/main/session.ts:163-166`) — medida em 17/out/2026: 75–270 ms (NFR-02). Validação: `sessionId` string e `startedAt` número (`asStarted`, `src/main/index.ts:82-86`). Desde 14/dez/2026 ([spec `microfone-e-atalho`](spec/features/microfone-e-atalho.md), FR-UI-82), `fallback: true` diz que o microfone escolhido não abriu (`OverconstrainedError` ou `NotFoundError`) e a pílula gravou pelo padrão do sistema; o main registra `microphone_fallback` (`at: 'dictation'`), sem id nem nome.
 
 ### `recorder:result`
 
@@ -472,13 +476,34 @@ type GroqKeyResult =
 
 **`app:get-strings`, `app:get-status` e `app:status`** — os textos (`mainWindowStrings()`) e o estado que o Início mostra, inclusive o `theme` em uso, lido pela janela ao abrir, antes de mostrar o conteúdo. O `app:status` é empurrado pelo main quando a chave é salva ou removida e quando a gravação começa ou termina, só se a janela existir (`src/main/index.ts:221`, `:236-240`, `:297-300`).
 
-**`settings:get` e `settings:save`** — desde a spec `aparencia-personalizavel` (FR-UI-64, 10/dez/2026) a janela chama o `settings:save` a cada `change` de um campo de Configurações › Ditado, sem botão "Salvar"; vale só a resposta do pedido mais recente, e falha ao gravar devolve à tela os valores salvos. `settings:get` relê o `config.json` do disco a cada chamada, normalizado e sem registrar `config_invalid_field` (`src/main/settings.ts:134-138`), e relê o item de login do sistema (`src/main/login-item.ts:32-40`). `settings:save` valida os nove campos (os sete da `janela-principal` e, desde 13/dez/2026, `voiceCommands` e `liveCaption`) com o mesmo `normalizeConfig` da abertura — campo inválido → `{ ok: false, code: 'invalid_field', field }` e nada gravado —; senão grava pela fila única `ConfigWriter`, de forma atômica, trocando só os nove campos e preservando `version`, `transcription.provider`, `microphoneDeviceId`, `history.retentionDays`, `theme` e campos desconhecidos (`mergeSettings`, `src/main/settings.ts:81-99`; `ConfigWriter`, `src/main/config.ts`). `config.json` ausente → recriado com os padrões mais os valores da tela; `config.json` que não é objeto JSON → `write_failed`, e o arquivo **não** é sobrescrito. Os valores só valem depois de reiniciar: `restartPending: true` quando o disco fica diferente do que está em uso. A retenção do histórico não passa por este canal (é da spec `historico`); mandá-la aqui é chave a mais → `ipc_rejected`.
+**`settings:get` e `settings:save`** — desde a spec `aparencia-personalizavel` (FR-UI-64, 10/dez/2026) a janela chama o `settings:save` a cada `change` de um campo de Configurações › Ditado, sem botão "Salvar"; vale só a resposta do pedido mais recente, e falha ao gravar devolve à tela os valores salvos. `settings:get` relê o `config.json` do disco a cada chamada, normalizado e sem registrar `config_invalid_field` (`src/main/settings.ts:134-138`), e relê o item de login do sistema (`src/main/login-item.ts:32-40`). `settings:save` valida os oito campos (os sete da `janela-principal` e, desde 13/dez/2026, `voiceCommands` e `liveCaption`, menos `hotkey`, que desde 14/dez/2026 vai pelo `hotkey:set`) com o mesmo `normalizeConfig` da abertura — campo inválido → `{ ok: false, code: 'invalid_field', field }` e nada gravado —; senão grava pela fila única `ConfigWriter`, de forma atômica, trocando só os oito campos e preservando `version`, `hotkey`, `transcription.provider`, `microphoneDeviceId`, `history.retentionDays`, `theme` e campos desconhecidos (`mergeSettings`, `src/main/settings.ts:81-99`; `ConfigWriter`, `src/main/config.ts`). `config.json` ausente → recriado com os padrões mais os valores da tela; `config.json` que não é objeto JSON → `write_failed`, e o arquivo **não** é sobrescrito. Os valores só valem depois de reiniciar: `restartPending: true` quando o disco fica diferente do que está em uso. A retenção do histórico não passa por este canal (é da spec `historico`); mandá-la aqui é chave a mais → `ipc_rejected`.
 
 **`groq-key:set` e `groq-key:remove`** — `groq-key:set` confere o formato (`invalid_format`), a cifra (`encryption_unavailable`, nada gravado), cifra com `safeStorage.encryptString` e grava `groq-key.bin` de forma atômica (`write_failed` se a cifra lançar ou a gravação falhar); sucesso → `{ ok: true, state: 'stored' }`, e a bandeja e o `app:status` se atualizam (`src/main/index.ts:328-343`, `src/main/credentials.ts:95-114`). Não chama a Groq. `groq-key:remove` apaga o `groq-key.bin` e responde o estado que passa a valer — `env` (desenvolvimento com `.env`) ou `none`; falha ao apagar → `write_failed` (`src/main/index.ts:345-355`, `src/main/credentials.ts:117-125`). A chave vale a partir do próximo ditado, sem reiniciar.
 
 **`login-item:set`** — "Iniciar com o Windows" (`src/main/login-item.ts`). Com o app não empacotado responde `{ ok: false, code: 'unavailable', enabled: false }` sem tocar no sistema, porque o item apontaria para o `electron.exe` sem o app (RISK-029). Empacotado: `app.setLoginItemSettings({ openAtLogin })`, relê o estado real — no Windows, `executableWillLaunchAtLogin`, que reflete a desativação feita no Gerenciador de Tarefas; nos outros sistemas, `openAtLogin` — e responde `{ ok: true, enabled }`; erro ou estado diferente do pedido → `login_item_failed` com o estado real (`src/main/login-item.ts:43-72`). Vale na hora, sem reiniciar e sem tocar no `config.json`.
 
 **`app:relaunch`** — "Reiniciar agora": log `app_relaunch`, `app.relaunch()` e o mesmo caminho do "Sair" da bandeja, que cancela a sessão em andamento e para o hook (`src/main/index.ts:404-413`).
+
+### Microfone e tecla (`mic-test:*`, `microphone:*`, `hotkey:*`)
+
+[spec `microfone-e-atalho`](spec/features/microfone-e-atalho.md) (14/dez/2026). Todos os canais da janela passam pela checagem de remetente; os da pílula, pela da pílula. Nomes em `Channel` (`src/shared/ipc.ts`), tipos ao lado.
+
+**Teste de microfone** — a pílula abre o microfone **escondida e em silêncio**, sem `MediaRecorder`, e só o nível (um número) atravessa o IPC; o áudio nunca sai do renderer da pílula (FR-UI-75).
+
+| Canal | Direção | Payload → resposta | Regras |
+| --- | --- | --- | --- |
+| `mic-test:start` | janela → main (`invoke`) | nenhum → `{ ok: true, testId, durationMs: 5000 }` \| `{ ok: false, code: 'busy' \| 'mic_denied' \| 'pill_unavailable' }` | sessão em `idle` e nenhum outro teste, senão `busy`; no macOS com o Microfone `not-determined`, pede a permissão antes (`mic_denied` se negada) |
+| `mic-test:start` | main → pílula | `{ testId, deviceId, durationMs }` | `deviceId` é o `microphoneDeviceId` (`null` = padrão); o escolhido ausente cai no padrão |
+| `mic-test:level` | pílula → main → janela | `{ testId, level }` | `level` finito 0–1, a cada 50 ms; o main descarta `testId` velho e passa de 25/s (`MicTestArbiter`, `src/main/mic-test.ts`) |
+| `mic-test:stop` | janela → main (`invoke`) · main → pílula | `{ testId }` | "Parar" decide na hora; a tecla de ditado manda o `stop` à pílula antes do `recorder:start` (desfecho `interrupted`) |
+| `mic-test:end` | pílula → main | `{ testId, outcome: 'stopped' \| 'mic_denied' \| 'mic_unavailable' }` | a pílula avisa que não abriu ou que parou |
+| `mic-test:end` | main → janela | `{ testId, outcome: 'heard' \| 'silent' \| 'interrupted' \| 'mic_denied' \| 'mic_unavailable' }` | `heard`: RMS ≥ 0,01 somando ≥ 200 ms; sem nenhum nível em 2 s → `mic_unavailable`; a janela que saiu não recebe nada |
+
+**Microfone** — `microphone:get` (janela → main, `invoke`, nenhum argumento) → `{ status: 'ready' | 'no_permission' | 'no_device' | 'chosen_missing', chosenId, devices: { id, label }[] }`: o main pede a lista à pílula por `mic-devices:request` `{ requestId }` e espera `mic-devices:result` `{ requestId, devices }` por até 2 s (sem resposta → só pela permissão); a lista é validada (≤ 32 itens, `id` 1–512, `label` ≤ 256, sem `default`/`communications` — `asMicDevicesResult`, `src/main/mic-status.ts`) e os nomes nunca vão ao log. `microphone:set` (`invoke`) `{ deviceId: string | null }` → `{ ok: true }` \| `{ ok: false, code: 'busy' | 'write_failed' }`: grava só `microphoneDeviceId` pela fila única (`withMicrophone`), vale no próximo ditado e no próximo teste, sem reiniciar, e atualiza a linha da bandeja. `microphone:changed` (main → janela, `send`, sem payload) quando a pílula avisa `mic-devices:changed`. `microphone:open-settings` (janela → main, `send`, sem payload) abre o painel fixo de privacidade do sistema.
+
+**Tecla** — `hotkey:capture-start` (`invoke`, nenhum argumento) → `{ ok: true, timeoutMs: 10000 }` \| `{ ok: false, code: 'busy' | 'hook_unavailable' }` liga o modo de troca no hook; `hotkey:capture-cancel` (`send`) desliga. O main manda `hotkey:capture` com `{ outcome: 'key', hotkey, same, warning: 'caps_lock' | 'alt_gr' | null }`, `{ outcome: 'not_allowed' }` (sem dizer qual tecla) ou `{ outcome: 'cancelled', reason: 'escape' | 'timeout' | 'blur' | 'closed' }`. `hotkey:set` (`invoke`) `{ hotkey, via: 'capture' | 'select' }` → `{ ok: true, hotkey }` \| `{ ok: false, code: 'busy' | 'invalid_hotkey' | 'write_failed', hotkey }`: só um nome de `hotkeysFor` da plataforma, só com a sessão em `idle`; grava só `hotkey` (`withHotkey`), troca o código do hook (`setHotkeyCode`), zera o `HotkeyController` e reenvia o `app:status` — vale na hora, sem reiniciar.
+
+**`AppStatus`** ganha `version` (`app.getVersion()`) e `packaged` (`app.isPackaged`), para o rodapé "Versão X.Y.Z" (FR-UI-98). **`SettingsView`** troca `microphone` (só leitura) por `hotkey`.
 
 ### Tema (`theme:set`)
 
@@ -700,6 +725,7 @@ interface HistoryApi {
 - `setGroqKey`, `setLoginItem`, `setTheme`, `history.copy`, `history.delete`, `history.clear` e `history.setRetention` embrulham o argumento em `{ key }`, `{ enabled }`, `{ theme }`, `{ id }`, `{ id }`, `{ confirmed }` e `{ retentionDays }`; `history.list` repassa o objeto como veio. O preload não valida nada (tipo `unknown`): quem valida é o main.
 - A chave vai ao main uma vez, em `setGroqKey`, e nenhuma função a devolve. O texto dos ditados vem só nas respostas do `history.list`, nunca no `history.stats`.
 - O preload da pílula não tem nenhuma destas funções.
+- `micTest` (`start`, `stop`, `onLevel`, `onEnd`), `microphone` (`get`, `set`, `onChanged`, `openSettings`) e `hotkey` (`captureStart`, `captureCancel`, `onCapture`, `set`) — desde 14/dez/2026 — [Microfone e tecla](#microfone-e-tecla-mic-test-microphone-hotkey).
 - `setAppearance(appearance)` → `invoke appearance:set`, repassando o objeto como veio (spec `aparencia-personalizavel`, `preload/main-window.ts:48`) — [Aparência](#aparência-appearanceset).
 - `updateAction(input)` → `invoke update:action`, repassando o objeto como veio (spec `atualizacao-automatica`) — [Atualização](#atualização-updateaction).
 
@@ -731,7 +757,7 @@ Os códigos que os canais da janela principal devolvem nunca chegam à pílula e
 | `invalid_format` | `groq-key:set` | chave vazia depois de aparar as pontas, com espaço ou caractere de controle no meio, ou com mais de 512 caracteres | "Chave em formato inválido — confira se colou a chave inteira" |
 | `encryption_unavailable` | `groq-key:set` | `safeStorage.isEncryptionAvailable()` falso; nada é gravado | "Este computador não permite guardar a chave com segurança" |
 | `write_failed` | `groq-key:set`, `groq-key:remove` | a cifra lançou erro, ou gravar ou apagar o `groq-key.bin` falhou | "Não foi possível salvar a chave" |
-| `invalid_field` | `settings:save` | um dos nove campos fora da regra do `normalizeConfig`; a resposta traz o `field` e a tela marca o campo | "Valor fora do permitido" |
+| `invalid_field` | `settings:save` | um dos oito campos fora da regra do `normalizeConfig`; a resposta traz o `field` e a tela marca o campo | "Valor fora do permitido" |
 | `write_failed` | `settings:save` | gravar o `config.json` falhou, ou o arquivo no disco não é objeto JSON (não é sobrescrito) | "Não foi possível salvar as configurações" |
 | `unavailable` | `login-item:set` | app não empacotado (`npm run dev`); o sistema não é tocado | "Disponível no app instalado" |
 | `login_item_failed` | `login-item:set` | `setLoginItemSettings` falhou ou o estado relido não é o pedido; a resposta traz o estado real | "Não foi possível mudar o início automático" |

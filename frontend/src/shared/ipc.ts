@@ -51,6 +51,26 @@ export const Channel = {
   ThemeSet: 'theme:set',
   // ---- main ⇄ main window, appearance (spec aparencia-personalizavel §10) ----
   AppearanceSet: 'appearance:set',
+  // ---- spec microfone-e-atalho §10: microphone test, microphone choice, hotkey change ----
+  /** Window → main (invoke) and main → pill (send): open the microphone for the test. */
+  MicTestStart: 'mic-test:start',
+  /** Window → main (invoke) and main → pill (send): end the test. */
+  MicTestStop: 'mic-test:stop',
+  /** Pill → main and main → window: the level of the test (0–1). */
+  MicTestLevel: 'mic-test:level',
+  /** Pill → main and main → window: how the test ended. */
+  MicTestEnd: 'mic-test:end',
+  MicrophoneGet: 'microphone:get',
+  MicrophoneSet: 'microphone:set',
+  MicrophoneChanged: 'microphone:changed',
+  MicrophoneOpenSettings: 'microphone:open-settings',
+  MicDevicesRequest: 'mic-devices:request',
+  MicDevicesResult: 'mic-devices:result',
+  MicDevicesChanged: 'mic-devices:changed',
+  HotkeyCaptureStart: 'hotkey:capture-start',
+  HotkeyCaptureCancel: 'hotkey:capture-cancel',
+  HotkeyCapture: 'hotkey:capture',
+  HotkeySet: 'hotkey:set',
   // ---- main ⇄ main window, update (spec atualizacao-automatica §10) ----
   UpdateAction: 'update:action',
 } as const;
@@ -123,6 +143,8 @@ export interface SessionRef {
 export interface RecorderStartedPayload {
   sessionId: string;
   startedAt: number;
+  /** The chosen microphone was gone, so the pill recorded with the system default (microfone-e-atalho D3). */
+  fallback?: boolean;
 }
 
 /** Why the pill ended a hands-free recording on its own (spec ditado-por-voz §4.7). */
@@ -147,6 +169,75 @@ export interface RecorderErrorPayload {
   detail?: string;
 }
 
+// ---- Microphone test, microphone choice and hotkey change (spec microfone-e-atalho §10) ---------------
+
+/** The end of a test as the window sees it. `stopped` (window closed) only goes to the log. */
+export type MicTestOutcome = 'heard' | 'silent' | 'interrupted' | 'mic_denied' | 'mic_unavailable';
+
+export type MicTestStartResult =
+  | { ok: true; testId: string; durationMs: number }
+  | { ok: false; code: 'busy' | 'mic_denied' | 'pill_unavailable' };
+
+export interface MicTestLevelPayload {
+  testId: string;
+  /** RMS of the samples, 0 to 1. */
+  level: number;
+}
+
+export interface MicTestEndPayload {
+  testId: string;
+  outcome: MicTestOutcome;
+}
+
+/** main → pill: open the microphone for `durationMs` (the pill also stops by itself after it). */
+export interface MicTestStartPayload {
+  testId: string;
+  deviceId: string | null;
+  durationMs: number;
+}
+
+/** pill → main: the pill only knows it stopped, or that the microphone did not open. */
+export interface PillMicTestEndPayload {
+  testId: string;
+  outcome: 'stopped' | 'mic_denied' | 'mic_unavailable';
+}
+
+export interface MicDevice {
+  id: string;
+  label: string;
+}
+
+export interface MicDevicesResultPayload {
+  requestId: string;
+  devices: MicDevice[];
+}
+
+/** The card Microfone, in the precedence of FR-UI-83. */
+export type MicrophoneStatus = 'ready' | 'no_permission' | 'no_device' | 'chosen_missing';
+
+export interface MicrophoneView {
+  status: MicrophoneStatus;
+  /** config.json microphoneDeviceId in use; null = the system default. */
+  chosenId: string | null;
+  devices: MicDevice[];
+}
+
+export type MicrophoneSetResult = { ok: true } | { ok: false; code: 'busy' | 'write_failed' };
+
+export type HotkeyCaptureStartResult = { ok: true; timeoutMs: number } | { ok: false; code: 'busy' | 'hook_unavailable' };
+
+export type HotkeyCaptureReason = 'escape' | 'timeout' | 'blur' | 'closed';
+
+/** main → window, while (and when) the change mode runs. Never the code of a key outside the list. */
+export type HotkeyCaptureEvent =
+  | { outcome: 'key'; hotkey: HotkeyName; same: boolean; warning: 'caps_lock' | 'alt_gr' | null }
+  | { outcome: 'not_allowed' }
+  | { outcome: 'cancelled'; reason: HotkeyCaptureReason };
+
+export type HotkeySetResult =
+  | { ok: true; hotkey: HotkeyName }
+  | { ok: false; code: 'busy' | 'invalid_hotkey' | 'write_failed'; hotkey: HotkeyName };
+
 // ---- Main window (spec janela-principal §10) -------------------------------------------------------
 
 /** Where the Groq key in use comes from. The key itself never crosses IPC (FR-UI-22). */
@@ -159,6 +250,10 @@ export type MicrophoneSource = 'default' | 'custom';
 export interface AppStatus {
   groqKey: GroqKeyState;
   encryptionAvailable: boolean;
+  /** app.getVersion(), for the foot of the sidebar (spec microfone-e-atalho FR-UI-98, D14). */
+  version: string;
+  /** app.isPackaged: false adds "· desenvolvimento" to the version. */
+  packaged: boolean;
   /** startKeyboardHook loaded. */
   keyboardHook: boolean;
   /** From SessionController.onRecordingChange. */
@@ -238,11 +333,10 @@ export type AppearanceResult =
 export type ThemeResult = { ok: true; theme: ThemePreference } | { ok: false; code: 'write_failed'; theme: ThemePreference };
 
 /**
- * The nine config.json fields the Configurações screen edits (FR-UI-26; the eighth, voiceCommands, FR-DICT-30; the
- * ninth, liveCaption, FR-DICT-57).
+ * The eight config.json fields settings:save edits (FR-UI-26; voiceCommands, FR-DICT-30; liveCaption, FR-DICT-57).
+ * The hotkey left this list: it goes through hotkey:set and applies at once (microfone-e-atalho FR-UI-97, D10).
  */
 export interface EditableSettings {
-  hotkey: HotkeyName;
   /** Integer, 200 to 1500. */
   holdThresholdMs: number;
   /** Integer, 10000 to 300000 (the screen shows seconds; the contract is in ms). */
@@ -259,7 +353,6 @@ export interface EditableSettings {
 }
 
 export const EDITABLE_SETTINGS_KEYS = [
-  'hotkey',
   'holdThresholdMs',
   'maxRecordingMs',
   'language',
@@ -283,8 +376,8 @@ export interface SettingsView {
   restartPending: boolean;
   /** The names of HOTKEY_CODES valid on this system (keys.ts hotkeysFor), for the list on screen. */
   hotkeys: HotkeyName[];
-  /** Read only (FR-UI-27). */
-  microphone: MicrophoneSource;
+  /** The hotkey in use, for the list on screen (microfone-e-atalho FR-UI-93: it changes through hotkey:set). */
+  hotkey: HotkeyName;
   loginItem: LoginItemView;
   // The history retention is not here: it comes from history:get-retention (spec historico §10).
 }
@@ -364,6 +457,13 @@ export interface MainWindowStrings {
   models: Record<TranscriptionModel, string>;
   micDefault: string;
   micCustom: string;
+  /** Card Microfone and the test (microfone-e-atalho §7). */
+  mic: MicStrings;
+  /** "Trocar atalho" (microfone-e-atalho §7). */
+  hotkeyChange: HotkeyChangeStrings;
+  /** "Versão {v}" at the foot of the sidebar; `versionDev` is added in npm run dev (FR-UI-98). */
+  sidebarVersion: string;
+  sidebarVersionDev: string;
   loginItem: string;
   loginItemDevOnly: string;
   loginItemFailed: string;
@@ -427,6 +527,58 @@ export interface SettingsPagesStrings {
   groupSystem: string;
   groupWindow: string;
   groupPill: string;
+}
+
+/** The card Microfone and the microphone test of Início (spec microfone-e-atalho §7). */
+export interface MicStrings {
+  title: string;
+  test: string;
+  stop: string;
+  testAgain: string;
+  /** "{s} s": the time left of the test. */
+  secondsLeft: string;
+  heard: string;
+  silent: string;
+  interrupted: string;
+  denied: string;
+  unavailable: string;
+  busy: string;
+  ready: string;
+  noPermission: string;
+  noPermissionNote: string;
+  noDevice: string;
+  noDeviceNote: string;
+  chosenMissing: string;
+  systemDefault: string;
+  choose: string;
+  openPrivacy: string;
+  saveFailed: string;
+  /** Configurações › Ditado: where the microphone is chosen now. */
+  settingsNote: string;
+}
+
+/** The change of the hotkey on Início (spec microfone-e-atalho §7). */
+export interface HotkeyChangeStrings {
+  change: string;
+  press: string;
+  /** "{s} s": the time left of the change mode. */
+  secondsLeft: string;
+  /** With the keys of this system already listed (hotkeysFor). */
+  notAllowed: string;
+  /** "Nova tecla: {tecla}". */
+  captured: string;
+  use: string;
+  cancel: string;
+  close: string;
+  same: string;
+  warnCapsLock: string;
+  warnAltGr: string;
+  /** "Tecla trocada para {tecla} — já vale". */
+  changed: string;
+  /** "Não deu para salvar a tecla. A tecla continua {tecla}." */
+  saveFailed: string;
+  busy: string;
+  hookDown: string;
 }
 
 /** The Aparência sub-page: row labels, preset names, the meter notice and the failure (FR-UI-62, FR-UI-67). */

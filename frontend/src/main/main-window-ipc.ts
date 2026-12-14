@@ -48,18 +48,30 @@ export function asGroqKeyInput(args: readonly unknown[]): GroqKeyInput {
 }
 
 /**
- * settings:save — exactly the nine keys of FR-UI-26, FR-DICT-30 and FR-DICT-57 with the right types, or the message is dropped
- * (ipc_rejected) — including any attempt to send the history retention through here. Values out of range
- * are not checked here: they become invalid_field in SettingsStore.
+ * settings:save — exactly the eight keys of FR-UI-26, FR-DICT-30 and FR-DICT-57 with the right types, or the message is
+ * dropped (ipc_rejected) — including any attempt to send the history retention or, since microfone-e-atalho FR-UI-97,
+ * the hotkey through here. Values out of range are not checked here: they become invalid_field in SettingsStore.
  */
 export function asSettingsInput(args: readonly unknown[]): SettingsInput | null {
   const [payload] = args;
   if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, EDITABLE_SETTINGS_KEYS)) return null;
-  const { hotkey, holdThresholdMs, maxRecordingMs, language, model, pillPosition, sounds, voiceCommands, liveCaption } = payload;
-  if (!shortString(hotkey) || !shortString(language) || !shortString(model) || !shortString(pillPosition)) return null;
+  const { holdThresholdMs, maxRecordingMs, language, model, pillPosition, sounds, voiceCommands, liveCaption } = payload;
+  if (!shortString(language) || !shortString(model) || !shortString(pillPosition)) return null;
   if (typeof holdThresholdMs !== 'number' || typeof maxRecordingMs !== 'number') return null;
   if (typeof sounds !== 'boolean' || typeof voiceCommands !== 'boolean' || typeof liveCaption !== 'boolean') return null;
-  return { hotkey, holdThresholdMs, maxRecordingMs, language, model, pillPosition, sounds, voiceCommands, liveCaption };
+  return { holdThresholdMs, maxRecordingMs, language, model, pillPosition, sounds, voiceCommands, liveCaption };
+}
+
+/**
+ * hotkey:set — `{ hotkey: string, via: 'capture' | 'select' }` and nothing else (microfone-e-atalho §10). Whether the
+ * name is a hotkey of this system is checked after (invalid_hotkey), with keys.isHotkeyName.
+ */
+export function asHotkeySetInput(args: readonly unknown[]): { hotkey: string; via: 'capture' | 'select' } | null {
+  const [payload] = args;
+  if (args.length !== 1 || !isPlainRecord(payload) || !hasExactKeys(payload, ['hotkey', 'via'])) return null;
+  const { hotkey, via } = payload;
+  if (!shortString(hotkey) || (via !== 'capture' && via !== 'select')) return null;
+  return { hotkey, via };
 }
 
 /** theme:set — `{ theme: 'system' | 'light' | 'dark' }` and nothing else (FR-UI-40). */

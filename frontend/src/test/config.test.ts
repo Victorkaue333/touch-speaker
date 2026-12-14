@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { DEFAULT_CONFIG, defaultConfig, normalizeConfig, withAppearance, withRetention } from '../main/config';
+import { DEFAULT_CONFIG, defaultConfig, normalizeConfig, withAppearance, withHotkey, withMicrophone, withRetention } from '../main/config';
 import { HOTKEY_CODES, type HotkeyName, hotkeysFor, isHotkeyName } from '../main/keys';
 import { validateSettings } from '../main/settings';
 import { type Appearance, DEFAULT_APPEARANCE } from '../shared/appearance';
@@ -74,10 +74,10 @@ describe('hotkey per system (FR-MAC-11)', () => {
     assert.equal(isHotkeyName('LeftCtrl', 'darwin'), false);
   });
 
-  it('the screen validation follows the same rule (FR-UI-28)', () => {
-    const input = { hotkey: 'RightMeta', holdThresholdMs: 500, maxRecordingMs: 300_000, language: 'pt', model: 'whisper-large-v3-turbo', pillPosition: 'bottom-center', sounds: true, voiceCommands: false, liveCaption: false };
+  it('the screen validation no longer carries the hotkey: hotkey:set checks it with isHotkeyName (microfone-e-atalho FR-UI-97)', () => {
+    const input = { holdThresholdMs: 500, maxRecordingMs: 300_000, language: 'pt', model: 'whisper-large-v3-turbo', pillPosition: 'bottom-center', sounds: true, voiceCommands: false, liveCaption: false };
     assert.equal(validateSettings(input, 'darwin').ok, true);
-    assert.deepEqual(validateSettings(input, 'win32'), { ok: false, field: 'hotkey' });
+    assert.equal(validateSettings(input, 'win32').ok, true);
   });
 });
 
@@ -226,5 +226,21 @@ describe('config.json appearance (aparencia-personalizavel §9)', () => {
     });
     assert.deepEqual(withAppearance({ appearance: 'broken' }, DEFAULT_APPEARANCE), { appearance: DEFAULT_APPEARANCE });
     assert.deepEqual(raw.appearance, { accent: 'teal', later: 'z' }, 'the input is not mutated');
+  });
+});
+
+// TEST-052 (TEST-004 extended) — spec microfone-e-atalho FR-UI-81, FR-UI-93: one field each, through the queue.
+describe('withHotkey and withMicrophone (microfone-e-atalho)', () => {
+  it('change only their own field and keep unknown ones and version', () => {
+    const raw = { version: 1, hotkey: 'RightCtrl', microphoneDeviceId: null, x: { y: 1 }, pill: { position: 'top-center' } };
+    assert.deepEqual(withHotkey(raw, 'RightShift'), { ...raw, hotkey: 'RightShift' });
+    assert.deepEqual(withMicrophone(raw, 'usb-1'), { ...raw, microphoneDeviceId: 'usb-1' });
+    assert.deepEqual(withMicrophone({ ...raw, microphoneDeviceId: 'usb-1' }, null), raw);
+  });
+
+  it('a microphone written by the app reads back as it was; the hotkey too', () => {
+    const config = normalizeConfig(withMicrophone(withHotkey({ version: 1 }, 'F13'), 'usb-1'), () => assert.fail('warned'), 'win32');
+    assert.equal(config.hotkey, 'F13');
+    assert.equal(config.microphoneDeviceId, 'usb-1');
   });
 });

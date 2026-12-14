@@ -37,6 +37,7 @@ export class AppTray {
   private hasApiKey: boolean;
   private hook: HookState;
   private retryFailed = false;
+  private customMicrophone: boolean;
   private updateItem: TrayUpdateItem | null = null;
   // Windows: the tray follows the Windows mode (taskbar); the pill follows the app mode by itself, through
   // prefers-color-scheme in tokens.css. Event-driven, no polling (spec design-system FR-DS-16, NFR-03).
@@ -47,6 +48,7 @@ export class AppTray {
     this.texts = stringsFor(opts.profile.platform);
     this.hasApiKey = opts.hasApiKey;
     this.hook = opts.hook;
+    this.customMicrophone = opts.customMicrophone;
     this.idleIcon = this.icon(false);
     this.recordingIcon = this.icon(true);
     this.tray = new Tray(this.idleIcon);
@@ -78,6 +80,12 @@ export class AppTray {
   setUpdateItem(item: TrayUpdateItem | null): void {
     if (item?.label === this.updateItem?.label && Boolean(item?.onClick) === Boolean(this.updateItem?.onClick)) return;
     this.updateItem = item;
+    this.render();
+  }
+
+  /** The microphone was chosen on Início: the menu line changes without restarting (microfone-e-atalho FR-UI-86). */
+  setCustomMicrophone(custom: boolean): void {
+    this.customMicrophone = custom;
     this.render();
   }
 
@@ -126,7 +134,7 @@ export class AppTray {
         // "pronto" / "ouvindo" stay in the tooltip only; a problem also heads the menu, above what to do about it.
         ...(statusKey === 'ready' || statusKey === 'recording' ? [] : [{ label: status, enabled: false }]),
         ...this.updateMenu(),
-        { label: this.opts.customMicrophone ? t.trayMicCustom : t.trayMicDefault, enabled: false },
+        { label: this.customMicrophone ? t.trayMicCustom : t.trayMicDefault, enabled: false },
         { type: 'separator' },
         ...extra,
         { label: t.trayOpenWindow, click: () => this.opts.onOpenWindow('tray_menu') },
