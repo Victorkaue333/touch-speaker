@@ -564,6 +564,15 @@ sobre todos esses fundos nos dois temas (pares travados no `tokens.test.ts`).
     dele ("Geral" ficava cortado ao meio) — o Victor não quis. Assim, o controle em foco nunca fica escondido atrás
     do cabeçalho, sem `scroll-padding`. As áreas que rolam vão até a borda da janela (a barra de rolagem fica lá),
     com o padding por dentro, para não cortar o anel de foco; o que elas mostram continua com até 880 px.
+  - **Coluna centralizada** (14/dez/2026, pedido do Victor): a coluna de até 880 px fica **no meio** da área à
+    direita da barra lateral, e não mais encostada à esquerda — numa tela de 1920 px sobravam ~700 px vazios à
+    direita e o selo de estado ficava no canto da janela, longe da coluna. O `.content` é um contêiner
+    (`container-type: inline-size`) e toda margem lateral das seções vale
+    `max(var(--ts-space-6), calc((100cqi - 880px) / 2))`: título, subtítulo, cabeçalho e busca do Histórico, a
+    `.section-body` (padding nos dois lados, a barra de rolagem continua na borda), o selo de estado (na borda
+    direita da coluna), o mestre-detalhe do Histórico e Configurações (a sub-navegação começa na borda esquerda da
+    coluna e a sub-página termina na direita). O guia da primeira execução (600 px) centra dentro dela. Em janela
+    estreita (≤ 860 px) as margens voltam a `--ts-space-5`, como antes, sem rolagem horizontal.
   - **Troca de seção:** o conteúdo volta ao topo e o **foco vai para o título** (`<h1 tabindex="-1">`), para o
     leitor de tela anunciar onde chegou; na abertura da janela o foco não é movido (na primeira execução ele vai
     para o título do passo do guia). Com o mouse o título não mostra anel (só `:focus-visible`).

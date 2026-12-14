@@ -293,9 +293,13 @@ body {
    also the search, "Apagar tudo" and its confirmation — above its own scroll area, so nothing ever slides under the
    header and a focused control can never hide behind it (WCAG 2.4.11). Configurações scrolls only the sub-page,
    beside (or, when narrow, under) its sub-navigation. The scroll areas span to the window edge, with the padding
-   inside them, so the scrollbar sits at the edge and no focus ring is clipped; what they hold keeps 880px at most. */
+   inside them, so the scrollbar sits at the edge and no focus ring is clipped; what they hold keeps 880px at most.
+   That column is centred in the content area (14/dez/2026, pedido do Victor: on a wide window it sat on the left,
+   with the rest empty): every side gutter is max(24px, half of what the content area has past 880px), read from
+   this container (100cqi), so titles, the state chip, Histórico's head and split and Configurações share it. */
 .content {
   position: relative;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -309,7 +313,7 @@ body {
 .status-chip {
   position: absolute;
   top: calc(var(--ts-space-6) + var(--ts-space-1));
-  right: var(--ts-space-6);
+  right: max(var(--ts-space-6), calc((100cqi - 880px) / 2));
   z-index: 1;
   margin: 0;
   background: var(--ts-bg);
@@ -335,33 +339,31 @@ body {
 .section > .section-title {
   flex: none;
   max-width: 880px;
-  margin: var(--ts-space-6) var(--ts-space-6) var(--ts-space-4);
+  margin: var(--ts-space-6) max(var(--ts-space-6), calc((100cqi - 880px) / 2)) var(--ts-space-4);
 }
 
 /* Início: the line under the greeting, the hotkey in it as a small key cap. */
 .section > .section-subtitle {
   flex: none;
   max-width: 880px;
-  margin: calc(-1 * var(--ts-space-2)) var(--ts-space-6) var(--ts-space-4);
+  margin: calc(-1 * var(--ts-space-2)) max(var(--ts-space-6), calc((100cqi - 880px) / 2)) var(--ts-space-4);
   color: var(--ts-text-muted);
 }
 
 .section-head {
   flex: none;
-  max-width: calc(880px + 2 * var(--ts-space-6));
-  padding: var(--ts-space-6) var(--ts-space-6) var(--ts-space-4);
+  padding: var(--ts-space-6) max(var(--ts-space-6), calc((100cqi - 880px) / 2)) var(--ts-space-4);
 }
 
-/* The right padding grows past 880px of content, so the column keeps its width and a centred button stays centred
-   on it, while the scrollbar stays at the window edge. */
+/* Both side paddings grow past 880px of content, so the column keeps its width, centred, while the scrollbar stays
+   at the window edge. */
 .section-body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--ts-space-4);
   min-height: 0;
-  padding: var(--ts-space-1) max(var(--ts-space-6), calc(100% - 880px - var(--ts-space-6))) var(--ts-space-6)
-    var(--ts-space-6);
+  padding: var(--ts-space-1) max(var(--ts-space-6), calc((100cqi - 880px) / 2)) var(--ts-space-6);
   overflow-y: auto;
 }
 
@@ -1715,7 +1717,7 @@ select[aria-invalid='true'] {
   /* With the sub-page's 4px padding (room for focus rings), 24px between the two columns. */
   gap: var(--ts-space-2) calc(var(--ts-space-5) - var(--ts-space-1));
   min-height: 0;
-  padding-left: var(--ts-space-6);
+  padding-left: max(var(--ts-space-6), calc((100cqi - 880px) / 2));
 }
 
 /* The sub-navigation never scrolls; the sub-page is the scroll area (see .content). */
@@ -1769,7 +1771,7 @@ select[aria-invalid='true'] {
   gap: var(--ts-space-2);
   min-width: 0;
   min-height: 0;
-  padding: var(--ts-space-1) var(--ts-space-6) var(--ts-space-6) var(--ts-space-1);
+  padding: var(--ts-space-1) max(var(--ts-space-6), calc((100cqi - 880px) / 2)) var(--ts-space-6) var(--ts-space-1);
   overflow-y: auto;
 }
 

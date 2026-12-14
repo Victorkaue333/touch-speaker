@@ -98,6 +98,20 @@ describe('main window UX fixes (docs/DESIGN.md §6.5)', () => {
     assert.ok(!head.includes('id="history-list"'), 'the list scrolls below the header');
   });
 
+  // 14/dez/2026 (pedido do Victor): on a wide window the 880px column sat on the left, the rest of the window empty.
+  it('the 880px column is centred: every side gutter of the sections is the same, read from .content', () => {
+    assert.match(css, /\.content\s*\{[^}]*container-type: inline-size;/);
+    const gutter = 'max(var(--ts-space-6), calc((100cqi - 880px) / 2))';
+    const rule = (selector: string): string => new RegExp(`\\n${selector.replace(/[.>]/g, (c) => `\\${c}`)}\\s*\\{[^}]*\\}`).exec(css)?.[0] ?? '';
+    assert.ok(rule('.section > .section-title').includes(`margin: var(--ts-space-6) ${gutter} var(--ts-space-4);`));
+    assert.ok(rule('.section > .section-subtitle').includes(`${gutter} var(--ts-space-4);`));
+    assert.ok(rule('.section-head').includes(`padding: var(--ts-space-6) ${gutter} var(--ts-space-4);`));
+    assert.ok(rule('.section-body').includes(`padding: var(--ts-space-1) ${gutter} var(--ts-space-6);`));
+    assert.ok(rule('.status-chip').includes(`right: ${gutter};`));
+    assert.ok(rule('.settings').includes(`padding-left: ${gutter};`));
+    assert.ok(rule('.subpage').includes(`padding: var(--ts-space-1) ${gutter} var(--ts-space-6) var(--ts-space-1);`));
+  });
+
   it('Configurações: the sub-navigation never scrolls, only the sub-page does', () => {
     const settings = html.slice(html.indexOf('<div class="settings">'));
     assert.ok(settings.indexOf('<nav class="subnav"') < settings.indexOf('class="subpage"'));
