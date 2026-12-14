@@ -436,6 +436,8 @@ Para o Victor. O workflow [`.github/workflows/release.yml`](.github/workflows/re
 
 Pushes seguidos: a rodada do anterior é cancelada e só o último vira versão. Se os testes falharem, nada é publicado — corrija e dê outro push.
 
+**Mac sem máquina:** se o build do macOS falhar ou não pegar máquina no GitHub em até 20 minutos depois do Windows, a versão sai **só com o Windows** (a nota do Release avisa que o Mac fica para uma próxima). Nessa versão, o link direto do `.dmg` da seção Download dá erro — baixe o `.dmg` da última versão que o tem, na [lista de Releases](https://github.com/Victorkaue333/touch-speaker/releases). O app do Mac não avisa de versão sem `.dmg`.
+
 **Subir o número do meio** (ex.: `0.2.x` → `0.3.0`): mude a `"version"` em `frontend/package.json` para `0.3.0` e dê push. Como `0.3.0` é maior que a última tag, essa vira a versão; os pushes seguintes vão para `0.3.1`, `0.3.2`… **Não crie a tag à mão** nesse caso: o push já publica, e uma tag manual da mesma versão faria duas rodadas disputarem o mesmo Release (RISK-095).
 
 **Rodada que falhou por causa do GitHub** (não dos testes): em **Actions → Release**, abra a rodada e use **Re-run all jobs** — a versão é calculada de novo.

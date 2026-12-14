@@ -284,7 +284,8 @@ export class UpdateController {
     // The person started a download meanwhile: that wins, this answer is only logged.
     const userBusy = trigger !== 'manual' && BUSY.has(this.state);
 
-    if (read.kind === 'other_tag' || !isNewer(read.version, this.deps.currentVersion)) {
+    // Another tag format, or a Release without the Mac build on macOS (D21): "no update", never an error.
+    if (read.kind !== 'ok' || !isNewer(read.version, this.deps.currentVersion)) {
       logCheck('none', read.kind === 'ok' ? read.version : null);
       if (!userBusy) {
         this.dropRelease();

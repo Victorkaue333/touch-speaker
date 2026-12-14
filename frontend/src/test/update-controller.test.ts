@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { ConfigUpdateResult, RawConfig } from '../main/config';
 import type { LogFields } from '../main/logger';
-import { assetUrl, LATEST_RELEASE_URL, SUMS_NAME, WIN_INSTALLER_NAME } from '../main/release-check';
+import { assetUrl, LATEST_RELEASE_URL, MAC_IMAGE_NAME, SUMS_NAME, WIN_INSTALLER_NAME } from '../main/release-check';
 import { stringsFor } from '../main/strings';
 import {
   CHECK_INTERVAL_MS,
@@ -30,6 +30,7 @@ function releaseJson(version: string) {
     prerelease: false,
     assets: [
       { name: WIN_INSTALLER_NAME, size: SIZE, browser_download_url: assetUrl(tag, WIN_INSTALLER_NAME) },
+      { name: MAC_IMAGE_NAME, size: SIZE, browser_download_url: assetUrl(tag, MAC_IMAGE_NAME) },
       { name: SUMS_NAME, size: 200, browser_download_url: assetUrl(tag, SUMS_NAME) },
     ],
   };
@@ -447,6 +448,17 @@ describe('install (FR-PKG-27…29; RISK-068, RISK-069)', () => {
 });
 
 describe('macOS, actions and log (FR-PKG-30, 33, 34)', () => {
+  it('macOS: a Release without the .dmg (Mac build did not come out, D21) is "up to date", never an error or a notice', async () => {
+    const notices: string[] = [];
+    const h = make({ platform: 'darwin', notify: (v) => (notices.push(v), true) });
+    const json = releaseJson('0.2.1');
+    h.port.json = { ok: true, value: { ...json, assets: json.assets.filter((x) => x.name !== MAC_IMAGE_NAME) } };
+    await h.ctl.check('startup');
+    assert.equal(h.ctl.view().state, 'up-to-date');
+    assert.equal(h.ctl.view().unseen, false);
+    assert.deepEqual(notices, []);
+  });
+
   it('macOS: never download or install; "Abrir página de download" opens the fixed page (crit. 13)', async () => {
     const h = make({ platform: 'darwin' });
     h.port.json = { ok: true, value: { ...releaseJson('0.2.1'), assets: releaseJson('0.2.1').assets.slice(1) } };

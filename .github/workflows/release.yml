@@ -6,6 +6,9 @@
 #   scripts/next-version.mjs). The version goes into package.json only inside the build (never committed back), and
 #   the tag v<version> is created on the pushed commit by the Release itself. A newer push cancels the run of the
 #   previous one (concurrency); tests failing publish nothing. Pushes of docs only do not run this.
+# - The Release waits for Windows (required) and for macOS at most 20 min after Windows is done (D21): a Mac build
+#   that fails or gets no runner (macos-15 arm64 capacity) leaves a Windows-only Release, still "Latest", whose notes
+#   say the Mac version comes in a later one. The Mac app never offers a Release without the .dmg (release-check.ts).
 # - Push of a tag v* (e.g. v0.1.0): builds the Windows installer (.exe) on windows-latest and the macOS app
 #   (.dmg + .zip, Apple Silicon only, ad-hoc signature — D2, D4) on macos-15, after typecheck and tests, and
 #   publishes both in a GitHub Release with SHA256SUMS.txt.
@@ -19,7 +22,8 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: ['frontend/**']
+    # The workflow itself too: a change here is published by the push that brings it.
+    paths: ['frontend/**', '.github/workflows/release.yml']
     tags: ['v*']
   workflow_dispatch:
 
@@ -65,8 +69,11 @@ jobs:
   build:
     name: Build (${{ matrix.label }})
     needs: version
+    # Runtime only: a job waiting for a runner is not counted (the Release stops waiting for it instead — D21).
+    timeout-minutes: 45
     strategy:
-      fail-fast: true
+      # Windows never dies with the Mac (D21).
+      fail-fast: false
       matrix:
         include:
           - label: Windows x64
@@ -129,16 +136,53 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: [version, build]
+    # Not `needs: build`: that would wait for a Mac job with no runner for up to a day. The builds are followed by
+    # the API instead (D21): Windows must succeed; macOS gets 20 min more after it.
+    needs: version
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     permissions:
       contents: write
+      actions: read
     steps:
+      - name: Wait for the builds
+        id: builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          job() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+              --jq ".jobs[] | select(.name == \"$1\") | \"\(.status) \(.conclusion)\"" || true
+          }
+          while :; do
+            win="$(job 'Build (Windows x64)')"
+            case "$win" in
+              'completed success') break ;;
+              completed*) echo "Windows: $win — nothing is published"; exit 1 ;;
+            esac
+            sleep 30
+          done
+          deadline=$(( $(date +%s) + 20 * 60 ))
+          mac=''
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            mac="$(job 'Build (macOS arm64)')"
+            case "$mac" in completed*) break ;; esac
+            sleep 30
+          done
+          echo "macOS: ${mac:-unknown}"
+          if [ "$mac" = 'completed success' ]; then echo 'mac=true' >> "$GITHUB_OUTPUT"; else echo 'mac=false' >> "$GITHUB_OUTPUT"; fi
+
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
+          name: touch-speaker-Windows
           path: artifacts
-          merge-multiple: true
+
+      - if: steps.builds.outputs.mac == 'true'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: touch-speaker-macOS
+          path: artifacts
 
       - name: SHA-256
         working-directory: artifacts
@@ -150,12 +194,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ needs.version.outputs.version }}
+          MAC: ${{ steps.builds.outputs.mac }}
         run: |
+          if [ "$MAC" = true ]; then
+            mac_line='- **macOS 13 ou mais novo, Mac com Apple Silicon (M1 ou mais novo):** baixe o `.dmg` e arraste o Touch Speaker para Aplicativos. Na primeira abertura de cada versão: botão direito → **Abrir** (macOS 13–14) ou Ajustes do Sistema → Privacidade e Segurança → **Abrir Mesmo Assim** (macOS 15 ou mais novo). Depois, permita **Acessibilidade** e **Microfone**.'
+          else
+            mac_line='- **macOS:** a versão do Mac fica para uma próxima — o build do macOS não saiu nesta. Quem usa Mac continua na versão que tem; o app do Mac só avisa de versão que tenha o `.dmg`.'
+          fi
           cat > notes.md <<EOF
           Touch Speaker ${TAG} — ditado por voz: segure uma tecla, fale e o texto aparece no cursor.
 
           - **Windows 10/11 (x64):** baixe o \`.exe\` e execute. O instalador não é assinado: no aviso "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
-          - **macOS 13 ou mais novo, Mac com Apple Silicon (M1 ou mais novo):** baixe o \`.dmg\` e arraste o Touch Speaker para Aplicativos. Na primeira abertura de cada versão: botão direito → **Abrir** (macOS 13–14) ou Ajustes do Sistema → Privacidade e Segurança → **Abrir Mesmo Assim** (macOS 15 ou mais novo). Depois, permita **Acessibilidade** e **Microfone**.
+          ${mac_line}
           - Cada pessoa usa a própria chave da Groq, colada em Configurações. O app só envia o áudio do ditado para a Groq, com a sua chave.
 
           Passo a passo: https://github.com/${GITHUB_REPOSITORY}#download · Conferir os arquivos: \`SHA256SUMS.txt\`.

@@ -1413,7 +1413,9 @@ e o de documentação (T7, parte do T10). `npm run typecheck` sem erros; `npm te
   Victor): o workflow também publica a cada push na `main` que muda `frontend/**`, com a versão calculada por
   `scripts/next-version.mjs` (maior tag `vN.N.N` + 1, ou a do `package.json` se maior), gravada só dentro do build
   e com a tag criada no commit pelo próprio Release; um push mais novo cancela a rodada anterior. A tag `v*` manual
-  continua valendo; o `macos-14` virou `macos-15` em 14/dez/2026.
+  continua valendo; o `macos-14` virou `macos-15` em 14/dez/2026. **D21 (Victor, 14/dez/2026):** se o build do macOS
+  falha ou fica sem máquina (aconteceu na `v0.2.2`), o Release sai só com o Windows e a nota avisa que o Mac fica
+  para uma próxima — nessa versão o link direto do `.dmg` (`releases/latest/download/…`) dá 404.
 - [x] **T7** — seção "⬇️ Download" no `README.md` (SmartScreen, Smart App Control, Gatekeeper no 13–14 e no
   15+, Acessibilidade e Microfone e o que fazer a cada versão, tecla Command direito, chave da Groq, log, como
   atualizar e desinstalar, entrada segura, o que sai do computador) e "Como publicar uma versão"; as notas do

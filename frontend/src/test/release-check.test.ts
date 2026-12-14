@@ -10,6 +10,7 @@ import {
   readRelease,
   SUMS_NAME,
   tagVersion,
+  MAC_IMAGE_NAME,
   WIN_INSTALLER_NAME,
 } from '../main/release-check';
 
@@ -62,10 +63,17 @@ describe('readRelease (FR-PKG-35)', () => {
     assert.equal(read.sums.url, `https://github.com/Victorkaue333/touch-speaker/releases/download/v0.2.1/${SUMS_NAME}`);
   });
 
-  it('macOS does not need the Windows installer', () => {
+  it('macOS does not need the Windows installer, but the .dmg; without it, "no update" (D21)', () => {
     const tag = 'v0.2.1';
-    const read = readRelease(release(tag, {}, [{ name: SUMS_NAME, size: 300, browser_download_url: assetUrl(tag, SUMS_NAME) }]), false);
-    assert.equal(read.kind, 'ok');
+    const dmg = { name: MAC_IMAGE_NAME, size: 110_000_000, browser_download_url: assetUrl(tag, MAC_IMAGE_NAME) };
+    const sums = { name: SUMS_NAME, size: 300, browser_download_url: assetUrl(tag, SUMS_NAME) };
+    assert.equal(readRelease(release(tag, {}, [dmg, sums]), false).kind, 'ok');
+    assert.equal(readRelease(release(tag, {}, [sums]), false).kind, 'no_mac_build');
+    // Windows-only Release (the Mac build did not come out): Windows still finds the .exe and its line.
+    const exe = { name: WIN_INSTALLER_NAME, size: 107_000_000, browser_download_url: assetUrl(tag, WIN_INSTALLER_NAME) };
+    assert.equal(readRelease(release(tag, {}, [exe, sums]), true).kind, 'ok');
+    assert.equal(readRelease(release(tag, {}, [exe, sums]), false).kind, 'no_mac_build');
+    assert.equal(readRelease(release(tag, {}, [{ ...dmg, browser_download_url: assetUrl('v9.9.9', MAC_IMAGE_NAME) }, sums]), false).kind, 'invalid');
     assert.equal(readRelease(release(tag, {}, [{ name: SUMS_NAME, size: 300, browser_download_url: assetUrl(tag, SUMS_NAME) }]), true).kind, 'invalid');
   });
 

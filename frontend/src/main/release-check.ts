@@ -9,6 +9,8 @@ export const LATEST_RELEASE_URL = `https://api.github.com/repos/${RELEASE_OWNER}
 export const RELEASES_PAGE_URL = `https://github.com/${RELEASE_OWNER}/${RELEASE_REPO}/releases/latest`;
 /** Fixed names, without version (spec distribuicao-windows-macos FR-PKG-16; electron-builder.yml). */
 export const WIN_INSTALLER_NAME = 'Touch-Speaker-Setup-win-x64.exe';
+/** The macOS image: only looked for, never downloaded — a Release without it offers nothing on the Mac (D21). */
+export const MAC_IMAGE_NAME = 'Touch-Speaker-mac-arm64.dmg';
 export const SUMS_NAME = 'SHA256SUMS.txt';
 export const MAX_INSTALLER_BYTES = 300 * 1024 * 1024;
 export const MAX_SUMS_BYTES = 16 * 1024;
@@ -59,6 +61,8 @@ export type ReleaseRead =
   | { kind: 'invalid' }
   /** A tag in another format: "no update", not an error (FR-PKG-32). */
   | { kind: 'other_tag' }
+  /** macOS: a Release published without the Mac build (D21) — "no update" there, not an error. */
+  | { kind: 'no_mac_build' }
   | { kind: 'ok'; tag: string; version: string; sums: ReleaseAsset; installer: ReleaseAsset | null };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -91,6 +95,11 @@ export function readRelease(json: unknown, needsInstaller: boolean): ReleaseRead
   if (sums === null || sums === 'invalid') return { kind: 'invalid' };
   const installer = needsInstaller ? findAsset(json.assets, tag, WIN_INSTALLER_NAME, MAX_INSTALLER_BYTES) : null;
   if (needsInstaller && (installer === null || installer === 'invalid')) return { kind: 'invalid' };
+  if (!needsInstaller) {
+    const image = findAsset(json.assets, tag, MAC_IMAGE_NAME, MAX_INSTALLER_BYTES);
+    if (image === 'invalid') return { kind: 'invalid' };
+    if (image === null) return { kind: 'no_mac_build' };
+  }
   return { kind: 'ok', tag, version, sums, installer: installer === 'invalid' ? null : installer };
 }
 
